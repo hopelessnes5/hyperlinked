@@ -43,6 +43,9 @@ Generated\ Files/
 # Build directory
 build/
 
+# Local REA analysis and temporary files
+/rea-temp/
+
 # MSTest test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
