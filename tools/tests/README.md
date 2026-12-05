@@ -9,6 +9,17 @@ tools\tests\run_slot_pool_flush.bat debug
 
 The test compiles the actual `slot_pool.cpp` with a small mock allocator and logger. It checks flushing empty, expanded, and repeatedly flushed pools, followed by array and individual allocation and trimming. Build output is placed in `build\tests\slot_pool_flush`. It does not test the game's allocator or the original executable.
 
+# Frame pool failure regression test
+
+In an x86 Visual Studio developer command prompt, run:
+
+```bat
+tools\tests\run_frame_pool_failure.bat
+tools\tests\run_frame_pool_failure.bat debug
+```
+
+The test compiles the actual `frame_pool.cpp` with a mock allocator and logger. It forces expansion failure, checks previous data and remaining capacity, retries successfully, and checks allocations after reset and destruction. It does not exercise the game allocator or the original executable. Build output is placed in `build\tests\frame_pool_failure`.
+
 # Scenery culling regression test
 
 In an x86 Visual Studio developer command prompt with Python on PATH, run:

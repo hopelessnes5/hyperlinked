@@ -116,6 +116,11 @@ namespace hyper
 #else
             frame_buffer* buffer = reinterpret_cast<frame_buffer*>(memory::malloc(length + sizeof(frame_buffer), params));
 #endif
+            if (buffer == nullptr)
+            {
+                return nullptr;
+            }
+
             char* result = reinterpret_cast<char*>(buffer + 1);
 
             this->buffers_.add(buffer);
