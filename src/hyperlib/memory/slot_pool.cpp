@@ -222,6 +222,11 @@ namespace hyper
     {
         slot_pool* pool = slot_pool_manager::new_slot_pool(this->slot_size_, extra_slot_count, this->name_, this->pool_type_);
 
+        if (pool == nullptr)
+        {
+            return;
+        }
+
         pool->flags_ = this->flags_;
 
         if (this->next_ == nullptr)
