@@ -12,6 +12,8 @@ namespace hyper
         void set_brightness_level(float brightness);
 
     private:
+        void build_ramp(float gamma_value);
+
         bool change_level_enabled;
         ::D3DGAMMARAMP ramp;
 
