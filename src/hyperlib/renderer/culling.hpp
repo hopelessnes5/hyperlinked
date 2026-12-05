@@ -67,6 +67,8 @@ namespace hyper
 
         bool commit_scenery(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info, model_lod lod, visible_state state);
 
+        static void commit_scenery_flares(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info);
+
         static bool info_has_markers(scenery::info& info);
 
         static void create_transform(const scenery::instance& instance, matrix4x4* matrix);

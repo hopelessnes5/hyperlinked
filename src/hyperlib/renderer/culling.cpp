@@ -588,11 +588,13 @@ namespace hyper
                                         return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
                                     }
 
+                                    grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
                                     return false;
                                 }
 
                                 if (pixel_size < 32)
                                 {
+                                    grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
                                     return false;
                                 }
 
@@ -611,6 +613,7 @@ namespace hyper
                                     return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
                                 }
 
+                                grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
                                 return false;
                             }
 
@@ -654,6 +657,8 @@ namespace hyper
                                     return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
                                 }
                             }
+
+                            grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
                         }
                     }
                 }
@@ -667,10 +672,7 @@ namespace hyper
     {
         BENCHMARK();
 
-        if (grand_scenery_cull_info::info_has_markers(info))
-        {
-            grand_scenery_cull_info::commit_flares(instance, info.models[static_cast<std::uint32_t>(model_lod::c)], cull_info);
-        }
+        grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
 
         geometry::model* rendered = info.models[static_cast<std::uint32_t>(lod)];
 
@@ -729,6 +731,14 @@ namespace hyper
         }
 
         return true;
+    }
+
+    void grand_scenery_cull_info::commit_scenery_flares(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info)
+    {
+        if (grand_scenery_cull_info::info_has_markers(info))
+        {
+            grand_scenery_cull_info::commit_flares(instance, info.models[static_cast<std::uint32_t>(model_lod::c)], cull_info);
+        }
     }
 
     bool grand_scenery_cull_info::info_has_markers(scenery::info& info)
