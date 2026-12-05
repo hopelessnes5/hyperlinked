@@ -159,7 +159,8 @@ namespace hyper
     {
         while (handle->entry != nullptr)
         {
-            handle++->entry->texture_info = handle->original;
+            handle->entry->texture_info = handle->original;
+            ++handle;
         }
     }
 
