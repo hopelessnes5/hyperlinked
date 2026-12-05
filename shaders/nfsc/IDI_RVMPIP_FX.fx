@@ -1,3 +1,9 @@
+// Effect: IDI_RVMPIP_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -29,258 +35,262 @@ texture DIFFUSE_TEXTURE;
 
 sampler DIFFUSEMAP_SAMPLER = sampler_state
 {
-	Texture = <DIFFUSE_TEXTURE>;
-	AddressU = Clamp;
-	AddressV = Clamp;
-	MipFilter = None;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <DIFFUSE_TEXTURE>;
+    AddressU = Clamp;
+    AddressV = Clamp;
+    MipFilter = None;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture OPACITYMAP_TEXTURE;
 
 sampler OPACITYMAP_SAMPLER = sampler_state
 {
-	Texture = <OPACITYMAP_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <OPACITYMAP_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture MISCMAP1_TEXTURE;
 
 sampler MISCMAP1_SAMPLER = sampler_state
 {
-	Texture = <MISCMAP1_TEXTURE>;
-	AddressU = Clamp;
-	AddressV = Clamp;
-	MipFilter = None;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <MISCMAP1_TEXTURE>;
+    AddressU = Clamp;
+    AddressV = Clamp;
+    MipFilter = None;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture VOLUMEMAP_TEXTURE;
 
 sampler3D VOLUMEMAP_SAMPLER = sampler_state
 {
-	Texture = <VOLUMEMAP_TEXTURE>;
-	AddressU = Clamp;
-	AddressV = Clamp;
-	AddressW = Clamp;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <VOLUMEMAP_TEXTURE>;
+    AddressU = Clamp;
+    AddressV = Clamp;
+    AddressW = Clamp;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 shared float cfRVMWorldBrightness : REG_cfRVMWorldBrightness;
 
 samplerCUBE ENVIROMAP_SAMPLER = sampler_state
 {
-	AddressU = Mirror;
-	AddressV = Mirror;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    AddressU = Mirror;
+    AddressV = Mirror;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 struct vs_rvm_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 color : COLOR;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 color : COLOR;
+    float4 texcoord : TEXCOORD;
 };
 
 struct vs_rvm_p0_VS_OUT
 {
-	float4 color : COLOR;
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
-	float4 texcoord1 : TEXCOORD1;
+    float4 color : COLOR;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
+    float4 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: rvm (vs_1_1, vs_2_0)
 vs_rvm_p0_VS_OUT vs_rvm_p0(vs_rvm_p0_VS_IN i)
 {
-	vs_rvm_p0_VS_OUT o;
+    vs_rvm_p0_VS_OUT o;
 
-	float t0 = i.texcoord.y * i.texcoord.y;
-	o.color = i.color;
-	o.position = i.position;
-	o.texcoord = i.texcoord;
-	o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
+    float t0 = i.texcoord.y * i.texcoord.y;
+    o.color = i.color;
+    o.position = i.position;
+    o.texcoord = i.texcoord;
+    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
 
-	return o;
+    return o;
 }
 
 struct ps_rvm_p0_PS_IN
 {
-	float3 color : COLOR;
-	half2 texcoord : TEXCOORD;
-	half2 texcoord1 : TEXCOORD1;
+    float3 color : COLOR;
+    half2 texcoord : TEXCOORD;
+    half2 texcoord1 : TEXCOORD1;
 };
 
 half4 ps_rvm_p0(ps_rvm_p0_PS_IN i) : COLOR
 {
-	half t0 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
-	half3 t1 = tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz;
-	half3 t2 = tex3D(VOLUMEMAP_SAMPLER, (half3)(t1 * cvVisualTreatmentParams.x)).xyz;
-	return (half4)float4(t2, t0 * i.color.z);
+    half t0 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
+    half3 t1 = tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz;
+    half3 t2 = tex3D(VOLUMEMAP_SAMPLER, (half3)(t1 * cvVisualTreatmentParams.x)).xyz;
+    return (half4)float4(t2, t0 * i.color.z);
 }
 
 struct vs_pip_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
 };
 
 struct vs_pip_p0_VS_OUT
 {
-	float4 position : POSITION;
-	float2 texcoord : TEXCOORD;
-	float4 texcoord1 : TEXCOORD1;
+    float4 position : POSITION;
+    float2 texcoord : TEXCOORD;
+    float4 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: pip (vs_1_1, vs_2_0)
 vs_pip_p0_VS_OUT vs_pip_p0(vs_pip_p0_VS_IN i)
 {
-	vs_pip_p0_VS_OUT o;
+    vs_pip_p0_VS_OUT o;
 
-	float t0 = i.texcoord.y * i.texcoord.y;
-	o.position = i.position;
-	o.texcoord = i.texcoord.xy;
-	o.texcoord1 = float4(i.texcoord.x, lerp(-cvDownSampleOffset0.x, cvDownSampleOffset0.x, step(t0, -t0)) + i.texcoord.y, i.texcoord.zw);
+    float t0 = i.texcoord.y * i.texcoord.y;
+    o.position = i.position;
+    o.texcoord = i.texcoord.xy;
+    o.texcoord1 = float4(i.texcoord.x, lerp(-cvDownSampleOffset0.x, cvDownSampleOffset0.x, step(t0, -t0)) + i.texcoord.y, i.texcoord.zw);
 
-	return o;
+    return o;
 }
 
 struct ps_pip_p0_PS_IN
 {
-	half2 texcoord : TEXCOORD;
-	half2 texcoord1 : TEXCOORD1;
+    half2 texcoord : TEXCOORD;
+    half2 texcoord1 : TEXCOORD1;
 };
 
 half4 ps_pip_p0(ps_pip_p0_PS_IN i) : COLOR
 {
-	half3 t0 = tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz;
-	half t1 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
-	half3 t2 = tex3D(VOLUMEMAP_SAMPLER, (half3)(t0 * cvVisualTreatmentParams.x)).xyz;
-	return half4(t2, t1);
+    half3 t0 = tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz;
+    half t1 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
+    half3 t2 = tex3D(VOLUMEMAP_SAMPLER, (half3)(t0 * cvVisualTreatmentParams.x)).xyz;
+    return half4(t2, t1);
 }
 
-struct vs_pip_p0__VS_IN
+struct vs_pip_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
 };
 
-struct vs_pip_p0__VS_OUT
+struct vs_pip_p0_VS_OUT
 {
-	float4 position : POSITION;
-	float2 texcoord : TEXCOORD;
-	float4 texcoord1 : TEXCOORD1;
+    float4 position : POSITION;
+    float2 texcoord : TEXCOORD;
+    float4 texcoord1 : TEXCOORD1;
 };
 
-vs_pip_p0__VS_OUT vs_pip_p0_(vs_pip_p0__VS_IN i)
+// Techniques: pip (vs_1_1, vs_2_0)
+vs_pip_p0_VS_OUT vs_pip_p0(vs_pip_p0_VS_IN i)
 {
-	vs_pip_p0__VS_OUT o;
+    vs_pip_p0_VS_OUT o;
 
-	float t0 = i.texcoord.y * i.texcoord.y;
-	o.position = i.position;
-	o.texcoord = i.texcoord.xy;
-	o.texcoord1 = float4(i.texcoord.x, step(t0, -t0) * (2 * cvDownSampleOffset0.x) - cvDownSampleOffset0.x + i.texcoord.y, i.texcoord.zw);
+    float t0 = i.texcoord.y * i.texcoord.y;
+    o.position = i.position;
+    o.texcoord = i.texcoord.xy;
+    o.texcoord1 = float4(i.texcoord.x, step(t0, -t0) * (2 * cvDownSampleOffset0.x) - cvDownSampleOffset0.x + i.texcoord.y, i.texcoord.zw);
 
-	return o;
+    return o;
 }
 
-struct ps_pip_p0__PS_IN
+struct ps_pip_p0_PS_IN
 {
-	float2 texcoord : TEXCOORD;
-	float2 texcoord1 : TEXCOORD1;
+    float2 texcoord : TEXCOORD;
+    float2 texcoord1 : TEXCOORD1;
 };
 
-float4 ps_pip_p0_(ps_pip_p0__PS_IN i) : COLOR
+float4 ps_pip_p0(ps_pip_p0_PS_IN i) : COLOR
 {
-	return float4(tex2D(MISCMAP1_SAMPLER, i.texcoord).xyz, tex2D(OPACITYMAP_SAMPLER, i.texcoord1).w);
+    return float4(tex2D(MISCMAP1_SAMPLER, i.texcoord).xyz, tex2D(OPACITYMAP_SAMPLER, i.texcoord1).w);
 }
 
-struct vs_rvm_p0__VS_IN
+struct vs_rvm_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 color : COLOR;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 color : COLOR;
+    float4 texcoord : TEXCOORD;
 };
 
-struct vs_rvm_p0__VS_OUT
+struct vs_rvm_p0_VS_OUT
 {
-	float4 color : COLOR;
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
-	float4 texcoord1 : TEXCOORD1;
+    float4 color : COLOR;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
+    float4 texcoord1 : TEXCOORD1;
 };
 
-vs_rvm_p0__VS_OUT vs_rvm_p0_(vs_rvm_p0__VS_IN i)
+// Techniques: rvm (vs_1_1, vs_2_0)
+vs_rvm_p0_VS_OUT vs_rvm_p0(vs_rvm_p0_VS_IN i)
 {
-	vs_rvm_p0__VS_OUT o;
+    vs_rvm_p0_VS_OUT o;
 
-	float t0 = i.texcoord.y * i.texcoord.y;
-	o.color = i.color;
-	o.position = i.position;
-	o.texcoord = i.texcoord;
-	o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
+    float t0 = i.texcoord.y * i.texcoord.y;
+    o.color = i.color;
+    o.position = i.position;
+    o.texcoord = i.texcoord;
+    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
 
-	return o;
+    return o;
 }
 
-struct ps_rvm_p0__PS_IN
+struct ps_rvm_p0_PS_IN
 {
-	float2 texcoord : TEXCOORD;
-	float2 texcoord1 : TEXCOORD1;
-	float4 color : COLOR;
+    float2 texcoord : TEXCOORD;
+    float2 texcoord1 : TEXCOORD1;
+    float4 color : COLOR;
 };
 
-float4 ps_rvm_p0_(ps_rvm_p0__PS_IN i) : COLOR
+float4 ps_rvm_p0(ps_rvm_p0_PS_IN i) : COLOR
 {
-	float t0 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
-	return float4(tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz, t0 * i.color.z);
+    float t0 = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
+    return float4(tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz, t0 * i.color.z);
 }
 
 technique rvm <int shader = 2;>
 {
-	pass p0
-	{
-		VertexShader = compile vs_2_0 vs_rvm_p0();
-		PixelShader = compile ps_2_0 ps_rvm_p0();
-	}
+    pass p0
+    {
+        VertexShader = compile vs_2_0 vs_rvm_p0();
+        PixelShader = compile ps_2_0 ps_rvm_p0();
+    }
 }
 
 technique pip <int shader = 2;>
 {
-	pass p0
-	{
-		VertexShader = compile vs_2_0 vs_pip_p0();
-		PixelShader = compile ps_2_0 ps_pip_p0();
-	}
+    pass p0
+    {
+        VertexShader = compile vs_2_0 vs_pip_p0();
+        PixelShader = compile ps_2_0 ps_pip_p0();
+    }
 }
 
 technique pip <int shader = 1;>
 {
-	pass p0
-	{
-		CullMode = None;
-		VertexShader = compile vs_1_1 vs_pip_p0_();
-		PixelShader = compile ps_1_1 ps_pip_p0_();
-	}
+    pass p0
+    {
+        CullMode = None;
+        VertexShader = compile vs_1_1 vs_pip_p0();
+        PixelShader = compile ps_1_1 ps_pip_p0();
+    }
 }
 
 technique rvm <int shader = 1;>
 {
-	pass p0
-	{
-		CullMode = None;
-		AlphaBlendEnable = TRUE;
-		SrcBlend = SrcAlpha;
-		DestBlend = InvSrcAlpha;
-		VertexShader = compile vs_1_1 vs_rvm_p0_();
-		PixelShader = compile ps_1_1 ps_rvm_p0_();
-	}
+    pass p0
+    {
+        CullMode = None;
+        AlphaBlendEnable = TRUE;
+        SrcBlend = SrcAlpha;
+        DestBlend = InvSrcAlpha;
+        VertexShader = compile vs_1_1 vs_rvm_p0();
+        PixelShader = compile ps_1_1 ps_rvm_p0();
+    }
 }

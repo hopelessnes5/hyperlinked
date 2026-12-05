@@ -1,3 +1,9 @@
+// Effect: IDI_WORLDPRELIT_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -19,96 +25,95 @@ texture DIFFUSEMAP_TEXTURE;
 
 sampler DIFFUSEMAP_SAMPLER = sampler_state
 {
-	Texture = <DIFFUSEMAP_TEXTURE>;
-	AddressU = (BaseAddressU);
-	AddressV = (BaseAddressV);
-	MipFilter = (BaseMipTextureFilter);
-	MinFilter = (BaseMinTextureFilter);
-	MagFilter = (BaseMagTextureFilter);
-	MaxAnisotropy = (BaseTextureFilterParam);
+    Texture = <DIFFUSEMAP_TEXTURE>;
+    AddressU = (BaseAddressU);
+    AddressV = (BaseAddressV);
+    MipFilter = (BaseMipTextureFilter);
+    MinFilter = (BaseMinTextureFilter);
+    MagFilter = (BaseMagTextureFilter);
+    MaxAnisotropy = (BaseTextureFilterParam);
 };
 
 struct vs_world_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 color : COLOR;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 color : COLOR;
+    float4 texcoord : TEXCOORD;
 };
 
 struct vs_world_p0_VS_OUT
 {
-	float4 color : COLOR;
-	float fog : FOG;
-	float4 position : POSITION;
-	float2 texcoord : TEXCOORD;
+    float4 color : COLOR;
+    float fog : FOG;
+    float4 position : POSITION;
+    float2 texcoord : TEXCOORD;
 };
 
+// Techniques: world (vs_1_1)
 vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
-	vs_world_p0_VS_OUT o;
+    vs_world_p0_VS_OUT o;
 
-	float4 t0 = mul(i.position, WorldViewProj);
-	float t1 = saturate((cvFogValue.x - t0.z) * cvFogValue.y);
-	float2 t2 = 1 - t1;
-	float t3 = lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z;
-	o.color = i.color;
-	o.fog = t3 * -cfFogEnable + 1;
-	o.position = t0;
-	o.texcoord = i.texcoord.xy;
+    float4 t0 = mul(i.position, WorldViewProj);
+    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    o.color = i.color;
+    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = t0;
+    o.texcoord = i.texcoord.xy;
 
-	return o;
+    return o;
 }
 
 struct ps_world_p0_PS_IN
 {
-	float2 texcoord : TEXCOORD;
-	float4 color : COLOR;
+    float2 texcoord : TEXCOORD;
+    float4 color : COLOR;
 };
 
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
-	float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-	return 2 * t0 * i.color;
+    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return 2 * t0 * i.color;
 }
 
 technique world <int shader = 1;>
 {
-	pass p0
-	{
-		FogEnable = TRUE;
-		FogColor = (FogColor);
-		ColorWriteEnable = 7;
-		ZFunc = LessEqual;
-		CullMode = (Cull_Mode);
-		VertexShader = compile vs_1_1 vs_world_p0();
-		PixelShader = compile ps_1_1 ps_world_p0();
-	}
+    pass p0
+    {
+        FogEnable = TRUE;
+        FogColor = (FogColor);
+        ColorWriteEnable = 7;
+        ZFunc = LessEqual;
+        CullMode = (Cull_Mode);
+        VertexShader = compile vs_1_1 vs_world_p0();
+        PixelShader = compile ps_1_1 ps_world_p0();
+    }
 }
 
 technique world_fixed <int shader = 0;>
 {
-	pass p0
-	{
-		FogEnable = TRUE;
-		FogColor = (FogColor);
-		ColorWriteEnable = 7;
-		ZFunc = LessEqual;
-		AddressU[0] = Wrap;
-		AddressV[0] = Wrap;
-		CullMode = (Cull_Mode);
-		Lighting = FALSE;
-		MipFilter[0] = Linear;
-		MinFilter[0] = Linear;
-		MagFilter[0] = Linear;
-		VertexShader = NULL;
-		PixelShader = NULL;
-		Texture[0] = <DIFFUSEMAP_TEXTURE>;
-		ColorArg1[0] = Texture;
-		ColorArg2[0] = Diffuse;
-		ColorOp[0] = Modulate2x;
-		AlphaArg1[0] = Texture;
-		AlphaArg2[0] = Diffuse;
-		AlphaOp[0] = Modulate;
-		ColorOp[1] = Disable;
-	}
+    pass p0
+    {
+        FogEnable = TRUE;
+        FogColor = (FogColor);
+        ColorWriteEnable = 7;
+        ZFunc = LessEqual;
+        AddressU[0] = Wrap;
+        AddressV[0] = Wrap;
+        CullMode = (Cull_Mode);
+        Lighting = FALSE;
+        MipFilter[0] = Linear;
+        MinFilter[0] = Linear;
+        MagFilter[0] = Linear;
+        VertexShader = NULL;
+        PixelShader = NULL;
+        Texture[0] = <DIFFUSEMAP_TEXTURE>;
+        ColorArg1[0] = Texture;
+        ColorArg2[0] = Diffuse;
+        ColorOp[0] = Modulate2x;
+        AlphaArg1[0] = Texture;
+        AlphaArg2[0] = Diffuse;
+        AlphaOp[0] = Modulate;
+        ColorOp[1] = Disable;
+    }
 }

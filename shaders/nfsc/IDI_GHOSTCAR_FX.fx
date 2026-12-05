@@ -1,3 +1,9 @@
+// Effect: IDI_GHOSTCAR_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -36,117 +42,117 @@ texture DIFFUSEMAP_TEXTURE;
 
 sampler DIFFUSEMAP_SAMPLER = sampler_state
 {
-	Texture = <DIFFUSEMAP_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <DIFFUSEMAP_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture ENVIROMAP_TEXTURE;
 
 samplerCUBE ENVIROMAP_SAMPLER = sampler_state
 {
-	Texture = <ENVIROMAP_TEXTURE>;
-	AddressU = Mirror;
-	AddressV = Mirror;
-	MipFilter = (BaseMipTextureFilter);
-	MinFilter = (BaseMinTextureFilter);
-	MagFilter = (BaseMagTextureFilter);
-	MaxAnisotropy = (BaseTextureFilterParam);
+    Texture = <ENVIROMAP_TEXTURE>;
+    AddressU = Mirror;
+    AddressV = Mirror;
+    MipFilter = (BaseMipTextureFilter);
+    MinFilter = (BaseMinTextureFilter);
+    MagFilter = (BaseMagTextureFilter);
+    MaxAnisotropy = (BaseTextureFilterParam);
 };
 
 struct vs_ghostcar_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 normal : NORMAL;
+    float4 position : POSITION;
+    float4 normal : NORMAL;
 };
 
 struct vs_ghostcar_p0_VS_OUT
 {
-	float4 color : COLOR;
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
+    float4 color : COLOR;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
 };
 
+// Techniques: ghostcar (vs_1_1, vs_2_0)
 vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
 {
-	vs_ghostcar_p0_VS_OUT o;
+    vs_ghostcar_p0_VS_OUT o;
 
-	float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-	float t1 = min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w;
-	o.color = float4(t1 * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
-	o.position = mul(i.position, WorldViewProj);
-	o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
+    o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    o.position = mul(i.position, WorldViewProj);
+    o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
 
-	return o;
+    return o;
 }
 
 struct ps_ghostcar_p0_PS_IN
 {
-	float3 color : COLOR;
-	half3 texcoord : TEXCOORD;
+    float3 color : COLOR;
+    half3 texcoord : TEXCOORD;
 };
 
 half4 ps_ghostcar_p0(ps_ghostcar_p0_PS_IN i) : COLOR
 {
-	half3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
-	return half4(0.5 * (half3)(t0 * i.color), 1);
+    half3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
+    return half4(0.5 * (half3)(t0 * i.color), 1);
 }
 
-struct vs_ghostcar_p0__VS_IN
+struct vs_ghostcar_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 normal : NORMAL;
+    float4 position : POSITION;
+    float4 normal : NORMAL;
 };
 
-struct vs_ghostcar_p0__VS_OUT
+struct vs_ghostcar_p0_VS_OUT
 {
-	float4 color : COLOR;
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
+    float4 color : COLOR;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
 };
 
-vs_ghostcar_p0__VS_OUT vs_ghostcar_p0_(vs_ghostcar_p0__VS_IN i)
+// Techniques: ghostcar (vs_1_1, vs_2_0)
+vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
 {
-	vs_ghostcar_p0__VS_OUT o;
+    vs_ghostcar_p0_VS_OUT o;
 
-	float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-	float t1 = min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w;
-	o.color = float4(t1 * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
-	o.position = mul(i.position, WorldViewProj);
-	o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
+    o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    o.position = mul(i.position, WorldViewProj);
+    o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
 
-	return o;
+    return o;
 }
 
-struct ps_ghostcar_p0__PS_IN
+struct ps_ghostcar_p0_PS_IN
 {
-	float3 texcoord : TEXCOORD;
-	float4 color : COLOR;
+    float3 texcoord : TEXCOORD;
+    float4 color : COLOR;
 };
 
-float4 ps_ghostcar_p0_(ps_ghostcar_p0__PS_IN i) : COLOR
+float4 ps_ghostcar_p0(ps_ghostcar_p0_PS_IN i) : COLOR
 {
-	float3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
-	return float4(0.5 * t0 * i.color.xyz, 1);
+    float3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
+    return float4(0.5 * t0 * i.color.xyz, 1);
 }
 
 technique ghostcar <int shader = 2;>
 {
-	pass p0
-	{
-		VertexShader = compile vs_2_0 vs_ghostcar_p0();
-		PixelShader = compile ps_2_0 ps_ghostcar_p0();
-	}
+    pass p0
+    {
+        VertexShader = compile vs_2_0 vs_ghostcar_p0();
+        PixelShader = compile ps_2_0 ps_ghostcar_p0();
+    }
 }
 
 technique ghostcar <int shader = 1;>
 {
-	pass p0
-	{
-		VertexShader = compile vs_1_1 vs_ghostcar_p0_();
-		PixelShader = compile ps_1_1 ps_ghostcar_p0_();
-	}
+    pass p0
+    {
+        VertexShader = compile vs_1_1 vs_ghostcar_p0();
+        PixelShader = compile ps_1_1 ps_ghostcar_p0();
+    }
 }

@@ -21,6 +21,15 @@ vertex/pixel shader functions and the `technique`/`pass` blocks with their
 `shader` detail annotations. The decompiler did not require any per-effect
 manual fixes; all 30 effects produced output.
 
+## Normalization
+
+The files then went through a mechanical pass (`rea-temp/shader_tools/normalize_hlsl.py`,
+local tooling): shader function names lost the decompiler's trailing underscore,
+single-use temporaries were inlined, every shader function got a
+`// Techniques: ...` annotation with the profiles that use it, and tabs became
+four spaces. A semantic rewrite of the priority shaders (world, car) is the
+next step; the remaining bodies are still the decompiler's structure.
+
 ## Caveats
 
 - This is decompiler output, not the original source. Register names, uniform

@@ -1,3 +1,9 @@
+// Effect: IDI_WATERSHADER_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -28,144 +34,143 @@ texture DIFFUSEMAP_TEXTURE;
 
 sampler DIFFUSEMAP_SAMPLER = sampler_state
 {
-	Texture = <DIFFUSEMAP_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <DIFFUSEMAP_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture PCA_COMPONENTS0_TEXTURE;
 
 sampler PCA_COMPONENTS0_SAMPLER = sampler_state
 {
-	Texture = <PCA_COMPONENTS0_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <PCA_COMPONENTS0_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture PCA_COMPONENTS1_TEXTURE;
 
 sampler PCA_COMPONENTS1_SAMPLER = sampler_state
 {
-	Texture = <PCA_COMPONENTS1_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <PCA_COMPONENTS1_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 texture MISCMAP1_TEXTURE;
 
 sampler MISCMAP1_SAMPLER = sampler_state
 {
-	Texture = <MISCMAP1_TEXTURE>;
-	AddressU = Clamp;
-	AddressV = Clamp;
-	MipFilter = Linear;
-	MinFilter = Linear;
-	MagFilter = Linear;
+    Texture = <MISCMAP1_TEXTURE>;
+    AddressU = Clamp;
+    AddressV = Clamp;
+    MipFilter = Linear;
+    MinFilter = Linear;
+    MagFilter = Linear;
 };
 
 struct vs_water_p_VS_IN
 {
-	float4 position : POSITION;
-	float4 color : COLOR;
-	float4 normal : NORMAL;
+    float4 position : POSITION;
+    float4 color : COLOR;
+    float4 normal : NORMAL;
 };
 
 struct vs_water_p_VS_OUT
 {
-	float4 color : COLOR;
-	float fog : FOG;
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
-	float3 texcoord1 : TEXCOORD1;
-	float4 texcoord2 : TEXCOORD2;
-	float3 texcoord5 : TEXCOORD5;
+    float4 color : COLOR;
+    float fog : FOG;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
+    float3 texcoord1 : TEXCOORD1;
+    float4 texcoord2 : TEXCOORD2;
+    float3 texcoord5 : TEXCOORD5;
 };
 
+// Techniques: water (vs_1_1)
 vs_water_p_VS_OUT vs_water_p(vs_water_p_VS_IN i)
 {
-	vs_water_p_VS_OUT o;
+    vs_water_p_VS_OUT o;
 
-	float4 t0 = mul(i.position, WorldViewProj);
-	float t1 = saturate((cvFogValue.x - t0.z) * cvFogValue.y);
-	float2 t2 = 1 - t1;
-	float t3 = lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z;
-	o.color = i.color;
-	o.fog = t3 * -cfFogEnable + 1;
-	o.position = t0;
-	o.texcoord = float4(0.00789999962 * i.position.xy + float2(-0.5, 1.10000002) * cfTimeTicker + cvTextureOffset.xy, 0, -8);
-	o.texcoord1 = i.position.xyz;
-	o.texcoord2 = float4(0.5 * (t0.x + t0.w), 0.5 * (t0.w - t0.y), t0.zw);
-	o.texcoord5 = i.normal.xyz;
+    float4 t0 = mul(i.position, WorldViewProj);
+    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    o.color = i.color;
+    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = t0;
+    o.texcoord = float4(0.00789999962 * i.position.xy + float2(-0.5, 1.10000002) * cfTimeTicker + cvTextureOffset.xy, 0, -8);
+    o.texcoord1 = i.position.xyz;
+    o.texcoord2 = float4(0.5 * (t0.x + t0.w), 0.5 * (t0.w - t0.y), t0.zw);
+    o.texcoord5 = i.normal.xyz;
 
-	return o;
+    return o;
 }
 
 struct ps_water_p_PS_IN
 {
-	float3 texcoord5 : TEXCOORD5;
-	float2 texcoord : TEXCOORD;
-	float3 texcoord1 : TEXCOORD1;
-	float4 texcoord2 : TEXCOORD2;
-	float3 color : COLOR;
+    float3 texcoord5 : TEXCOORD5;
+    float2 texcoord : TEXCOORD;
+    float3 texcoord1 : TEXCOORD1;
+    float4 texcoord2 : TEXCOORD2;
+    float3 color : COLOR;
 };
 
 float4 ps_water_p(ps_water_p_PS_IN i) : COLOR
 {
-	float3 t0 = i.texcoord1 - cvLocalEyePos;
-	float t1 = length(t0);
-	float3 t2 = t0 / t1;
-	float4 t3 = tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord);
-	float4 t4 = 2 * t3 - 1;
-	float4 t5 = tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord);
-	float4 t6 = 2 * t5 - 1;
-	float3 t7 = 0.0078125 * (float3(dot(cavPcaWeightsR[0], t4) + dot(cavPcaWeightsR[1], t6), dot(cavPcaWeightsB[0], t4) + dot(cavPcaWeightsB[1], t6), dot(cavPcaWeightsG[0], t4) + dot(cavPcaWeightsG[1], t6)) + float3(127.550003, 127.540001, 251.830002)) - 1;
-	float4 t8 = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * t7.xyzx + i.texcoord5.xyzx;
-	float t9 = saturate(1000 / t1) * (1 - pow(dot(-t2, normalize(t8.xyz)), 0.699999988));
-	float2 t10 = 1.19777000 * t7.yz + i.texcoord5.yz;
-	float3 t11 = normalize(float3(-50000, 60000, 30000) - i.texcoord1);
-	float3 t12 = reflect(t11, normalize(float3(t8.w, t10)));
-	float t13 = saturate(dot(t12, t2));
-	float t14 = 0.200000003 * pow(t13, 90) + pow(t13, 770);
-	float4 t15 = normalize(i.texcoord2);
-	float2 t16 = 0.0170000009 * t7.xy + t15.xy;
-	float4 t17 = normalize(float4(t16, t15.zw));
-	float3 t18 = tex2Dproj(MISCMAP1_SAMPLER, t17).xyz;
-	return float4(i.color * t9 + t18 * t9 + t14, 1);
+    float3 t0 = i.texcoord1 - cvLocalEyePos;
+    float t1 = length(t0);
+    float3 t2 = t0 / t1;
+    float4 t3 = tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord);
+    float4 t4 = 2 * t3 - 1;
+    float4 t5 = tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord);
+    float4 t6 = 2 * t5 - 1;
+    float3 t7 = 0.0078125 * (float3(dot(cavPcaWeightsR[0], t4) + dot(cavPcaWeightsR[1], t6), dot(cavPcaWeightsB[0], t4) + dot(cavPcaWeightsB[1], t6), dot(cavPcaWeightsG[0], t4) + dot(cavPcaWeightsG[1], t6)) + float3(127.550003, 127.540001, 251.830002)) - 1;
+    float4 t8 = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * t7.xyzx + i.texcoord5.xyzx;
+    float t9 = saturate(1000 / t1) * (1 - pow(dot(-t2, normalize(t8.xyz)), 0.699999988));
+    float2 t10 = 1.19777000 * t7.yz + i.texcoord5.yz;
+    float3 t11 = normalize(float3(-50000, 60000, 30000) - i.texcoord1);
+    float3 t12 = reflect(t11, normalize(float3(t8.w, t10)));
+    float t13 = saturate(dot(t12, t2));
+    float t14 = 0.200000003 * pow(t13, 90) + pow(t13, 770);
+    float4 t15 = normalize(i.texcoord2);
+    float2 t16 = 0.0170000009 * t7.xy + t15.xy;
+    float4 t17 = normalize(float4(t16, t15.zw));
+    float3 t18 = tex2Dproj(MISCMAP1_SAMPLER, t17).xyz;
+    return float4(i.color * t9 + t18 * t9 + t14, 1);
 }
 
 float4 ps_water_p_() : COLOR
 {
-	return float4(0, 0, 0, 1);
+    return float4(0, 0, 0, 1);
 }
 
 technique water <int shader = 2;>
 {
-	pass p
-	{
-		CullMode = None;
-		FogEnable = FALSE;
-		VertexShader = compile vs_1_1 vs_water_p();
-		PixelShader = compile ps_2_0 ps_water_p();
-	}
+    pass p
+    {
+        CullMode = None;
+        FogEnable = FALSE;
+        VertexShader = compile vs_1_1 vs_water_p();
+        PixelShader = compile ps_2_0 ps_water_p();
+    }
 }
 
 technique water <int shader = 1;>
 {
-	pass p
-	{
-		CullMode = None;
-		FogEnable = (cfFogEnable);
-		FogColor = (FogColor);
-		VertexShader = compile vs_1_1 vs_water_p();
-		PixelShader = compile ps_1_1 ps_water_p_();
-	}
+    pass p
+    {
+        CullMode = None;
+        FogEnable = (cfFogEnable);
+        FogColor = (FogColor);
+        VertexShader = compile vs_1_1 vs_water_p();
+        PixelShader = compile ps_1_1 ps_water_p_();
+    }
 }

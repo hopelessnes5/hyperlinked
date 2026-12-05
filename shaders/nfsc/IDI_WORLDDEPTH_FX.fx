@@ -1,3 +1,9 @@
+// Effect: IDI_WORLDDEPTH_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -20,111 +26,112 @@ texture DIFFUSEMAP_TEXTURE;
 
 sampler DIFFUSEMAP_SAMPLER = sampler_state
 {
-	Texture = <DIFFUSEMAP_TEXTURE>;
-	AddressU = Wrap;
-	AddressV = Wrap;
-	MipFilter = Point;
-	MinFilter = Point;
-	MagFilter = Point;
+    Texture = <DIFFUSEMAP_TEXTURE>;
+    AddressU = Wrap;
+    AddressV = Wrap;
+    MipFilter = Point;
+    MinFilter = Point;
+    MagFilter = Point;
 };
 
 struct vs_world_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
 };
 
 struct vs_world_p0_VS_OUT
 {
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
-	float2 texcoord1 : TEXCOORD1;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
+    float2 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: world (vs_1_1)
 vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
-	vs_world_p0_VS_OUT o;
+    vs_world_p0_VS_OUT o;
 
-	float4 t0 = mul(i.position, WorldViewProj);
-	o.position = t0;
-	o.texcoord = t0;
-	o.texcoord1 = i.texcoord.xy;
+    float4 t0 = mul(i.position, WorldViewProj);
+    o.position = t0;
+    o.texcoord = t0;
+    o.texcoord1 = i.texcoord.xy;
 
-	return o;
+    return o;
 }
 
 struct ps_world_p0_PS_IN
 {
-	half4 texcoord : TEXCOORD;
-	half2 texcoord1 : TEXCOORD1;
+    half4 texcoord : TEXCOORD;
+    half2 texcoord1 : TEXCOORD1;
 };
 
 half4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
-	half t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1).w;
-	return (half4)float4((1 / i.texcoord.w) * i.texcoord.zzz, t0);
+    half t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1).w;
+    return (half4)float4((1 / i.texcoord.w) * i.texcoord.zzz, t0);
 }
 
 struct vs_skinned_p0_VS_IN
 {
-	float4 position : POSITION;
-	float4 blendweight : BLENDWEIGHT;
-	float4 blendindices : BLENDINDICES;
+    float4 position : POSITION;
+    float4 blendweight : BLENDWEIGHT;
+    float4 blendindices : BLENDINDICES;
 };
 
 struct vs_skinned_p0_VS_OUT
 {
-	float4 position : POSITION;
-	float4 texcoord : TEXCOORD;
-	float2 texcoord1 : TEXCOORD1;
+    float4 position : POSITION;
+    float4 texcoord : TEXCOORD;
+    float2 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: skinned (vs_1_1)
 vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
 {
-	vs_skinned_p0_VS_OUT o;
+    vs_skinned_p0_VS_OUT o;
 
-	float4 t0 = mul(float4(i.position.xyz, 1), camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z);
-	float4 t1 = mul(t0, WorldViewProj);
-	o.position = t1;
-	o.texcoord = t1;
-	o.texcoord1 = 0;
+    float4 t1 = mul((mul(float4(i.position.xyz, 1), camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z)), WorldViewProj);
+    o.position = t1;
+    o.texcoord = t1;
+    o.texcoord1 = 0;
 
-	return o;
+    return o;
 }
 
 half4 ps_skinned_p0(half4 texcoord : TEXCOORD) : COLOR
 {
-	return (half4)float4((1 / texcoord.w) * texcoord.zzz, 1);
+    return (half4)float4((1 / texcoord.w) * texcoord.zzz, 1);
 }
 
 technique world <int shader = 2;>
 {
-	pass p0
-	{
-		FogEnable = FALSE;
-		CullMode = None;
-		ZEnable = TRUE;
-		AlphaBlendEnable = FALSE;
-		ColorWriteEnable = 1;
-		ZWriteEnable = TRUE;
-		ZFunc = LessEqual;
-		VertexShader = compile vs_1_1 vs_world_p0();
-		PixelShader = compile ps_2_0 ps_world_p0();
-	}
+    pass p0
+    {
+        FogEnable = FALSE;
+        CullMode = None;
+        ZEnable = TRUE;
+        AlphaBlendEnable = FALSE;
+        ColorWriteEnable = 1;
+        ZWriteEnable = TRUE;
+        ZFunc = LessEqual;
+        VertexShader = compile vs_1_1 vs_world_p0();
+        PixelShader = compile ps_2_0 ps_world_p0();
+    }
 }
 
 technique skinned <int shader = 2;>
 {
-	pass p0
-	{
-		FogEnable = FALSE;
-		CullMode = None;
-		ZEnable = TRUE;
-		AlphaBlendEnable = FALSE;
-		ColorWriteEnable = 1;
-		ZWriteEnable = TRUE;
-		ZFunc = LessEqual;
-		VertexShader = compile vs_1_1 vs_skinned_p0();
-		PixelShader = compile ps_2_0 ps_skinned_p0();
-	}
+    pass p0
+    {
+        FogEnable = FALSE;
+        CullMode = None;
+        ZEnable = TRUE;
+        AlphaBlendEnable = FALSE;
+        ColorWriteEnable = 1;
+        ZWriteEnable = TRUE;
+        ZFunc = LessEqual;
+        VertexShader = compile vs_1_1 vs_skinned_p0();
+        PixelShader = compile ps_2_0 ps_skinned_p0();
+    }
 }
