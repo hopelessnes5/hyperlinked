@@ -225,6 +225,11 @@ namespace hyper
             return;
         }
 
+        if (extra_slot_count > std::numeric_limits<alloc_size_t>::max() - this->slot_total_)
+        {
+            return;
+        }
+
         slot_pool* pool = slot_pool_manager::new_slot_pool(this->slot_size_, extra_slot_count, this->name_, this->pool_type_);
 
         if (pool == nullptr)
@@ -423,7 +428,20 @@ namespace hyper
 
     auto slot_pool_manager::new_slot_pool(alloc_size_t slot_size, alloc_size_t slot_count, const char* name, memory::pool_type type) -> slot_pool*
     {
-        slot_size = math::align_pow_2(slot_size, sizeof(uintptr_t));
+        constexpr alloc_size_t max_size = std::numeric_limits<alloc_size_t>::max();
+        constexpr alloc_size_t alignment = sizeof(uintptr_t);
+
+        if (slot_size > max_size - (alignment - 1u))
+        {
+            return nullptr;
+        }
+
+        slot_size = math::align_pow_2(slot_size, alignment);
+
+        if (slot_size != 0u && slot_count > (max_size - slot_pool::header_size()) / slot_size)
+        {
+            return nullptr;
+        }
 
         std::uint32_t params = memory::create_allocation_params(type, true, true, 0x10u, 0x00u);
 #if defined(_DEBUG)
