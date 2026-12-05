@@ -156,7 +156,7 @@ namespace hyper
             }
             else
             {
-                for (heap_header* i = this->free_list_.tail(); i != this->free_list_.end(); i = i->next())
+                for (heap_header* i = this->free_list_.tail(); i != this->free_list_.end(); i = i->prev())
                 {
                     if (i->size >= true_size)
                     {
