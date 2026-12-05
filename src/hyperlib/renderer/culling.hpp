@@ -67,7 +67,7 @@ namespace hyper
 
         bool commit_scenery(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info, model_lod lod, visible_state state);
 
-        static bool info_has_markers(scenery::info& info, model_lod lod);
+        static bool info_has_markers(scenery::info& info);
 
         static void create_transform(const scenery::instance& instance, matrix4x4* matrix);
 
@@ -75,7 +75,7 @@ namespace hyper
 
         static void create_wind_matrix(const view::instance* view, std::uint32_t degrees, matrix4x4& matrix);
 
-        static void commit_flares(const scenery::instance& instance, const geometry::solid& solid, const scenery_cull_info& cull_info);
+        static void commit_flares(const scenery::instance& instance, const geometry::model* model, const scenery_cull_info& cull_info);
 
     public:
         void setup_world_culling();

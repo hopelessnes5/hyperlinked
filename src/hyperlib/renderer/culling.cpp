@@ -667,6 +667,11 @@ namespace hyper
     {
         BENCHMARK();
 
+        if (grand_scenery_cull_info::info_has_markers(info))
+        {
+            grand_scenery_cull_info::commit_flares(instance, info.models[static_cast<std::uint32_t>(model_lod::c)], cull_info);
+        }
+
         geometry::model* rendered = info.models[static_cast<std::uint32_t>(lod)];
 
         if (rendered == nullptr || rendered->solid == nullptr)
@@ -677,15 +682,6 @@ namespace hyper
         if (cull_info.current_draw_info == cull_info.top_draw_info)
         {
             return false;
-        }
-
-        if (grand_scenery_cull_info::info_has_markers(info, lod))
-        {
-            // see comment at the end of 'grand_scenery_cull_info::info_has_markers'
-
-            grand_scenery_cull_info::commit_flares(instance, *info.models[static_cast<std::uint32_t>(model_lod::c)]->solid, cull_info);
-
-            // grand_scenery_cull_info::commit_flares(instance, *rendered->solid, cull_info);
         }
 
         instance_flags include = instance.flags;
@@ -735,30 +731,34 @@ namespace hyper
         return true;
     }
 
-    bool grand_scenery_cull_info::info_has_markers(scenery::info& info, model_lod lod)
+    bool grand_scenery_cull_info::info_has_markers(scenery::info& info)
     {
         std::uint32_t& flags = info.flags;
 
         if ((flags & 1u) == 0)
         {
-            for (model_lod i = model_lod::a; i < model_lod::count; ++i)
-            {
-                geometry::model* model = info.models[static_cast<std::uint32_t>(i)];
+            geometry::model* model = info.models[static_cast<std::uint32_t>(model_lod::c)];
 
-                if (model != nullptr && model->solid != nullptr && model->solid->position_marker_count != 0u)
-                {
-                    flags |= (2u << static_cast<std::uint32_t>(i));
-                }
+            if (model == nullptr)
+            {
+                flags |= 1u;
+                return false;
+            }
+
+            if (model->solid == nullptr)
+            {
+                return false;
+            }
+
+            if (model->solid->position_markers != nullptr && model->solid->position_marker_count != 0u)
+            {
+                flags |= 2u;
             }
 
             flags |= 1u;
         }
 
-        // #TODO cringe blackbox, apparently some lod As have 0 markers while lod Cs have them, no wonder they render specifically lod C markers ONLY
-
-        return (flags & (2u << static_cast<std::uint32_t>(model_lod::c))) != 0;
-
-        // return (flags & (2u << static_cast<std::uint32_t>(lod))) != 0;
+        return (flags & 2u) != 0;
     }
 
     void grand_scenery_cull_info::create_transform(const scenery::instance& instance, matrix4x4* matrix)
@@ -834,7 +834,7 @@ namespace hyper
         math::multiply_matrix(stack, matrix, matrix);
     }
 
-    void grand_scenery_cull_info::commit_flares(const scenery::instance& instance, const geometry::solid& solid, const scenery_cull_info& cull_info)
+    void grand_scenery_cull_info::commit_flares(const scenery::instance& instance, const geometry::model* model, const scenery_cull_info& cull_info)
     {
         BENCHMARK();
 
@@ -842,6 +842,12 @@ namespace hyper
 
         if (flare_renderer::can_render_flares_in_view(id) && !flare_renderer::is_friend_flare_view_already_committed(id))
         {
+            if (model == nullptr || model->solid == nullptr || model->solid->position_markers == nullptr || model->solid->position_marker_count == 0u)
+            {
+                return;
+            }
+
+            const geometry::solid& solid = *model->solid;
             std::uint32_t mask = flare_renderer::create_flare_view_mask(id);
 
             for (std::uint32_t i = 0u; i < solid.position_marker_count; ++i)
