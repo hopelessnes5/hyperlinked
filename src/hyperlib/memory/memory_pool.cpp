@@ -44,6 +44,11 @@ namespace hyper
 
     auto memory_pool::override_info::allocate_memory(char pool_number, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) const -> void*
     {
+        if (size > std::numeric_limits<alloc_size_t>::max() - sizeof(alloc_block))
+        {
+            return nullptr;
+        }
+
         void* ptr = this->malloc_(this->pool_, size, sizeof(alloc_block), params);
 
         if (ptr != nullptr)
@@ -495,6 +500,11 @@ namespace hyper
 
     auto memory_pool::allocate_memory_internal(alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, alloc_size_t* new_size, std::uint16_t* prepad) -> void*
     {
+        if (size > std::numeric_limits<alloc_size_t>::max() - (memory::memory_alignment - 1u))
+        {
+            return nullptr;
+        }
+
         size = math::align_pow_2<alloc_size_t>(size, memory::memory_alignment);
 
         if (size < 0x10)
