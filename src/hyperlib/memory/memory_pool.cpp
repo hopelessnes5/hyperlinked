@@ -614,11 +614,32 @@ namespace hyper
 
         if (best_block == nullptr)
         {
-            alloc_size_t required_size = size + alignment + offset + sizeof(free_block) + 0x100;
+            constexpr alloc_size_t max_size = std::numeric_limits<alloc_size_t>::max();
+            alloc_size_t required_size = size;
+            const auto add_size = [&required_size](alloc_size_t part) -> bool
+            {
+                if (part > std::numeric_limits<alloc_size_t>::max() - required_size)
+                {
+                    return false;
+                }
+
+                required_size += part;
+                return true;
+            };
+
+            if (!add_size(alignment) || !add_size(offset) || !add_size(sizeof(free_block)) || !add_size(0x100u))
+            {
+                return nullptr;
+            }
 
             if (required_size < 100u * 1024u) // 0x19000 = 100 KB
             {
                 required_size = 100u * 1024u;
+            }
+
+            if (required_size > max_size - this->total_allocated_)
+            {
+                return nullptr;
             }
 
             buffer_block* buffer = reinterpret_cast<buffer_block*>(::malloc(sizeof(buffer_block)));
