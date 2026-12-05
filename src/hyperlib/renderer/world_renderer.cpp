@@ -56,6 +56,11 @@ namespace hyper
             if (model.light_context != nullptr)
             {
                 effect->set_light_context(*model.light_context, *model.local_to_world);
+
+                if (model.light_context->type == 0)
+                {
+                    effect->set_matrix(effect::parameter_type::cmLocalPositionMatrix, *model.local_to_world);
+                }
             }
 
             if (model.light_material != nullptr)
