@@ -111,15 +111,36 @@ namespace hyper
             rotation.m24 = 0.0f;
             rotation.m34 = 0.0f;
 
-            this->current_key.position = this->current_key.view_matrix.row(3u);
+            vector3 position = this->current_key.view_matrix.row(3u).as_vector3();
 
-            math::transform_point(rotation, this->current_key.position);
+            math::transform_point(rotation, position);
+
+            this->current_key.position.x = position.x;
+            this->current_key.position.y = position.y;
+            this->current_key.position.z = position.z;
 
             vector4::negate(this->current_key.position);
 
-            this->current_key.direction = rotation.row(2u).normalized();
+            // Normalize xyz only; original never touched direction.w.
+            vector3 forward(rotation.m31, rotation.m32, rotation.m33);
+            float magnitude = forward.magnitude();
 
-            this->current_key.target = vector4::scale_add(this->current_key.position, this->current_key.direction, this->current_key.target_distance);
+            if (magnitude != 0.0f)
+            {
+                forward = forward * (1.0f / magnitude);
+            }
+            else
+            {
+                forward = { 1.0f, 0.0f, 0.0f };
+            }
+
+            this->current_key.direction.x = forward.x;
+            this->current_key.direction.y = forward.y;
+            this->current_key.direction.z = forward.z;
+
+            this->current_key.target.x = this->current_key.position.x + this->current_key.direction.x * this->current_key.target_distance;
+            this->current_key.target.y = this->current_key.position.y + this->current_key.direction.y * this->current_key.target_distance;
+            this->current_key.target.z = this->current_key.position.z + this->current_key.direction.z * this->current_key.target_distance;
 
             if (this->clear_velocity)
             {
