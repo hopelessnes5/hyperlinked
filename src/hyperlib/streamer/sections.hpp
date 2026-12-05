@@ -96,7 +96,8 @@ namespace hyper
 
         constexpr inline static bool is_island_section_number(std::uint16_t section_number)
         {
-            return (section_number / 100u) == 25u && (section_number % 100u) >= 90u; // #TODO THIS IS STUPID AF WHERE IS USAGE OF LOD OFFSET???
+            // TODO: Verify whether island sections depend on lod_offset in the original game.
+            return section_number >= 2590u && section_number <= 2599u;
         }
 
         constexpr inline static bool is_shared_section_number(std::uint16_t section_number)
