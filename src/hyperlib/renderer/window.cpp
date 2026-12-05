@@ -4,6 +4,33 @@ namespace hyper
 {
     void window::get_resolution(std::uint32_t& x, std::uint32_t& y)
     {
-        call_function<void(__thiscall*)(window&, std::uint32_t&, std::uint32_t&)>(0x00712AC0)(window::instance, x, y);
+        // Racing resolution presets.
+        switch (window::racing_resolution)
+        {
+            case 0:
+                x = 640u;
+                y = 480u;
+                break;
+            case 1:
+                x = 800u;
+                y = 600u;
+                break;
+            case 2:
+                x = 1024u;
+                y = 768u;
+                break;
+            case 3:
+                x = 1280u;
+                y = 960u;
+                break;
+            case 4:
+                x = 1280u;
+                y = 1024u;
+                break;
+            case 5:
+                x = 1600u;
+                y = 1200u;
+                break;
+        }
     }
 }
