@@ -1,0 +1,152 @@
+shared float4x4 WorldViewProj;
+shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
+shared int ColorWriteMode;
+shared int Cull_Mode;
+shared int BaseMinTextureFilter;
+shared int BaseMagTextureFilter;
+shared int BaseMipTextureFilter;
+shared int BaseTextureFilterParam;
+shared int BaseAddressU;
+shared int BaseAddressV;
+shared float FocalRange;
+shared float4 cvFogColour;
+shared int FogColor;
+shared float4 cvFogValue;
+float4x4 LocalWorld;
+float cfFogEnable : REG_cfFogEnable;
+shared float4 cvVertexPowerBrightness : REG_cvVertexPowerBrightness;
+shared float cfMiddleGray : MIDDLE_GRAY;
+shared float cfVisualEffectBrightness : VISUAL_EFFECT_BRIGHTNESS;
+float4 cavHarmonicCoeff[10];
+shared float4x4 cmWorldView;
+float4x4 cmLocalDirectionMatrix;
+float4x4 cmLocalColourMatrix;
+shared float3 cvLocalEyePos;
+float4 cvDiffuseMin;
+float4 cvDiffuseRange;
+float4 cvSpecularMin;
+float4 cvSpecularRange;
+float4 cvEnvmapMin;
+float4 cvEnvmapRange;
+float4 cvPowers;
+float4 cvClampAndScales;
+float4 cvFlakes;
+float4 cvVinylScales;
+texture DIFFUSEMAP_TEXTURE;
+
+sampler DIFFUSEMAP_SAMPLER = sampler_state
+{
+	Texture = <DIFFUSEMAP_TEXTURE>;
+	AddressU = Wrap;
+	AddressV = Wrap;
+	MipFilter = Linear;
+	MinFilter = Linear;
+	MagFilter = Linear;
+};
+
+texture ENVIROMAP_TEXTURE;
+
+samplerCUBE ENVIROMAP_SAMPLER = sampler_state
+{
+	Texture = <ENVIROMAP_TEXTURE>;
+	AddressU = Mirror;
+	AddressV = Mirror;
+	MipFilter = (BaseMipTextureFilter);
+	MinFilter = (BaseMinTextureFilter);
+	MagFilter = (BaseMagTextureFilter);
+	MaxAnisotropy = (BaseTextureFilterParam);
+};
+
+struct vs_ghostcar_p0_VS_IN
+{
+	float4 position : POSITION;
+	float4 normal : NORMAL;
+};
+
+struct vs_ghostcar_p0_VS_OUT
+{
+	float4 color : COLOR;
+	float4 position : POSITION;
+	float4 texcoord : TEXCOORD;
+};
+
+vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
+{
+	vs_ghostcar_p0_VS_OUT o;
+
+	float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
+	float t1 = min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w;
+	o.color = float4(t1 * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+	o.position = mul(i.position, WorldViewProj);
+	o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+
+	return o;
+}
+
+struct ps_ghostcar_p0_PS_IN
+{
+	float3 color : COLOR;
+	half3 texcoord : TEXCOORD;
+};
+
+half4 ps_ghostcar_p0(ps_ghostcar_p0_PS_IN i) : COLOR
+{
+	half3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
+	return half4(0.5 * (half3)(t0 * i.color), 1);
+}
+
+struct vs_ghostcar_p0__VS_IN
+{
+	float4 position : POSITION;
+	float4 normal : NORMAL;
+};
+
+struct vs_ghostcar_p0__VS_OUT
+{
+	float4 color : COLOR;
+	float4 position : POSITION;
+	float4 texcoord : TEXCOORD;
+};
+
+vs_ghostcar_p0__VS_OUT vs_ghostcar_p0_(vs_ghostcar_p0__VS_IN i)
+{
+	vs_ghostcar_p0__VS_OUT o;
+
+	float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
+	float t1 = min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w;
+	o.color = float4(t1 * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+	o.position = mul(i.position, WorldViewProj);
+	o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+
+	return o;
+}
+
+struct ps_ghostcar_p0__PS_IN
+{
+	float3 texcoord : TEXCOORD;
+	float4 color : COLOR;
+};
+
+float4 ps_ghostcar_p0_(ps_ghostcar_p0__PS_IN i) : COLOR
+{
+	float3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
+	return float4(0.5 * t0 * i.color.xyz, 1);
+}
+
+technique ghostcar <int shader = 2;>
+{
+	pass p0
+	{
+		VertexShader = compile vs_2_0 vs_ghostcar_p0();
+		PixelShader = compile ps_2_0 ps_ghostcar_p0();
+	}
+}
+
+technique ghostcar <int shader = 1;>
+{
+	pass p0
+	{
+		VertexShader = compile vs_1_1 vs_ghostcar_p0_();
+		PixelShader = compile ps_1_1 ps_ghostcar_p0_();
+	}
+}
