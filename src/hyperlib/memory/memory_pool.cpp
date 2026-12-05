@@ -407,9 +407,9 @@ namespace hyper
             }
             else
             {
-                if (reinterpret_cast<uintptr_t>(prev) + prev->size == reinterpret_cast<uintptr_t>(curr))
+                if (prev != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(prev) + prev->size == reinterpret_cast<uintptr_t>(curr))
                 {
-                    if (reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
+                    if (next != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
                     {
                         prev->size += size + next->size;
 
@@ -431,7 +431,7 @@ namespace hyper
                 }
                 else
                 {
-                    if (reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
+                    if (next != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
                     {
                         curr->size = size + next->size;
                         curr->magic_number = memory_pool::free_magic;
