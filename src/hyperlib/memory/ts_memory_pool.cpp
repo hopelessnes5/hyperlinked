@@ -56,10 +56,12 @@ namespace hyper
 
     void ts_memory_pool::close()
     {
-        for (heap_buffer* i = this->heap_list_.begin(); i != this->heap_list_.end(); i = i->next())
+        while (!this->heap_list_.empty())
         {
-            memory::free(i->buffer);
-            memory::free(i);
+            heap_buffer* buffer = this->heap_list_.remove_first();
+
+            memory::free(buffer->buffer);
+            memory::free(buffer);
         }
 
         this->heap_list_.clear();
