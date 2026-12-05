@@ -37,22 +37,15 @@ namespace hyper
 
     void light_renderer::rotate_light_context(light::context::dynamic& dst, const light::context::dynamic& src, const matrix4x4& inst_trs)
     {
+        dst = src;
+
         matrix4x4 rotation;
 
         math::invert_rotation(inst_trs, rotation);
 
-        dst.type = src.type;
-        dst.padv3 = src.padv3;
-        dst.local_color = src.local_color;
-        dst.local_eye = src.local_eye;
-        dst.envmap_pos = src.envmap_pos;
-        dst.idk_vector4 = src.idk_vector4;
-        dst.envmap_rotation = src.envmap_rotation;
-
         vector3 column_x;
         vector3 column_y;
         vector3 column_z;
-        vector3 column_w;
 
         column_x.x = src.local_direction.m11;
         column_x.y = src.local_direction.m21;
@@ -66,36 +59,25 @@ namespace hyper
         column_z.y = src.local_direction.m23;
         column_z.z = src.local_direction.m33;
 
-        column_w.x = src.local_direction.m14;
-        column_w.y = src.local_direction.m24;
-        column_w.z = src.local_direction.m34;
-
         math::transform_vector(rotation, column_x);
         math::transform_vector(rotation, column_y);
         math::transform_vector(rotation, column_z);
-        math::transform_vector(rotation, column_w);
 
         dst.local_direction.m11 = column_x.x;
         dst.local_direction.m21 = column_x.y;
         dst.local_direction.m31 = column_x.z;
-        dst.local_direction.m41 = 0.0f;
 
         dst.local_direction.m12 = column_y.x;
         dst.local_direction.m22 = column_y.y;
         dst.local_direction.m32 = column_y.z;
-        dst.local_direction.m42 = 0.0f;
 
         dst.local_direction.m13 = column_z.x;
         dst.local_direction.m23 = column_z.y;
         dst.local_direction.m33 = column_z.z;
-        dst.local_direction.m43 = 0.0f;
 
-        dst.local_direction.m14 = column_w.x;
-        dst.local_direction.m24 = column_w.y;
-        dst.local_direction.m34 = column_w.z;
-        dst.local_direction.m44 = 0.0f;
-
-        ::memcpy(&dst.harmonics, &src.harmonics, sizeof(src.harmonics));
+        dst.local_direction.m14 = 0.0f;
+        dst.local_direction.m24 = 0.0f;
+        dst.local_direction.m34 = 0.0f;
 
         irradiance& radiance = *reinterpret_cast<irradiance*>(&dst.harmonics);
 
