@@ -104,10 +104,38 @@ namespace hyper
         bool start_from_top = memory::get_start_from_top(params);
         bool use_best_fit = memory::get_use_best_fit(params);
 
+        constexpr alloc_size_t max_size = std::numeric_limits<alloc_size_t>::max();
+        if (size > max_size - (alignment - 1u))
+        {
+            return nullptr;
+        }
+
         size = math::align_pow_2<alloc_size_t>(size, static_cast<alloc_size_t>(alignment));
 
-        alloc_size_t real_size = size + header_size + sizeof(heap_header);
-        alloc_size_t true_size = math::align_pow_2<alloc_size_t>(real_size + offset, 0x80u);
+        if (header_size > max_size - size)
+        {
+            return nullptr;
+        }
+
+        alloc_size_t real_size = size + header_size;
+        if (sizeof(heap_header) > max_size - real_size)
+        {
+            return nullptr;
+        }
+        real_size += sizeof(heap_header);
+
+        if (offset > max_size - real_size)
+        {
+            return nullptr;
+        }
+
+        alloc_size_t size_with_offset = real_size + offset;
+        if (size_with_offset > max_size - 0x7Fu)
+        {
+            return nullptr;
+        }
+
+        alloc_size_t true_size = math::align_pow_2<alloc_size_t>(size_with_offset, 0x80u);
 
         heap_header* best_header = nullptr;
 
