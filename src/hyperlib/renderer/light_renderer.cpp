@@ -237,6 +237,7 @@ namespace hyper
             colors[k].r = static_cast<float>(light->color.r) * influence;
             colors[k].g = static_cast<float>(light->color.g) * influence;
             colors[k].b = static_cast<float>(light->color.b) * influence;
+            colors[k].a = 0.0f;
         }
 
         if (inst_trs != nullptr)
