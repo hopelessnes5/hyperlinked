@@ -7,8 +7,6 @@ namespace hyper
 {
     ts_memory_pool::ts_memory_pool(void* buffer, alloc_size_t size, const char* debug_name, char pool_number) : heap_list_(), free_list_(), used_list_()
     {
-        ASSERT(buffer == nullptr || (buffer != nullptr && size >= 0x80u));
-
         this->debug_name_ = debug_name;
         this->super_buffer_ = buffer;
         this->super_size_ = size;
@@ -35,9 +33,20 @@ namespace hyper
         if (buffer != nullptr)
         {
             uintptr_t initial = reinterpret_cast<uintptr_t>(buffer);
-            uintptr_t truepos = math::align_pow_2<uintptr_t>(initial, 0x80u);
+            constexpr uintptr_t max_address = std::numeric_limits<uintptr_t>::max();
+            if (size > max_address - initial || initial > max_address - 0x7Fu)
+            {
+                return;
+            }
 
-            this->total_size_ = math::round_pow_2<alloc_size_t>(size - (truepos - initial), 0x80u);
+            uintptr_t truepos = math::align_pow_2<uintptr_t>(initial, 0x80u);
+            uintptr_t padding = truepos - initial;
+            if (padding > size || size - padding < 0x80u)
+            {
+                return;
+            }
+
+            this->total_size_ = math::round_pow_2<alloc_size_t>(size - padding, 0x80u);
             this->amount_free_ = this->total_size_;
 
             heap_header* header = reinterpret_cast<heap_header*>(truepos);
