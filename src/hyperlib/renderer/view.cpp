@@ -481,7 +481,24 @@ namespace hyper
 
 	void view::mode::update()
 	{
-		call_function<void(__cdecl*)()>(0x0071BBE0)();
+		camera_mover* player1_mover = view::instance::views[view_id::player1].get_camera_mover();
+
+		if (player1_mover == nullptr)
+		{
+			view::mode::current_ = view_mode::none;
+		}
+		else if (view::instance::views[view_id::player2].get_camera_mover() != nullptr)
+		{
+			view::mode::current_ = view_mode::two_h;
+		}
+		else if (view::instance::views[view_id::player1_rvm].get_camera_mover() != nullptr && player1_mover->outside_pov() == 0u)
+		{
+			view::mode::current_ = view_mode::one_rvm;
+		}
+		else
+		{
+			view::mode::current_ = view_mode::one;
+		}
 	}
 
 	void view::mode::maybe_change()
