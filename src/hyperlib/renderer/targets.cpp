@@ -638,27 +638,27 @@ namespace hyper
 
     bool render_view::get_has_camera() const
     {
-        return call_function<bool(__thiscall*)(const render_view*)>(0x0073EC60)(this);
+        return this->has_camera;
     }
 
     auto render_view::get_focal_distance() const -> float
     {
-        return call_function<float(__thiscall*)(const render_view*)>(0x0073ECA0)(this);
+        return this->camera_focal_distance;
     }
 
     auto render_view::get_camera_dof() const -> float
     {
-        return call_function<float(__thiscall*)(const render_view*)>(0x0073ECB0)(this);
+        return this->camera_depth_of_field;
     }
 
     auto render_view::get_camera_dof_falloff() const -> float
     {
-        return call_function<float(__thiscall*)(const render_view*)>(0x0073ECC0)(this);
+        return this->camera_dof_falloff;
     }
 
     auto render_view::get_camera_dof_max_intensity() const -> float
     {
-        return call_function<float(__thiscall*)(const render_view*)>(0x0073ECD0)(this);
+        return this->camera_dof_max_intensity;
     }
 
     void render_view::update(const view::instance& view)

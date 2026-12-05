@@ -130,6 +130,16 @@ namespace hyper
             return static_cast<const T*>(&this->head_);
         }
 
+        inline auto node_begin() const -> const linked_node<T>*
+        {
+            return this->head_.next_;
+        }
+
+        inline auto node_end() const -> const linked_node<T>*
+        {
+            return &this->head_;
+        }
+
         inline bool empty() const
         {
             return this->head_.next_ == &this->head_;

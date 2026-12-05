@@ -302,7 +302,15 @@ namespace hyper
 
 	auto view::instance::get_camera_mover() const -> camera_mover*
 	{
-		return call_function<camera_mover*(__thiscall*)(const hyper::view::instance*)>(0x00412260)(this);
+		const linked_node<camera_mover>* node = this->camera_mover_list.node_begin();
+
+		if (node == nullptr || node == this->camera_mover_list.node_end())
+		{
+			return nullptr;
+		}
+
+		// static_cast adjusts for linked_node<camera_mover> at +0x4 in camera_mover (vptr precedes the base).
+		return static_cast<camera_mover*>(const_cast<linked_node<camera_mover>*>(node));
 	}
 
 	auto view::instance::get_screen_depth(const vector3& point, const matrix4x4* trs) const -> float
