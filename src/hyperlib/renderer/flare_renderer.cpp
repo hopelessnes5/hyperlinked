@@ -134,7 +134,20 @@ namespace hyper
 
     auto flare_renderer::create_flare_view_mask(view_id id) -> std::uint32_t
     {
-        return (1u << static_cast<std::uint32_t>(id)) | ((id == view_id::player1) * 0x50u) | ((id == view_id::player2) * 0x80u);
+        std::uint32_t mask = 1u << static_cast<std::uint32_t>(id);
+
+        if (id == view_id::player1)
+        {
+            mask |= (1u << static_cast<std::uint32_t>(view_id::player1_reflection)) |
+                    (1u << static_cast<std::uint32_t>(view_id::player1_glow));
+        }
+        else if (id == view_id::player2)
+        {
+            mask |= (1u << static_cast<std::uint32_t>(view_id::player2_reflection)) |
+                    (1u << static_cast<std::uint32_t>(view_id::player2_glow));
+        }
+
+        return mask;
     }
 
     bool flare_renderer::can_render_flares_in_view(view_id id)
