@@ -126,7 +126,7 @@ namespace hyper
 
             if (pip.active && pip.attached_target->active)
             {
-                this->setup_scenery_cull_info(reflection, static_cast<instance_flags>(0u));
+                this->setup_scenery_cull_info(pip, static_cast<instance_flags>(0u));
             }
 
             this->do_culling();
