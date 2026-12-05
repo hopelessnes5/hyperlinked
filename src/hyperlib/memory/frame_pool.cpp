@@ -49,6 +49,11 @@ namespace hyper
 #else
         frame_buffer* buffer = reinterpret_cast<frame_buffer*>(memory::malloc(length + sizeof(frame_buffer), params));
 #endif
+        if (buffer == nullptr)
+        {
+            return;
+        }
+
         this->buffers_.add(buffer);
         this->current_ = buffer;
         this->position_ = 0u;
@@ -75,6 +80,13 @@ namespace hyper
 
     void frame_pool::reset()
     {
+        if (this->buffers_.empty())
+        {
+            this->current_ = nullptr;
+            this->position_ = 0u;
+            return;
+        }
+
         this->current_ = this->buffers_.begin();
         this->position_ = 0u;
 
@@ -97,7 +109,7 @@ namespace hyper
 
         alloc_size_t final_pos = this->position_ + size;
 
-        if (final_pos <= this->current_->length)
+        if (this->current_ != nullptr && final_pos <= this->current_->length)
         {
             char* result = this->current_->buffer + this->position_;
 
