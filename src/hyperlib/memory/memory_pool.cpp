@@ -631,7 +631,7 @@ namespace hyper
             buffer->size = required_size;
             buffer->buffer = ::malloc(required_size);
 
-            if (buffer == nullptr)
+            if (buffer->buffer == nullptr)
             {
                 ::free(buffer);
 
