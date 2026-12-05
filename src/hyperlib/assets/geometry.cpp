@@ -2,9 +2,46 @@
 #include <hyperlib/assets/geometry.hpp>
 #include <hyperlib/renderer/directx.hpp>
 #include <hyperlib/renderer/effect.hpp>
+#include <cstddef>
 
 namespace hyper
 {
+    namespace
+    {
+        struct replacement_texture_registration
+        {
+            geometry::replacement_texture_entry* entries;
+            std::int16_t count;
+            std::uint16_t references;
+        };
+
+        ASSERT_SIZE(replacement_texture_registration, 8);
+        static_assert(offsetof(replacement_texture_registration, count) == 4);
+        static_assert(offsetof(replacement_texture_registration, references) == 6);
+
+        void release_replacement_textures(geometry::replacement_texture_entry* entries)
+        {
+            auto& registrations = *reinterpret_cast<replacement_texture_registration(*)[182]>(0x00A8EC30);
+            auto& active_count = *reinterpret_cast<std::uint32_t*>(0x00A8FF6C);
+
+            for (auto& registration : registrations)
+            {
+                if (registration.entries == entries)
+                {
+                    --registration.references;
+
+                    if (registration.references == 0u)
+                    {
+                        registration.entries = nullptr;
+                        --active_count;
+                    }
+
+                    return;
+                }
+            }
+        }
+    }
+
     geometry::model::model() : key(0u), solid(nullptr), replacement_textures(nullptr), replacement_texture_count(0u), lod_level(-1)
     {
     }
@@ -50,7 +87,7 @@ namespace hyper
 
         if (this->replacement_textures != nullptr)
         {
-            call_function<void(__cdecl*)(geometry::replacement_texture_entry*)>(0x005587D0)(this->replacement_textures); // #TODO
+            release_replacement_textures(this->replacement_textures);
         }
 
         this->key = 0u;
