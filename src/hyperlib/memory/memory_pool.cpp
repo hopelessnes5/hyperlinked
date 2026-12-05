@@ -537,6 +537,11 @@ namespace hyper
 
             for (free_block* i = this->free_block_list_.begin(); i != this->free_block_list_.end(); i = i->next())
             {
+                if (i->size < size)
+                {
+                    continue;
+                }
+
                 uintptr_t alloc_address = math::align_pow_2<uintptr_t>(reinterpret_cast<uintptr_t>(i) + offset + sizeof(alloc_block), static_cast<uintptr_t>(alignment));
 
                 alloc_size_t padded_size = static_cast<alloc_size_t>(alloc_address - reinterpret_cast<uintptr_t>(i) + size);
@@ -589,6 +594,11 @@ namespace hyper
 
             for (free_block* i = this->free_block_list_.tail(); i != this->free_block_list_.end(); i = i->prev())
             {
+                if (i->size < size)
+                {
+                    continue;
+                }
+
                 uintptr_t true_end = reinterpret_cast<uintptr_t>(i) + i->size;
 
                 uintptr_t alloc_address = math::round_pow_2<uintptr_t>(true_end - size, alignment);
