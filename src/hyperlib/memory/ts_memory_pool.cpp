@@ -137,6 +137,12 @@ namespace hyper
 
         alloc_size_t true_size = math::align_pow_2<alloc_size_t>(size_with_offset, 0x80u);
 
+        if (true_size > max_size - this->amount_allocated_ ||
+            this->num_allocations_ == std::numeric_limits<std::uint32_t>::max())
+        {
+            return nullptr;
+        }
+
         heap_header* best_header = nullptr;
 
         if (use_best_fit)
@@ -198,6 +204,11 @@ namespace hyper
 
         if (best_header == nullptr)
         {
+            if (true_size > max_size - this->total_size_)
+            {
+                return nullptr;
+            }
+
             std::uint32_t buffer_params = memory::create_allocation_params(memory::pool_type::main, true, true, 0x80u, 0x00u);
 
 #if defined(_DEBUG)
