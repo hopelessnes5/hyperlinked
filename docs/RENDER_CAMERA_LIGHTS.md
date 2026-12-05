@@ -1,0 +1,141 @@
+# Данные рендера, камеры и освещения для in-process плагина
+
+Это исследовательский черновик по исходникам Hyperlinked для Need for Speed: Carbon. Описано устройство внутренней памяти и реализация проекта, а не поддерживаемый публичный API. SHA-256 исследованного `NFSC.exe`: `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Это идентификатор исследованного файла, предоставленный для документа, а не доказательство совместимости всего проекта; точный номер версии здесь не установлен. Адреса ниже — абсолютные адреса, записанные в проекте для 32-битного процесса; применимость к конкретному EXE, его базовому адресу и установленным модификациям нужно проверить отдельно. Здесь нет подтверждения работы в игре, потокобезопасности, времени жизни объектов или актуальности данных на каждом представленном кадре.
+
+`hyperlib` собирается как статическая библиотека, `hyperlinked` — как shared library; конфигурация проекта содержит x86 и x64, но приведённые ниже структуры и перехваты с регистрами `esp`/`ecx` описывают x86 ([premake5.lua](../premake5.lua), [camera.cpp](../src/hyperlinked/patches/renderer/camera.cpp)). Исходники не устанавливают публичный экспорт или стабильный ABI для доступа плагина. Например, `view::instance::views` и `platform_info::infos` — локальные C++-обёртки `array`, сконструированные на адресах памяти игры, а не доказанные экспорты DLL ([view.cpp:15](../src/hyperlib/renderer/view.cpp#L15)). Подключение этих заголовков и линковка библиотеки требуют отдельной проверки ABI, зависимостей и побочных эффектов инициализации; не подразумевается, что плагин может импортировать эти переменные из DLL.
+
+## Виды и камера
+
+Таблица содержит адрес начала данных, а не адрес указателя на массив. Размеры взяты из `ASSERT_SIZE` проекта; поля и выравнивание следует сверять с конкретной x86-сборкой.
+
+| Адрес | Представление | Размер элемента | Назначение |
+|---|---|---:|---|
+| `0x00B4AF10` | `view::instance[view_id::count]` | `0x80` | Вид, флаг `active`, указатели `camera`, `pinfo`, `attached_target` |
+| `0x00B1A780` | `view::platform_info[view_id::count]` | `0x1A0` | Матрицы и шесть плоскостей отсечения |
+| `0x00B47A90` | `render_view[view_id::count]` | `0x1E0` | Копия параметров камеры и матриц для рендера |
+
+Источники: [view.hpp:31](../src/hyperlib/renderer/view.hpp#L31), [view.hpp:76](../src/hyperlib/renderer/view.hpp#L76), [view.cpp:15](../src/hyperlib/renderer/view.cpp#L15), [targets.hpp:603](../src/hyperlib/renderer/targets.hpp#L603). Адрес элемента вычисляется как начало + числовой `view_id` × размер элемента. Индекс `player1` равен 1; `flailer` равен 0, далее идут `player2`, `player1_rvm`, виды отражений, glow, PIP, headlights, shadow и грани envmap. Полный порядок — [enums.hpp:53](../src/hyperlib/renderer/enums.hpp#L53). Нельзя считать каждый вид или проход основной камерой.
+
+Практический путь чтения: после проверки EXE и фазы исполнения выбрать индекс вида, проверить `active`, затем прочесть его `camera` и `pinfo` как указатели, проверив их на null. Скопировать интересующие значения в собственный snapshot на изученной точке исполнения. Для матриц рендера можно изучать и соответствующий `render_view`, проверяя `has_camera`; он заполняется из `view`. Эти проверки не доказывают потоковую согласованность. При отсутствии камеры `render_view::update` сбрасывает `has_camera`, но не очищает скопированные поля камеры; `has_camera_mover` и поля `pinfo` обрабатываются независимо. При отсутствии `pinfo` матрицы вообще не перезаписываются. Поэтому прежнее содержимое не свидетельствует об актуальных данных ([targets.cpp:664](../src/hyperlib/renderer/targets.cpp#L664)).
+
+`camera::params` занимает `0xF0`, `camera` — `0x2F0`; последняя содержит `current_key`, `previous_key`, `velocity_key`. В параметрах есть матрица, position, direction, FOV типа `uint16_t`, near/far и настройки DOF ([camera.hpp:17](../src/hyperlib/renderer/camera.hpp#L17), [camera.hpp:150](../src/hyperlib/renderer/camera.hpp#L150)). `set_camera_matrix` копирует current в previous только если обновление не остановлено; позиция и направление вычисляются из матрицы, а внешний режим Trolli может подменять вход ([camera.cpp:85](../src/hyperlib/renderer/camera.cpp#L85)). Не следует интерпретировать строку переноса матрицы напрямую как мировую позицию камеры.
+
+`platform_info` хранит view, projection, их произведение, две матрицы с именем non-jittered и clipping planes. В реализации `view_projection = view * projection`; преобразование точки использует строковый вектор с переносом в `m41..m43` ([math.cpp:502](../src/hyperlib/math.cpp#L502), [view.cpp:213](../src/hyperlib/renderer/view.cpp#L213)). Проекция учитывает FOV, размеры render target и особые коэффициенты player/reflection; её `m22` отрицательна ([view.cpp:186](../src/hyperlib/renderer/view.cpp#L186), [math.cpp:877](../src/hyperlib/math.cpp#L877)). Non-jittered projection строится со смещением near и far на `0.005`, а её произведение пересчитывается только при `calculate_frustum=true`. При отсутствии камеры в этой функции только view и projection становятся identity: остальные поля могут остаться прежними ([view.cpp:268](../src/hyperlib/renderer/view.cpp#L268)). Соглашения и преобразование координат целевого плагина необходимо проверить отдельно.
+
+## Порядок кадра и возможные точки наблюдения
+
+В реализации Hyperlinked `renderer::render` обновляет headlight views, затем матрицы активных `view::instance` **или** видов envmap, затем все `render_view`; после этого выполняются подготовка и, при успешном состоянии устройства и отсутствии проигрываемого фильма, обновление world lights и рендер мира. World light context обновляется только для активных player1, player2 и player1_rvm. Далее идут frontend, `EndScene`, ожидание/`Present`, сброс frame pool и счётчик кадра ([renderer.cpp:128](../src/hyperlib/renderer/renderer.cpp#L128), [renderer.cpp:152](../src/hyperlib/renderer/renderer.cpp#L152), [renderer.cpp:460](../src/hyperlib/renderer/renderer.cpp#L460)). Рендер мира включает отдельные отражения, envmap, RVM, player1/player2 и PIP ([renderer.cpp:249](../src/hyperlib/renderer/renderer.cpp#L249)). Это порядок конкретной реализации, а не гарантия одной операции на отображённый кадр или готовой внешней точки синхронизации. Инициализация, reset устройства, стриминг и другие режимы требуют отдельного изучения.
+
+Входы по следующим адресам уже заменяются проектными `hook::jump`: frame render `0x007311B0`, calculate matrices `0x0071B780`, camera matrix `0x004822F0`, render-view update `0x007498F0`, создание rendering model `0x00727930`, сортировка и отрисовка мира `0x0072C9B0`, light query `0x00746230`, setup lights `0x00746A00`, setup light context `0x007472D0` ([renderer patch](../src/hyperlinked/patches/renderer/renderer.cpp#L38), [view patch](../src/hyperlinked/patches/renderer/view.cpp#L129), [camera patch](../src/hyperlinked/patches/renderer/camera.cpp#L43), [targets patch](../src/hyperlinked/patches/renderer/targets.cpp#L41), [world patch](../src/hyperlinked/patches/renderer/world_renderer.cpp#L193), [light patch](../src/hyperlinked/patches/renderer/light_renderer.cpp#L288)). Второй detour на тех же входах может перезаписать первый; порядок загрузки, chaining и соглашение вызова нужно проверять для конкретной конфигурации. Это не готовые callbacks и не подтверждённые безопасные точки интеграции.
+
+## Геометрия и материалы
+
+Исходная цепочка данных: `geometry::model` → указатель `solid` → `solid::pinfo` → `mesh_entry_table` и `submesh_count`. `solid` также содержит таблицы текстур и light materials; `mesh_entry` содержит индексы текстур, `light_material_table_index`, `material_key`, тип шейдера, counts, файловый и D3D9 буферы вершин; файловый и D3D9 индексные буферы находятся в `geometry::platform_info`. Типы и размеры находятся в [geometry.hpp:164](../src/hyperlib/assets/geometry.hpp#L164), [geometry.hpp:204](../src/hyperlib/assets/geometry.hpp#L204), [geometry.hpp:230](../src/hyperlib/assets/geometry.hpp#L230), [geometry.hpp:316](../src/hyperlib/assets/geometry.hpp#L316), [geometry.hpp:396](../src/hyperlib/assets/geometry.hpp#L396). Значение `light_material_table_index == 0xFF` выбирает default material, а не элемент таблицы; прочие индексы и таблицу следует проверять по фактическому счётчику ([view.cpp:446](../src/hyperlib/renderer/view.cpp#L446)). Формат вершин, владение и доступность CPU-данных отдельно не установлены.
+
+Для конкретной отправки рендеру `rendering_model` содержит указатели на mesh или strip, solid, effect, световой контекст, light material, `local_to_world`, blend matrices, texture info и D3D9 textures ([world_renderer.hpp:32](../src/hyperlib/renderer/world_renderer.hpp#L32)). При создании записи эти указатели присваиваются, а не копируют соответствующие объекты ([world_renderer.cpp:189](../src/hyperlib/renderer/world_renderer.cpp#L189)). `light_material::data` содержит diffuse/specular/envmap параметры, но их имена сами по себе не доказывают совместимость с PBR ([geometry.hpp:13](../src/hyperlib/assets/geometry.hpp#L13)).
+
+Очередь rendering models расположена по `0x00AB2780`, её ёмкость `0x1000`, размер элемента `0x68`; `0x00AB0BF0` содержит счётчик, а `0x00B1DB90` — адрес переменной-указателя на порядок отрисовки ([world_renderer.hpp:103](../src/hyperlib/renderer/world_renderer.hpp#L103)). Очередь сортируется и сбрасывается во время рендера, в том числе в depth prepass ([world_renderer.cpp:325](../src/hyperlib/renderer/world_renderer.cpp#L325), [world_renderer.cpp:418](../src/hyperlib/renderer/world_renderer.cpp#L418)). Поэтому это временная очередь прохода, а не полный или устойчивый список объектов сцены; сырые указатели нельзя считать действительными после прохода или стриминга.
+
+## Источники света
+
+`light::instance` (`0x60`) содержит key, type, attenuation, shape, state, color, position, radius, direction, intensity, far_start/end, falloff и section ([lights.hpp:11](../src/hyperlib/assets/lights.hpp#L11), [lights.hpp:45](../src/hyperlib/assets/lights.hpp#L45)). `type` последовательно: ambient=0, directional=1, omni=2, spot=3, exclude=4, spot_headlight=5; `state`: off=0, on=1. Значения attenuation и shape описаны там же. Единицы величин и физическая интерпретация intensity не установлены.
+
+Статический intrusive-список пакетов находится непосредственно по `0x00B479D4`; в `light::pack` есть указатель `lights` и значение `light_count`, а также дерево и номер секции ([lights.hpp:65](../src/hyperlib/assets/lights.hpp#L65)). Динамический intrusive-список пакетов — по `0x00B4CF20`; каждый `dynamic_pack` имеет `enabled` и список `dynamic`, наследующих `light::instance` ([lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115)). Это адреса объектов списков, а не переменных-указателей. Для обхода нужно соблюдать фактический layout intrusive list и валидировать счётчики и указатели; снимок значений безопаснее хранения ссылок между изменениями стриминга, но безопасная фаза обхода ещё не доказана. Загрузка и удаление динамических источников и синхронизация не установлены.
+
+`elQueryLightDatabase` в реализации обходит статическое AABB-дерево и включённые динамические пакеты, фильтрует источники и формирует выборку под объект; статическая выборка ограничена десятью, ambient обрабатывается отдельно, в массив попадают omni, spot и spot_headlight. Общая ёмкость массива — `0x18`, читать следует только число элементов, возвращённое query ([light_renderer.cpp:303](../src/hyperlib/renderer/light_renderer.cpp#L303), [light_renderer.cpp:436](../src/hyperlib/renderer/light_renderer.cpp#L436), [light_renderer.hpp](../src/hyperlib/renderer/light_renderer.hpp)). Результат query не является полным inventory сцены и может повторяться для разных объектов. `light::context::dynamic` — подготовленный набор матриц и harmonics, а не список исходных источников ([lights.hpp:130](../src/hyperlib/assets/lights.hpp#L130)). Шейдерные параметры фар player1/player2 используют `camera_position + camera_forward * offset` и `camera_up` соответствующих render views без проверки `has_camera` в данном участке ([effect.cpp:1039](../src/hyperlib/renderer/effect.cpp#L1039)); полнота фар NPC и их представление не доказаны. Flare и position markers являются отдельными визуальными данными; считать их источниками света можно лишь как явно выбранную политику синтеза, а не установленный факт ([flares.hpp:12](../src/hyperlib/assets/flares.hpp#L12), [culling.cpp:847](../src/hyperlib/renderer/culling.cpp#L847)).
+
+Для реализации плагина остаётся подтвердить версию EXE и адреса, layout и модель владения, порядок и поток вызовов, актуальность snapshot по видам и источникам, обработку reset/streaming, а затем сравнить полученные данные с реальной сценой в игре. Сборка и игровые проверки при подготовке этого документа не выполнялись.
+
+## Каркас чтения snapshot
+
+Ниже — иллюстрация на типах исходников, **не готовый подключаемый API** и не проверенный в игре код. Её нельзя вызывать произвольно: до применения нужно самостоятельно проверить идентичность EXE, layout и ABI компилятора, доступность памяти, инициализацию и выбрать синхронизированную фазу, в которой данные и списки не меняются. Даже проверки null, счётчиков и ограничение длины не защищают от невалидного или уже освобождённого ненулевого указателя. Показанные лимиты — защитные лимиты примера, не пределы игры; результат может быть неполным. Возврат `false` означает отсутствие полного snapshot; выделение памяти также может выбросить `std::bad_alloc` вместо возврата `false`. Данный каркас не сохраняет указатели на игровые объекты.
+
+```cpp
+#include <cstdint>
+#include <cstddef>
+#include <utility>
+#include <vector>
+#include <hyperlib/renderer/view.hpp>
+#include <hyperlib/renderer/camera.hpp>
+#include <hyperlib/assets/lights.hpp>
+
+struct Snapshot {
+    hyper::camera::params camera;  // Значение current_key, не camera*.
+    hyper::matrix4x4 view;
+    hyper::matrix4x4 projection;
+    hyper::matrix4x4 view_projection;
+    std::vector<hyper::light::instance> static_lights;
+    std::vector<hyper::light::instance> dynamic_lights;
+};
+
+bool capture_snapshot(Snapshot& out) {
+    static_assert(sizeof(void*) == 4, "Нужен проверенный x86 ABI");
+    static_assert(sizeof(hyper::view::instance) == 0x80);
+    static_assert(sizeof(hyper::light::instance) == 0x60);
+
+    // 0x00B4AF10 — адрес первого элемента, не pointer-to-pointer
+    // и не адрес объекта обёртки hyper::array.
+    auto* views = reinterpret_cast<const hyper::view::instance*>(0x00B4AF10);
+    const auto& player = views[static_cast<std::uint32_t>(hyper::view_id::player1)];
+    if (!player.active || player.camera == nullptr || player.pinfo == nullptr)
+        return false;
+
+    Snapshot tmp{};
+    tmp.camera = player.camera->current_key;
+    tmp.view = player.pinfo->view_matrix;
+    tmp.projection = player.pinfo->projection_matrix;
+    tmp.view_projection = player.pinfo->view_projection_matrix;
+
+    // Адреса ниже — сами sentinel-списки, не переменные-указатели.
+    auto* packs = reinterpret_cast<const hyper::linked_list<hyper::light::pack>*>(0x00B479D4);
+    auto* dynamic_packs = reinterpret_cast<const hyper::linked_list<hyper::light::dynamic_pack>*>(0x00B4CF20);
+    constexpr std::uint32_t max_packs = 8192;       // Лимиты примера.
+    constexpr std::uint32_t max_lights_per_pack = 65536;
+    constexpr std::uint32_t max_dynamic_per_pack = 65536;
+    constexpr std::size_t max_total_lights = 65536; // Общий предел обоих векторов.
+    constexpr std::size_t max_visited_lights = 131072; // Все источники, включая off.
+    std::size_t visited_lights = 0;
+
+    std::uint32_t pack_steps = 0;
+    for (auto* p = packs->begin(); p != packs->end(); p = p->next()) {
+        if (p == nullptr || ++pack_steps > max_packs ||
+            p->light_count > max_lights_per_pack ||
+            (p->light_count != 0 && p->lights == nullptr))
+            return false;
+        for (std::uint32_t i = 0; i < p->light_count; ++i) {
+            if (++visited_lights > max_visited_lights)
+                return false;
+            const auto& light = p->lights[i];
+            if (light.state == hyper::light::state::on) {
+                if (tmp.static_lights.size() + tmp.dynamic_lights.size() >= max_total_lights)
+                    return false;
+                tmp.static_lights.push_back(light);
+            }
+        }
+    }
+
+    pack_steps = 0;
+    for (auto* p = dynamic_packs->begin(); p != dynamic_packs->end(); p = p->next()) {
+        if (p == nullptr || ++pack_steps > max_packs)
+            return false;
+        if (!p->enabled)
+            continue;
+        std::uint32_t light_steps = 0;
+        for (auto* light = p->lights.begin(); light != p->lights.end(); light = light->next()) {
+            if (light == nullptr || ++light_steps > max_dynamic_per_pack)
+                return false;
+            if (++visited_lights > max_visited_lights)
+                return false;
+            if (light->state == hyper::light::state::on) {
+                if (tmp.static_lights.size() + tmp.dynamic_lights.size() >= max_total_lights)
+                    return false;
+                tmp.dynamic_lights.push_back(static_cast<const hyper::light::instance&>(*light));
+            }
+        }
+    }
+    out = std::move(tmp);
+    return true;
+}
+```
+
+Пример выбирает включённые источники из текущих пакетов и не повторяет фильтрацию движка по области, радиусу и типу; это не подтверждение полноты света сцены. Определения и обход sentinel-списка: [linked_list.hpp:78](../src/hyperlib/linked_list.hpp#L78), состав пакетов и множественное наследование dynamic: [lights.hpp:65](../src/hyperlib/assets/lights.hpp#L65), [lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115). Встраивание заголовков в отдельный плагин требует самостоятельной проверки их зависимостей и инициализации; каркас не проверялся компиляцией.
