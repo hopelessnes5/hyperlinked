@@ -110,7 +110,7 @@ sampler HEADLIGHT_CLIP_SAMPLER = sampler_state
 
 float headlight_colour_scale = 0.5;
 
-struct vs_world_p0_VS_IN
+struct vs_world_sm3_VS_IN
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -118,7 +118,7 @@ struct vs_world_p0_VS_IN
     float4 normal : NORMAL;
 };
 
-struct vs_world_p0_VS_OUT
+struct vs_world_sm3_VS_OUT
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -128,23 +128,30 @@ struct vs_world_p0_VS_OUT
     float fog : FOG;
 };
 
-// Techniques: world (vs_2_0, vs_3_0)
-vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
+// Techniques: world (vs_3_0)
+vs_world_sm3_VS_OUT vs_world_sm3(vs_world_sm3_VS_IN i)
 {
-    vs_world_p0_VS_OUT o;
+    vs_world_sm3_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    o.position = t0;
+    float4 clip_position = mul(i.position, WorldViewProj);
+    float4 world_position = mul(i.position, cmWorldMat);
+
+    // Vertex color uses cvVertexPowerBrightness: x = power, y = brightness.
     o.color = float4(pow(i.color.xyz, cvVertexPowerBrightness.x) * cvVertexPowerBrightness.yyy, i.color.w);
+    o.position = clip_position;
+    // Texture coordinates: xyz offset by cvTextureOffset, w carries cfMipMapBias.
     o.texcoord = float4(i.texcoord.xyz + cvTextureOffset.xyz, cfMipMapBias);
+    // Object-space normal passed through; it is transformed to world space in the pixel shader.
     o.texcoord1 = i.normal.xyz;
-    o.texcoord2 = mul(i.position, cmWorldMat);
-    o.fog = pow(1 - saturate((cvFogValue.x - t0.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
+    o.texcoord2 = world_position;
+    // Fog factor from cvFogValue (x = start/depth base, y = scale, z = intensity, w = power).
+    // SM3 uses pow(1 - saturate(...), w); cfFogEnable toggles fog contribution.
+    o.fog = pow(1 - saturate((cvFogValue.x - clip_position.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
 
     return o;
 }
 
-struct ps_world_p0_PS_IN
+struct ps_world_sm3_PS_IN
 {
     half4 color : COLOR;
     half4 texcoord : TEXCOORD;
@@ -153,29 +160,44 @@ struct ps_world_p0_PS_IN
     half fog : FOG;
 };
 
-half4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
+half4 ps_world_sm3(ps_world_sm3_PS_IN i) : COLOR
 {
-    half t0 = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
-    float3 t1 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
-    float t2 = length(t1);
-    half t3 = saturate(-0.00425531901 * (half)t2 + 1);
-    float3 t4 = t1 / t2;
-    float t5 = 1 - abs(dot(cavWorldHeadlightUpDirection[0].xyz, t4));
-    float3 t6 = cavWorldHeadlightPosition[1].xyz - i.texcoord2;
-    float t7 = length(t6);
-    half t8 = saturate(-0.00425531901 * (half)t7 + 1);
-    float3 t9 = t6 / t7;
-    float t10 = 1 - abs(dot(cavWorldHeadlightUpDirection[1].xyz, t9));
-    half4 t11 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t12 = (half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord1.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord1.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord1.z;
-    half t13 = 2.47000003 * (half)saturate(t10 * (t10 * t10) - 0.400000006);
-    half t14 = min((3.5 * (t8 * t8)) * (half)pow(saturate(dot(t9, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005);
-    half t15 = 2.47000003 * (half)saturate(t5 * (t5 * t5) - 0.400000006);
-    half t16 = min((3.5 * (t3 * t3)) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
-    half3 t17 = t12;
-    half t18 = t14 * (saturate(abs(dot(t9, t17))) * t0) * t13;
-    half t19 = min((half)(t0 * saturate(abs(dot(t4, t17))) * t16 * t15 + t18), 2);
-    return float4(i.fog * (half3)(((half)cfFogEnable * t19 + i.color.xyz) * t11.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, t11.w * i.color.w);
+    // Facing factor from object-space normal Z (biases headlight contribution toward top-facing surfaces).
+    half top_facing = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
+
+    // Headlight 0: distance, attenuation, direction, and up-axis alignment.
+    float3 to_light_0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
+    float distance_0 = length(to_light_0);
+    half attenuation_0 = saturate(-0.00425531901 * (half)distance_0 + 1);
+    float3 light_dir_0 = to_light_0 / distance_0;
+    float up_alignment_0 = 1 - abs(dot(cavWorldHeadlightUpDirection[0].xyz, light_dir_0));
+
+    // Headlight 1: distance, attenuation, direction, and up-axis alignment.
+    float3 to_light_1 = cavWorldHeadlightPosition[1].xyz - i.texcoord2;
+    float distance_1 = length(to_light_1);
+    half attenuation_1 = saturate(-0.00425531901 * (half)distance_1 + 1);
+    float3 light_dir_1 = to_light_1 / distance_1;
+    float up_alignment_1 = 1 - abs(dot(cavWorldHeadlightUpDirection[1].xyz, light_dir_1));
+
+    half4 diffuse = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
+
+    // Transform the mesh normal by the transposed world matrix.
+    half3 world_normal = (half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord1.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord1.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord1.z;
+
+    // Headlight 1 cone and spread.
+    half spread_1 = 2.47000003 * (half)saturate(up_alignment_1 * (up_alignment_1 * up_alignment_1) - 0.400000006);
+    half cone_1 = min((3.5 * (attenuation_1 * attenuation_1)) * (half)pow(saturate(dot(light_dir_1, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005);
+
+    // Headlight 0 cone and spread.
+    half spread_0 = 2.47000003 * (half)saturate(up_alignment_0 * (up_alignment_0 * up_alignment_0) - 0.400000006);
+    half cone_0 = min((3.5 * (attenuation_0 * attenuation_0)) * (half)pow(saturate(dot(light_dir_0, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
+
+    // Combined headlight contribution (both headlights), clamped.
+    half headlight_1 = cone_1 * (saturate(abs(dot(light_dir_1, world_normal))) * top_facing) * spread_1;
+    half headlight = min((half)(top_facing * saturate(abs(dot(light_dir_0, world_normal))) * cone_0 * spread_0 + headlight_1), 2);
+
+    // Final color: fog blends between lit diffuse and fog color; alpha from diffuse * vertex color.
+    return float4(i.fog * (half3)(((half)cfFogEnable * headlight + i.color.xyz) * diffuse.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, diffuse.w * i.color.w);
 }
 
 struct vs_lowlod_p0_VS_IN
@@ -216,7 +238,7 @@ half4 ps_lowlod_p0(ps_lowlod_p0_PS_IN i) : COLOR
     return (half4)(t0 * i.color);
 }
 
-struct vs_world_p0_VS_IN
+struct vs_world_sm2_VS_IN
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -224,7 +246,7 @@ struct vs_world_p0_VS_IN
     float4 normal : NORMAL;
 };
 
-struct vs_world_p0_VS_OUT
+struct vs_world_sm2_VS_OUT
 {
     float4 color : COLOR;
     float fog : FOG;
@@ -234,24 +256,30 @@ struct vs_world_p0_VS_OUT
     float4 texcoord2 : TEXCOORD2;
 };
 
-// Techniques: world (vs_2_0, vs_3_0)
-vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
+// Techniques: world (vs_2_0)
+vs_world_sm2_VS_OUT vs_world_sm2(vs_world_sm2_VS_IN i)
 {
-    vs_world_p0_VS_OUT o;
+    vs_world_sm2_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    float4 clip_position = mul(i.position, WorldViewProj);
+    float2 fog_input = 1 - (saturate((cvFogValue.x - clip_position.z) * cvFogValue.y));
+
+    // Vertex color uses cvVertexPowerBrightness via lit() (SM2 path): x = power, y = brightness.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    // Fog factor from cvFogValue (x = start/depth base, y = scale, z = intensity, w = power).
+    // SM2 uses lit(); cfFogEnable toggles fog contribution.
+    o.fog = (lit(fog_input.x, fog_input.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clip_position;
+    // Texture coordinates: xyz offset by cvTextureOffset, w carries cfMipMapBias.
     o.texcoord = float4(i.texcoord.xyz + cvTextureOffset.xyz, cfMipMapBias);
+    // Object-space normal passed through; it is transformed to world space in the pixel shader.
     o.texcoord1 = i.normal.xyz;
     o.texcoord2 = mul(i.position, cmWorldMat);
 
     return o;
 }
 
-struct ps_world_p0_PS_IN
+struct ps_world_sm2_PS_IN
 {
     float4 color : COLOR;
     half4 texcoord : TEXCOORD;
@@ -259,20 +287,28 @@ struct ps_world_p0_PS_IN
     float3 texcoord2 : TEXCOORD2;
 };
 
-half4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
+half4 ps_world_sm2(ps_world_sm2_PS_IN i) : COLOR
 {
-    float3 t0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
-    float t1 = length(t0);
-    half t2 = saturate(-0.00425531901 * (half)t1 + 1);
-    float3 t3 = t0 / t1;
-    float t4 = 1 - abs(dot(cavWorldHeadlightUpDirection[0].xyz, t3));
-    half4 t5 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t6 = (half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord1.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord1.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord1.z;
-    half t7 = 2.47000003 * (half)saturate(t4 * (t4 * t4) - 0.400000006);
-    half t8 = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
-    half t9 = min((3.5 * (t2 * t2)) * (half)pow(saturate(dot(t3, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
-    half t10 = min((half)(t9 * (saturate(abs(dot(t3, t6))) * t8) * t7), 2);
-    return (half4)(t5 * float4((half3)(cfFogEnable * t10 + i.color.xyz), i.color.w));
+    // Headlight 0 only (SM2 path): distance, attenuation, direction, and up-axis alignment.
+    float3 to_light = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
+    float distance_to_light = length(to_light);
+    half attenuation = saturate(-0.00425531901 * (half)distance_to_light + 1);
+    float3 light_dir = to_light / distance_to_light;
+    float up_alignment = 1 - abs(dot(cavWorldHeadlightUpDirection[0].xyz, light_dir));
+
+    half4 diffuse = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
+
+    // Transform the mesh normal by the transposed world matrix.
+    half3 world_normal = (half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord1.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord1.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord1.z;
+
+    half spread = 2.47000003 * (half)saturate(up_alignment * (up_alignment * up_alignment) - 0.400000006);
+    // Facing factor from object-space normal Z.
+    half top_facing = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
+    half cone = min((3.5 * (attenuation * attenuation)) * (half)pow(saturate(dot(light_dir, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
+    half headlight = min((half)(cone * (saturate(abs(dot(light_dir, world_normal))) * top_facing) * spread), 2);
+
+    // Simpler SM2 fog/color path: no explicit fog-color blend in the pixel shader.
+    return (half4)(diffuse * float4((half3)(cfFogEnable * headlight + i.color.xyz), i.color.w));
 }
 
 struct vs_world_1_1_p0_VS_IN
@@ -330,8 +366,8 @@ technique world <int shader = 3;>
 {
     pass p0
     {
-        VertexShader = compile vs_3_0 vs_world_p0();
-        PixelShader = compile ps_3_0 ps_world_p0();
+        VertexShader = compile vs_3_0 vs_world_sm3();
+        PixelShader = compile ps_3_0 ps_world_sm3();
     }
 }
 
@@ -350,8 +386,8 @@ technique world <int shader = 2;>
     {
         FogEnable = (cfFogEnable);
         FogColor = (FogColor);
-        VertexShader = compile vs_2_0 vs_world_p0();
-        PixelShader = compile ps_2_0 ps_world_p0();
+        VertexShader = compile vs_2_0 vs_world_sm2();
+        PixelShader = compile ps_2_0 ps_world_sm2();
     }
 }
 
