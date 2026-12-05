@@ -385,7 +385,8 @@ namespace hyper
 					}
 				}
 
-				geometry::replacement_texture_handle replace_table[0x40];
+				constexpr size_t replacement_capacity = static_cast<size_t>(std::numeric_limits<decltype(geometry::solid::texture_count)>::max()) + 1u;
+				geometry::replacement_texture_handle replace_table[replacement_capacity];
 
 				model.apply_replacement_texture_table(replace_table, (flags & draw_flags::dont_fix_replacement_tex) == 0);
 
