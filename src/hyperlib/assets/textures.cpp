@@ -95,7 +95,7 @@ namespace hyper
         }
 
         this->bias_level = texture->bias_level & 3;
-        this->alpha_test_ref = 11u; // #TODO ?
+        this->alpha_test_ref = 11u; // 0x0073B9E0
 
         if (class_key == hashing::bin_const("Tree Leaves") || class_key == hashing::bin_const("Tree Cards") || class_key == hashing::bin_const("MultiPass Blend"))
         {
