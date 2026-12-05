@@ -384,7 +384,7 @@ namespace hyper
 
             while (next != this->free_block_list_.end())
             {
-                if (curr < next)
+                if (reinterpret_cast<uintptr_t>(curr) < reinterpret_cast<uintptr_t>(next))
                 {
                     break;
                 }
