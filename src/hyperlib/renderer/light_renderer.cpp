@@ -153,20 +153,21 @@ namespace hyper
         math::invert_rotation(*camera_trs, rotation);
 
         light_renderer::query query;
-        color colors[19];
-        vector3 truest_directions[19];
-        vector3 normal_directions[19];
+        color colors[19]{};
+        vector3 truest_directions[19]{};
+        vector3 normal_directions[19]{};
 
-        const std::uint32_t light_count = std::size(shaper.lights);
+        std::uint32_t light_count = 0u;
 
-        for (std::uint32_t i = 0u; i < light_count; ++i)
+        for (const light::shaper& light : shaper.lights)
         {
-            const light::shaper& light = shaper.lights[i];
-
             float scale = light.color.a;
 
-            if (scale != 0.0f && time_of_day::instance != nullptr)
+            if (scale != 0.0f)
             {
+                std::uint32_t i = light_count++;
+                bool has_color = true;
+
                 switch (light.mode)
                 {
                 case light::shaper::light_mode::world_space:
@@ -178,27 +179,33 @@ namespace hyper
                     break;
 
                 case light::shaper::light_mode::sun_direction:
-                    light_renderer::make_sun_direction_light_direction(truest_directions[i], light);
+                    if (time_of_day::instance != nullptr)
+                        light_renderer::make_sun_direction_light_direction(truest_directions[i], light);
+                    else
+                        has_color = false;
                     break;
 
                 case light::shaper::light_mode::inverse_sun_direction:
-                    light_renderer::make_inverse_sun_direction_light_direction(truest_directions[i], light);
+                    if (time_of_day::instance != nullptr)
+                        light_renderer::make_inverse_sun_direction_light_direction(truest_directions[i], light);
+                    else
+                        has_color = false;
                     break;
 
                 case light::shaper::light_mode::world_position:
                     light_renderer::make_world_position_light_direction(truest_directions[i], shaper, inst_pos);
                     break;
+
+                default:
+                    break;
                 }
 
-                colors[i].r = light.color.r * scale * 255.0f;
-                colors[i].g = light.color.g * scale * 255.0f;
-                colors[i].b = light.color.b * scale * 255.0f;
-                colors[i].a = 0.0f;
-            }
-            else
-            {
-                truest_directions[i] = vector3::zero();
-                colors[i] = color::clear();
+                if (has_color)
+                {
+                    colors[i].r = light.color.r * scale * 255.0f;
+                    colors[i].g = light.color.g * scale * 255.0f;
+                    colors[i].b = light.color.b * scale * 255.0f;
+                }
             }
         }
 
