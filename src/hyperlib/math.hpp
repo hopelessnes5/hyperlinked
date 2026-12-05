@@ -1067,7 +1067,7 @@ namespace hyper
 
         template <typename T, typename = std::enable_if_t<std::is_integral<T>::value>> constexpr inline static auto set_flag(T value, T flag) -> T
         {
-            return value; // #TODO
+            return static_cast<T>(value | flag);
         }
 
         template <typename T, typename = std::enable_if_t<std::is_integral<T>::value>> constexpr static inline auto ceil(T value, T divisor) -> T
