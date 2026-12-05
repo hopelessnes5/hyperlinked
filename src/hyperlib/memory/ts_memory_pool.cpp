@@ -174,13 +174,25 @@ namespace hyper
             PRINT_INFO("TSMemoryPool ran out of basic memory. Allocating additional heap buffer...");
 
             heap_buffer* buffer = reinterpret_cast<heap_buffer*>(memory::malloc_debug(sizeof(heap_buffer), 0u, __FILE__, __LINE__));
-
-            buffer->buffer = memory::malloc_debug(true_size, buffer_params, __FILE__, __LINE__);
 #else
             heap_buffer* buffer = reinterpret_cast<heap_buffer*>(memory::malloc(sizeof(heap_buffer), 0u));
+#endif
+            if (buffer == nullptr)
+            {
+                return nullptr;
+            }
 
+#if defined(_DEBUG)
+            buffer->buffer = memory::malloc_debug(true_size, buffer_params, __FILE__, __LINE__);
+#else
             buffer->buffer = memory::malloc(true_size, buffer_params);
 #endif
+            if (buffer->buffer == nullptr)
+            {
+                memory::free(buffer);
+                return nullptr;
+            }
+
             buffer->size = true_size;
             
             this->total_size_ += true_size;
