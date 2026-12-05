@@ -298,12 +298,19 @@ namespace hyper
 #else
         span<bool> alloc_table(reinterpret_cast<bool*>(memory::malloc(this->slot_total_, params)), this->slot_total_);
 #endif
+        if (alloc_table.begin() == nullptr)
+        {
+            return nullptr;
+        }
+
         alloc_table.clear();
 
         for (const entry* i = this->free_; i != nullptr; i = i->next)
         {
             alloc_table[this->get_slot_number(i)] = true;
         }
+
+        void* result = nullptr;
 
         for (size_t i = 0, k = 0; i < alloc_table.length(); ++i)
         {
@@ -318,11 +325,14 @@ namespace hyper
                     pool = pool->next_;
                 }
 
-                return reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(pool->slots_) + this->slot_size_ * i);
+                result = reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(pool->slots_) + this->slot_size_ * i);
+                break;
             }
         }
 
-        return nullptr;
+        memory::free(alloc_table.begin());
+
+        return result;
     }
 
     void slot_pool::trim()
