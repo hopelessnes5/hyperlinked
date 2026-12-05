@@ -1,6 +1,7 @@
 #include <hyperlib/renderer/view.hpp>
 #include <hyperlib/renderer/camera.hpp>
 #include <hyperlib/options.hpp>
+#include <hyperlib/gameplay/game_flow.hpp>
 #include <hyperlib/renderer/time_of_day.hpp>
 
 namespace hyper
@@ -17,6 +18,15 @@ namespace hyper
 
         auto& minimum_sun_height = *reinterpret_cast<float*>(0x009F2E88);
         auto& cloud_intensity_override = *reinterpret_cast<float*>(0x00A7AD38);
+        auto& frame_delta = *reinterpret_cast<float*>(0x00A99A5C);          // per-frame time delta; exact owner not yet identified
+        auto& render_state_flag = *reinterpret_cast<std::uint8_t*>(0x00B74DF9);     // flag at +0x29 of the renderer state object 0x00B74DD0
+
+        float sin_radians(float radians)
+        {
+            // Native helper 0x0046DCD0 scales radians to the 16-bit game angle, truncates
+            // toward zero, and keeps the low 16 bits before evaluating the sine.
+            return math::sin(static_cast<std::uint16_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(radians * 10430.378f))));
+        }
 
         void sample_lighting(lighting_params& out, float blend, const attrib::gen::timeofdaylighting& a, const attrib::gen::timeofdaylighting& b)
         {
@@ -64,7 +74,74 @@ namespace hyper
 
     void time_of_day::update_time()
     {
-        call_function<void(__thiscall*)(time_of_day*)>(0x007F1080)(this);
+        const float margin = game_flow::manager::instance.current_state == game_flow::state::in_frontend
+            ? 0.35f
+            : 0.05f;
+
+        if (render_state_flag != 0u)
+        {
+            this->current_time_of_day = 0.5f;
+        }
+        else
+        {
+            this->current_time_of_day += frame_delta * (1.0f / 60.0f) * static_cast<float>(this->update_direction) * this->update_rate * 0.05f;
+
+            if (this->current_time_of_day < margin)
+            {
+                this->current_time_of_day = margin;
+                this->update_direction = -this->update_direction;
+            }
+
+            if (this->current_time_of_day > 1.0f - margin)
+            {
+                this->current_time_of_day = 1.0f - margin;
+                this->update_direction = -this->update_direction;
+            }
+        }
+
+        float time = this->current_time_of_day;
+
+        if (time < margin)
+        {
+            time = margin;
+        }
+        else if (time > 1.0f - margin)
+        {
+            time = 1.0f - margin;
+        }
+
+        const float angle = (time - 0.5f) * 3.1415927f;
+        const float azimuth = this->sun_azimuth;
+        const float latitude = this->latitude;
+
+        const float sin_a = sin_radians(angle);
+        const float cos_a = sin_radians(angle + 1.5707964f);
+        const float sin_az = sin_radians(azimuth);
+        const float cos_az = sin_radians(azimuth + 1.5707964f);
+        const float sin_lat = sin_radians(latitude);
+        const float cos_lat = sin_radians(latitude + 1.5707964f);
+
+        this->sun_position.x = (sin_a * cos_az + sin_az * sin_lat * cos_a) * 100000.0f;
+        this->sun_position.y = (cos_a * sin_lat * cos_az + sin_a * sin_az) * 100000.0f;
+        this->sun_position.z = cos_a * cos_lat * 100000.0f;
+        this->sun_position.w = 1.0f;
+
+        vector3 direction(this->sun_position.x, this->sun_position.y, this->sun_position.z);
+        const float length = direction.magnitude();
+
+        if (length == 0.0f)
+        {
+            direction = vector3(1.0f, 0.0f, 0.0f);
+        }
+        else
+        {
+            direction *= 1.0f / length;
+        }
+
+        this->sun_direction.x = direction.x;
+        this->sun_direction.y = direction.y;
+        this->sun_direction.z = direction.z;
+        this->sun_direction.w = 0.0f;
     }
 
     void time_of_day::update(float intensity)
