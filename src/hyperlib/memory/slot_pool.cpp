@@ -43,6 +43,9 @@ namespace hyper
 
     void slot_pool::flush()
     {
+        this->free_ = nullptr;
+        entry** next_free = &this->free_;
+
         for (slot_pool* pool = this; pool != nullptr; pool = pool->next_)
         {
             std::uint32_t count = pool->slot_count_;
@@ -52,7 +55,8 @@ namespace hyper
 
             if (count > 0u)
             {
-                entry* current = pool->free_ = pool->slots_;
+                entry* current = pool->slots_;
+                *next_free = current;
 
                 for (std::uint32_t i = 1u; i < count; ++i)
                 {
@@ -60,6 +64,7 @@ namespace hyper
                 }
 
                 current->next = nullptr;
+                next_free = &current->next;
             }
         }
 
