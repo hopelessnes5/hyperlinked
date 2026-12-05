@@ -116,7 +116,7 @@ namespace hyper
 
             to_camera_dir = to_camera_dir.normalized();
 
-            const float distance = 4.0f; // yeah blackbox, that definitely makes sense (0x00739853)
+            const float distance = 4.0f; // original compares transformed length to 0x009C2A3C (4.0f) and replaces any non-equal non-NaN value with 4.0f
 
             context.envmap_pos.x = to_camera_dir.x * distance;
             context.envmap_pos.y = to_camera_dir.y * distance;
@@ -124,7 +124,7 @@ namespace hyper
             context.envmap_pos.w = 1.0f;
         }
 
-        if (camera_trs != nullptr)
+        if (camera_trs != nullptr && center != nullptr)
         {
             math::multiply_matrix(inst_trs, *camera_trs, context.envmap_rotation);
 
