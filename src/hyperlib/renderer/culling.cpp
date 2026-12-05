@@ -849,6 +849,7 @@ namespace hyper
 
             const geometry::solid& solid = *model->solid;
             std::uint32_t mask = flare_renderer::create_flare_view_mask(id);
+            const float max_distance = (id == view_id::player1 || id == view_id::player2) ? 500.0f : 100.0f;
 
             for (std::uint32_t i = 0u; i < solid.position_marker_count; ++i)
             {
@@ -870,7 +871,7 @@ namespace hyper
 
                     float distance = (position - cull_info.position).sqr_magnitude();
 
-                    if (distance <= 500.0f * 500.0f)
+                    if (distance <= max_distance * max_distance)
                     {
                         rain* rain = cull_info.view->rain;
 
