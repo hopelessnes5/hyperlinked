@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_WORLDNORMALMAP_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -111,7 +117,7 @@ sampler HEADLIGHT_CLIP_SAMPLER = sampler_state
 
 float headlight_colour_scale = 0.4;
 
-struct vs_worldnormalmap_p0_VS_IN
+struct vs_worldnormalmap_p0_vs_3_0_VS_IN
 {
     float4 position : POSITION;
     float4 normal : NORMAL;
@@ -120,7 +126,7 @@ struct vs_worldnormalmap_p0_VS_IN
     float4 tangent : TANGENT;
 };
 
-struct vs_worldnormalmap_p0_VS_OUT
+struct vs_worldnormalmap_p0_vs_3_0_VS_OUT
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -132,9 +138,10 @@ struct vs_worldnormalmap_p0_VS_OUT
 };
 
 // Techniques: worldnormalmap (vs_2_0, vs_3_0)
-vs_worldnormalmap_p0_VS_OUT vs_worldnormalmap_p0(vs_worldnormalmap_p0_VS_IN i)
+// Techniques: worldnormalmap (vs_3_0)
+vs_worldnormalmap_p0_vs_3_0_VS_OUT vs_worldnormalmap_p0_vs_3_0(vs_worldnormalmap_p0_vs_3_0_VS_IN i)
 {
-    vs_worldnormalmap_p0_VS_OUT o;
+    vs_worldnormalmap_p0_vs_3_0_VS_OUT o;
 
     float4 t0 = mul(i.position, WorldViewProj);
     o.position = t0;
@@ -148,7 +155,7 @@ vs_worldnormalmap_p0_VS_OUT vs_worldnormalmap_p0(vs_worldnormalmap_p0_VS_IN i)
     return o;
 }
 
-struct ps_worldnormalmap_p0_PS_IN
+struct ps_worldnormalmap_p0_ps_3_0_PS_IN
 {
     half4 color : COLOR;
     half4 texcoord : TEXCOORD;
@@ -158,7 +165,8 @@ struct ps_worldnormalmap_p0_PS_IN
     half fog : FOG;
 };
 
-half4 ps_worldnormalmap_p0(ps_worldnormalmap_p0_PS_IN i) : COLOR
+// Techniques: worldnormalmap (ps_3_0)
+half4 ps_worldnormalmap_p0_ps_3_0(ps_worldnormalmap_p0_ps_3_0_PS_IN i) : COLOR
 {
     half t0 = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
     float3 t1 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
@@ -167,36 +175,18 @@ half4 ps_worldnormalmap_p0(ps_worldnormalmap_p0_PS_IN i) : COLOR
     float3 t4 = t1 / t2;
     float t5 = dot(cavWorldHeadlightUpDirection[0].xyz, t4);
     float t6 = 1 - abs(t5);
-    half t7 = 0.588235319 * (t5 + 0.850000024);
     float3 t8 = cavWorldHeadlightPosition[1].xyz - i.texcoord2;
     float t9 = length(t8);
     half t10 = saturate(-0.00425531901 * (half)t9 + 1);
     float3 t11 = t8 / t9;
     float t12 = dot(cavWorldHeadlightUpDirection[1].xyz, t11);
     float t13 = 1 - abs(t12);
-    half t14 = 0.588235319 * (t12 + 0.850000024);
     half t15 = 1 - abs(i.texcoord1.z);
     half4 t16 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t17 = tex2Dbias(NORMALMAP_SAMPLER, float4(i.texcoord.xy, 0, -0.75)).xyz;
-    half3 t18 = 2 * (t17.zxy - 0.5);
-    half3 t19 = i.texcoord1 * t18.x + (i.texcoord3.xyz * t18.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t18.z);
-    half3 t20 = mul((float3x3)cmWorldMatTranspose, t19);
-    half t21 = (0.699999988 * saturate(t20.z) - 0.100000001) * (t15 * t15);
+    half3 t18 = 2 * ((tex2Dbias(NORMALMAP_SAMPLER, float4(i.texcoord.xy, 0, -0.75)).xyz).zxy - 0.5);
+    half3 t20 = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * t18.x + (i.texcoord3.xyz * t18.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t18.z)));
     half3 t22 = cavWorldHeadlightDirection[1].xyz;
-    half3 t23 = t22.zxy * cavWorldHeadlightUpDirection[1].yzx;
-    half t24 = -0.5 * (dot(t11, -(half3)(t22.yzx * cavWorldHeadlightUpDirection[1].zxy - t23)) + 1) + 1;
-    float3 t25 = tex2D(HEADLIGHT_SAMPLER, float2(t24, t14)).xyz;
-    half t26 = 2.47000003 * (half)saturate(t13 * (t13 * t13) - 0.400000006);
-    half t27 = min((3.5 * (t10 * t10)) * (half)pow(saturate(dot(t11, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005);
-    float t28 = t27 * (clamp(dot(t11, t20), 0, 2) * t0) * t26;
-    half3 t29 = cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx;
-    half t30 = -0.5 * (dot(t4, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - t29)) + 1) + 1;
-    float3 t31 = tex2D(HEADLIGHT_SAMPLER, float2(t30, t7)).xyz;
-    half t32 = 2.47000003 * (half)saturate(t6 * (t6 * t6) - 0.400000006);
-    half t33 = min((3.5 * (t3 * t3)) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
-    float t34 = t0 * clamp(dot(t4, t20), 0, 2) * t33 * t32;
-    half3 t35 = t25 * t28;
-    return float4(i.fog * (half3)((half3)((i.color.w * (half)cfFogEnable) * min(max((half3)(t34 * t31 + t35), 0), 1.39999998) + (half3)(t21 * float3(0.699999988, 0.699999988, 1) + i.color.xyz)) * t16.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, t16.w);
+    return float4(i.fog * (half3)((half3)((i.color.w * (half)cfFogEnable) * min(max((half3)((t0 * clamp(dot(t4, t20), 0, 2) * (min((3.5 * (t3 * t3)) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(t6 * (t6 * t6) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(t4, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1) + 1), (0.588235319 * (t5 + 0.850000024)))).xyz) + ((tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(t11, -(half3)(t22.yzx * cavWorldHeadlightUpDirection[1].zxy - (t22.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1) + 1), (0.588235319 * (t12 + 0.850000024)))).xyz) * ((min((3.5 * (t10 * t10)) * (half)pow(saturate(dot(t11, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005)) * (clamp(dot(t11, t20), 0, 2) * t0) * (2.47000003 * (half)saturate(t13 * (t13 * t13) - 0.400000006))))), 0), 1.39999998) + (half3)(((0.699999988 * saturate(t20.z) - 0.100000001) * (t15 * t15)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)) * t16.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, t16.w);
 }
 
 struct vs_lowlod_p0_VS_IN
@@ -213,6 +203,7 @@ struct vs_lowlod_p0_VS_OUT
     float2 texcoord : TEXCOORD;
 };
 
+// Techniques: lowlod (vs_1_1)
 // Techniques: lowlod (vs_1_1)
 vs_lowlod_p0_VS_OUT vs_lowlod_p0(vs_lowlod_p0_VS_IN i)
 {
@@ -231,13 +222,13 @@ struct ps_lowlod_p0_PS_IN
     half2 texcoord : TEXCOORD;
 };
 
+// Techniques: lowlod (ps_2_0)
 half4 ps_lowlod_p0(ps_lowlod_p0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return (half4)(t0 * i.color);
+    return (half4)((tex2D(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color);
 }
 
-struct vs_worldnormalmap_p0_VS_IN
+struct vs_worldnormalmap_p0_vs_2_0_VS_IN
 {
     float4 position : POSITION;
     float4 normal : NORMAL;
@@ -246,7 +237,7 @@ struct vs_worldnormalmap_p0_VS_IN
     float4 tangent : TANGENT;
 };
 
-struct vs_worldnormalmap_p0_VS_OUT
+struct vs_worldnormalmap_p0_vs_2_0_VS_OUT
 {
     float4 color : COLOR;
     float fog : FOG;
@@ -258,9 +249,10 @@ struct vs_worldnormalmap_p0_VS_OUT
 };
 
 // Techniques: worldnormalmap (vs_2_0, vs_3_0)
-vs_worldnormalmap_p0_VS_OUT vs_worldnormalmap_p0(vs_worldnormalmap_p0_VS_IN i)
+// Techniques: worldnormalmap (vs_2_0)
+vs_worldnormalmap_p0_vs_2_0_VS_OUT vs_worldnormalmap_p0_vs_2_0(vs_worldnormalmap_p0_vs_2_0_VS_IN i)
 {
-    vs_worldnormalmap_p0_VS_OUT o;
+    vs_worldnormalmap_p0_vs_2_0_VS_OUT o;
 
     float4 t0 = mul(i.position, WorldViewProj);
     float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
@@ -275,7 +267,7 @@ vs_worldnormalmap_p0_VS_OUT vs_worldnormalmap_p0(vs_worldnormalmap_p0_VS_IN i)
     return o;
 }
 
-struct ps_worldnormalmap_p0_PS_IN
+struct ps_worldnormalmap_p0_ps_2_0_PS_IN
 {
     float4 color : COLOR;
     half2 texcoord : TEXCOORD;
@@ -284,7 +276,8 @@ struct ps_worldnormalmap_p0_PS_IN
     half4 texcoord3 : TEXCOORD3;
 };
 
-half4 ps_worldnormalmap_p0(ps_worldnormalmap_p0_PS_IN i) : COLOR
+// Techniques: worldnormalmap (ps_2_0)
+half4 ps_worldnormalmap_p0_ps_2_0(ps_worldnormalmap_p0_ps_2_0_PS_IN i) : COLOR
 {
     float3 t0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
     float t1 = length(t0);
@@ -292,20 +285,11 @@ half4 ps_worldnormalmap_p0(ps_worldnormalmap_p0_PS_IN i) : COLOR
     float3 t3 = t0 / t1;
     float t4 = dot(cavWorldHeadlightUpDirection[0].xyz, t3);
     float t5 = 1 - abs(t4);
-    half t6 = 0.588235319 * (t4 + 0.850000024);
     half t7 = 1 - abs(i.texcoord1.z);
     half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t9 = tex2D(HEADLIGHT_SAMPLER, float2(0, t6)).xyz;
-    half3 t10 = tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz;
-    half3 t11 = 2 * (t10.zxy - 0.5);
-    half3 t12 = i.texcoord1 * t11.x + (i.texcoord3.xyz * t11.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t11.z);
-    half3 t13 = mul((float3x3)cmWorldMatTranspose, t12);
-    half t14 = (0.699999988 * saturate(t13.z) - 0.100000001) * (t7 * t7);
-    half t15 = 2.47000003 * (half)saturate(t5 * (t5 * t5) - 0.400000006);
-    half t16 = min((3.5 * (t2 * t2)) * (half)pow(saturate(dot(t3, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005);
-    half t17 = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
-    float t18 = t17 * clamp(dot(t3, t13), 0, 2) * t16 * t15;
-    return half4(t8.xyz * (half3)((half)(i.color.w * cfFogEnable) * min(max((half3)(t18 * t9), 0), 1.39999998) + (half3)(t14 * float3(0.699999988, 0.699999988, 1) + i.color.xyz)), t8.w);
+    half3 t11 = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
+    half3 t13 = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * t11.x + (i.texcoord3.xyz * t11.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t11.z)));
+    return half4(t8.xyz * (half3)((half)(i.color.w * cfFogEnable) * min(max((half3)(((2 * pow(saturate(i.texcoord1.z), 14) + 1) * clamp(dot(t3, t13), 0, 2) * (min((3.5 * (t2 * t2)) * (half)pow(saturate(dot(t3, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(t5 * (t5 * t5) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2(0, (0.588235319 * (t4 + 0.850000024)))).xyz)), 0), 1.39999998) + (half3)(((0.699999988 * saturate(t13.z) - 0.100000001) * (t7 * t7)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)), t8.w);
 }
 
 struct vs_worldnormalmap_1_1_p0_VS_IN
@@ -325,6 +309,7 @@ struct vs_worldnormalmap_1_1_p0_VS_OUT
     float4 texcoord2 : TEXCOORD2;
 };
 
+// Techniques: worldnormalmap_1_1 (vs_1_1)
 // Techniques: worldnormalmap_1_1 (vs_1_1)
 vs_worldnormalmap_1_1_p0_VS_OUT vs_worldnormalmap_1_1_p0(vs_worldnormalmap_1_1_p0_VS_IN i)
 {
@@ -351,20 +336,19 @@ struct ps_worldnormalmap_1_1_p0_PS_IN
     float4 color : COLOR;
 };
 
+// Techniques: worldnormalmap_1_1 (ps_1_1)
 float4 ps_worldnormalmap_1_1_p0(ps_worldnormalmap_1_1_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t1 = tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz;
-    float3 t2 = tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz;
-    return float4(t1 * (t2 * headlight_colour_scale) + t0.xyz * i.color.xyz, t0.w * i.color.w);
+    return float4((tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz) * ((tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz) * headlight_colour_scale) + t0.xyz * i.color.xyz, t0.w * i.color.w);
 }
 
 technique worldnormalmap <int shader = 3;>
 {
     pass p0
     {
-        VertexShader = compile vs_3_0 vs_worldnormalmap_p0();
-        PixelShader = compile ps_3_0 ps_worldnormalmap_p0();
+        VertexShader = compile vs_3_0 vs_worldnormalmap_p0_vs_3_0();
+        PixelShader = compile ps_3_0 ps_worldnormalmap_p0_ps_3_0();
     }
 }
 
@@ -383,8 +367,8 @@ technique worldnormalmap <int shader = 2;>
     {
         FogEnable = (cfFogEnable);
         FogColor = (FogColor);
-        VertexShader = compile vs_2_0 vs_worldnormalmap_p0();
-        PixelShader = compile ps_2_0 ps_worldnormalmap_p0();
+        VertexShader = compile vs_2_0 vs_worldnormalmap_p0_vs_2_0();
+        PixelShader = compile ps_2_0 ps_worldnormalmap_p0_ps_2_0();
     }
 }
 

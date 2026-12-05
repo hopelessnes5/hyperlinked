@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_RAIN_DROP_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -61,6 +67,7 @@ struct vs_filter_p0_VS_OUT
 };
 
 // Techniques: filter (vs_1_1)
+// Techniques: filter (vs_1_1)
 vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
 {
     vs_filter_p0_VS_OUT o;
@@ -72,11 +79,11 @@ vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
     return o;
 }
 
+// Techniques: filter (ps_2_0)
 half4 ps_filter_p0(half2 texcoord : TEXCOORD) : COLOR
 {
     half3 t0 = tex2D(sampdisplace, texcoord).yzw;
-    half3 t1 = tex2D(samp, (half2)(t0.xy * RAINDROPOFFSET.zw + RAINDROPOFFSET.xy)).xyz;
-    return (half4)float4(1.20000005 * t1, t0.z * RAINDROPALPHA);
+    return (half4)float4(1.20000005 * (tex2D(samp, (half2)(t0.xy * RAINDROPOFFSET.zw + RAINDROPOFFSET.xy)).xyz), t0.z * RAINDROPALPHA);
 }
 
 technique filter <int shader = 2;>

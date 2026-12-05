@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_PARTICLES_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -88,6 +94,7 @@ struct vs_fuzzz_p0_VS_OUT
 };
 
 // Techniques: fuzzz (vs_1_1), no_fuzzz (vs_1_1)
+// Techniques: fuzzz (vs_1_1), no_fuzzz (vs_1_1)
 vs_fuzzz_p0_VS_OUT vs_fuzzz_p0(vs_fuzzz_p0_VS_IN i)
 {
     vs_fuzzz_p0_VS_OUT o;
@@ -136,14 +143,12 @@ struct ps_fuzzz_p0_PS_IN
     float3 texcoord4 : TEXCOORD4;
 };
 
+// Techniques: fuzzz (ps_2_0), no_fuzzz (ps_2_0)
 float4 ps_fuzzz_p0(ps_fuzzz_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t1 = tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz;
-    float3 t2 = (2 * t1 - 1) * magnitude_debug;
-    float t3 = saturate(dot(t2, normalize(i.texcoord2)));
-    float t4 = pow(saturate(dot(t2, normalize(i.texcoord4))), 10);
-    return float4((0.400000006 * t4 + ambient_colour + t3 * i.color1) * (t0.xyz * i.color.xyz), t0.w * i.color.w);
+    float3 t2 = (2 * (tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz) - 1) * magnitude_debug;
+    return float4((0.400000006 * (pow(saturate(dot(t2, normalize(i.texcoord4))), 10)) + ambient_colour + (saturate(dot(t2, normalize(i.texcoord2)))) * i.color1) * (t0.xyz * i.color.xyz), t0.w * i.color.w);
 }
 
 struct ps_no_fuzzz_p0_PS_IN
@@ -152,6 +157,7 @@ struct ps_no_fuzzz_p0_PS_IN
     float4 color : COLOR;
 };
 
+// Techniques: no_fuzzz (ps_1_1)
 float4 ps_no_fuzzz_p0(ps_no_fuzzz_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
@@ -173,6 +179,7 @@ struct vs_streak_flares_p0_VS_OUT
     float4 texcoord : TEXCOORD;
 };
 
+// Techniques: streak_flares (vs_1_1)
 // Techniques: streak_flares (vs_1_1)
 vs_streak_flares_p0_VS_OUT vs_streak_flares_p0(vs_streak_flares_p0_VS_IN i)
 {
@@ -199,10 +206,10 @@ struct ps_streak_flares_p0_PS_IN
     float4 texcoord : TEXCOORD;
 };
 
+// Techniques: streak_flares (ps_2_0)
 float4 ps_streak_flares_p0(ps_streak_flares_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return t0 * i.color;
+    return (tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color;
 }
 
 struct ps_streak_flares_p0_PS_IN
@@ -211,13 +218,13 @@ struct ps_streak_flares_p0_PS_IN
     float4 color : COLOR;
 };
 
+// Techniques: streak_flares (ps_1_1), flares (ps_1_1)
 float4 ps_streak_flares_p0_(ps_streak_flares_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return t0 * i.color;
+    return (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color;
 }
 
-struct vs_flares_p0_VS_IN
+struct vs_flares_p0_vs_1_1_VS_IN
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -225,7 +232,7 @@ struct vs_flares_p0_VS_IN
     float4 texcoord1 : TEXCOORD1;
 };
 
-struct vs_flares_p0_VS_OUT
+struct vs_flares_p0_vs_1_1_VS_OUT
 {
     float4 color : COLOR;
     float4 position : POSITION;
@@ -234,9 +241,10 @@ struct vs_flares_p0_VS_OUT
 };
 
 // Techniques: flares (vs_1_1)
-vs_flares_p0_VS_OUT vs_flares_p0(vs_flares_p0_VS_IN i)
+// Techniques: flares (vs_1_1)
+vs_flares_p0_vs_1_1_VS_OUT vs_flares_p0_vs_1_1(vs_flares_p0_vs_1_1_VS_IN i)
 {
-    vs_flares_p0_VS_OUT o;
+    vs_flares_p0_vs_1_1_VS_OUT o;
 
     float2 t0 = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
     float2 t1 = t0 * t0;
@@ -262,14 +270,14 @@ struct ps_flares_p0_PS_IN
     float4 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: flares (ps_2_0)
 float4 ps_flares_p0(ps_flares_p0_PS_IN i) : COLOR
 {
-    float t0 = tex2D(HEIGHTMAP_SAMPLER, i.texcoord1.xy).x;
     float4 t1 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4(t1.xyz * i.color.xyz, saturate(saturate((0.400000006 * i.texcoord1.w - (i.texcoord1.z - t0)) / i.texcoord1.w) + cvBaseAlphaRef.x) * (t1.w * i.color.w));
+    return float4(t1.xyz * i.color.xyz, saturate(saturate((0.400000006 * i.texcoord1.w - (i.texcoord1.z - (tex2D(HEIGHTMAP_SAMPLER, i.texcoord1.xy).x))) / i.texcoord1.w) + cvBaseAlphaRef.x) * (t1.w * i.color.w));
 }
 
-struct vs_flares_p0_VS_IN
+struct vs_flares_p0_vs_1_1_2_VS_IN
 {
     float4 position : POSITION;
     float4 color : COLOR;
@@ -277,7 +285,7 @@ struct vs_flares_p0_VS_IN
     float4 texcoord1 : TEXCOORD1;
 };
 
-struct vs_flares_p0_VS_OUT
+struct vs_flares_p0_vs_1_1_2_VS_OUT
 {
     float4 color : COLOR;
     float4 position : POSITION;
@@ -285,9 +293,10 @@ struct vs_flares_p0_VS_OUT
 };
 
 // Techniques: flares (vs_1_1)
-vs_flares_p0_VS_OUT vs_flares_p0(vs_flares_p0_VS_IN i)
+// Techniques: flares (vs_1_1)
+vs_flares_p0_vs_1_1_2_VS_OUT vs_flares_p0_vs_1_1_2(vs_flares_p0_vs_1_1_2_VS_IN i)
 {
-    vs_flares_p0_VS_OUT o;
+    vs_flares_p0_vs_1_1_2_VS_OUT o;
 
     float2 t0 = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
     float2 t1 = t0 * t0;
@@ -389,7 +398,7 @@ technique flares <int shader = 2;>
         DestBlend = One;
         ZEnable = TRUE;
         ZWriteEnable = FALSE;
-        VertexShader = compile vs_1_1 vs_flares_p0();
+        VertexShader = compile vs_1_1 vs_flares_p0_vs_1_1();
         PixelShader = compile ps_2_0 ps_flares_p0();
     }
 }
@@ -404,7 +413,7 @@ technique flares <int shader = 1;>
         DestBlend = One;
         ZEnable = TRUE;
         ZWriteEnable = FALSE;
-        VertexShader = compile vs_1_1 vs_flares_p0();
+        VertexShader = compile vs_1_1 vs_flares_p0_vs_1_1_2();
         PixelShader = compile ps_1_1 ps_streak_flares_p0_();
     }
 }

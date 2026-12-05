@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_WATERSHADER_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -97,6 +103,7 @@ struct vs_water_p_VS_OUT
 };
 
 // Techniques: water (vs_1_1)
+// Techniques: water (vs_1_1)
 vs_water_p_VS_OUT vs_water_p(vs_water_p_VS_IN i)
 {
     vs_water_p_VS_OUT o;
@@ -123,30 +130,23 @@ struct ps_water_p_PS_IN
     float3 color : COLOR;
 };
 
+// Techniques: water (ps_2_0)
 float4 ps_water_p(ps_water_p_PS_IN i) : COLOR
 {
     float3 t0 = i.texcoord1 - cvLocalEyePos;
     float t1 = length(t0);
     float3 t2 = t0 / t1;
-    float4 t3 = tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord);
-    float4 t4 = 2 * t3 - 1;
-    float4 t5 = tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord);
-    float4 t6 = 2 * t5 - 1;
+    float4 t4 = 2 * (tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord)) - 1;
+    float4 t6 = 2 * (tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord)) - 1;
     float3 t7 = 0.0078125 * (float3(dot(cavPcaWeightsR[0], t4) + dot(cavPcaWeightsR[1], t6), dot(cavPcaWeightsB[0], t4) + dot(cavPcaWeightsB[1], t6), dot(cavPcaWeightsG[0], t4) + dot(cavPcaWeightsG[1], t6)) + float3(127.550003, 127.540001, 251.830002)) - 1;
     float4 t8 = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * t7.xyzx + i.texcoord5.xyzx;
     float t9 = saturate(1000 / t1) * (1 - pow(dot(-t2, normalize(t8.xyz)), 0.699999988));
-    float2 t10 = 1.19777000 * t7.yz + i.texcoord5.yz;
-    float3 t11 = normalize(float3(-50000, 60000, 30000) - i.texcoord1);
-    float3 t12 = reflect(t11, normalize(float3(t8.w, t10)));
-    float t13 = saturate(dot(t12, t2));
-    float t14 = 0.200000003 * pow(t13, 90) + pow(t13, 770);
+    float t13 = saturate(dot((reflect((normalize(float3(-50000, 60000, 30000) - i.texcoord1)), normalize(float3(t8.w, (1.19777000 * t7.yz + i.texcoord5.yz))))), t2));
     float4 t15 = normalize(i.texcoord2);
-    float2 t16 = 0.0170000009 * t7.xy + t15.xy;
-    float4 t17 = normalize(float4(t16, t15.zw));
-    float3 t18 = tex2Dproj(MISCMAP1_SAMPLER, t17).xyz;
-    return float4(i.color * t9 + t18 * t9 + t14, 1);
+    return float4(i.color * t9 + (tex2Dproj(MISCMAP1_SAMPLER, (normalize(float4((0.0170000009 * t7.xy + t15.xy), t15.zw)))).xyz) * t9 + (0.200000003 * pow(t13, 90) + pow(t13, 770)), 1);
 }
 
+// Techniques: water (ps_1_1)
 float4 ps_water_p_() : COLOR
 {
     return float4(0, 0, 0, 1);

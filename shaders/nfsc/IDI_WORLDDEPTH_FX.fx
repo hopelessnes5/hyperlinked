@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_WORLDDEPTH_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -48,6 +54,7 @@ struct vs_world_p0_VS_OUT
 };
 
 // Techniques: world (vs_1_1)
+// Techniques: world (vs_1_1)
 vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
@@ -66,10 +73,10 @@ struct ps_world_p0_PS_IN
     half2 texcoord1 : TEXCOORD1;
 };
 
+// Techniques: world (ps_2_0)
 half4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
-    half t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1).w;
-    return (half4)float4((1 / i.texcoord.w) * i.texcoord.zzz, t0);
+    return (half4)float4((1 / i.texcoord.w) * i.texcoord.zzz, (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1).w));
 }
 
 struct vs_skinned_p0_VS_IN
@@ -87,6 +94,7 @@ struct vs_skinned_p0_VS_OUT
 };
 
 // Techniques: skinned (vs_1_1)
+// Techniques: skinned (vs_1_1)
 vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
 {
     vs_skinned_p0_VS_OUT o;
@@ -99,6 +107,7 @@ vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
     return o;
 }
 
+// Techniques: skinned (ps_2_0)
 half4 ps_skinned_p0(half4 texcoord : TEXCOORD) : COLOR
 {
     return (half4)float4((1 / texcoord.w) * texcoord.zzz, 1);

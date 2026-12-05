@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_FE_MASK_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -63,6 +69,7 @@ struct vs_world_p0_VS_OUT
 };
 
 // Techniques: world (vs_1_1)
+// Techniques: world (vs_1_1)
 vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
@@ -82,11 +89,11 @@ struct ps_world_p0_PS_IN
     float4 color : COLOR;
 };
 
+// Techniques: world (ps_1_1)
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float t1 = tex2D(samp_mask, i.texcoord1).w;
-    return float4(t0.xyz, t0.w * t1) * i.color;
+    return float4(t0.xyz, t0.w * (tex2D(samp_mask, i.texcoord1).w)) * i.color;
 }
 
 technique world <int shader = 1;>

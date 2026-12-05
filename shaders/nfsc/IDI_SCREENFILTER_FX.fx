@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_SCREENFILTER_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -85,6 +91,7 @@ struct vs_filter_p0_VS_OUT
 };
 
 // Techniques: filter (vs_1_1)
+// Techniques: filter (vs_1_1)
 vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
 {
     vs_filter_p0_VS_OUT o;
@@ -96,22 +103,20 @@ vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
     return o;
 }
 
+// Techniques: filter (ps_1_1)
 float4 ps_filter_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     float3 t0 = tex2D(samp, texcoord).xyz;
     float t1 = dot(float3(0.300000012, 0.589999974, 0.109999999), t0);
-    float t2 = t1 * TintColor.w;
-    return float4(t0, t1) * (1 - TintColor.w) + t2;
+    return float4(t0, t1) * (1 - TintColor.w) + (t1 * TintColor.w);
 }
 
+// Techniques: filter (ps_1_1)
 float4 ps_filter_p1(float2 texcoord : TEXCOORD) : COLOR
 {
-    float2 t0 = tex2D(samp, texcoord).yz;
     float4 t1 = tex2D(samp, texcoord);
-    float3 t2 = tex2D(samp_gainmap, t0).xyz;
     float t3 = tex2D(samp_gainmap, t1.wx).w;
-    float t4 = saturate(1 - t3);
-    return lerp(t1, float4(t2, t3), t4);
+    return lerp(t1, float4((tex2D(samp_gainmap, (tex2D(samp, texcoord).yz)).xyz), t3), (saturate(1 - t3)));
 }
 
 technique filter <int shader = 1;>

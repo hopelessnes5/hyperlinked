@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_SCREENEFFECT_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -85,6 +91,7 @@ struct vs_TwoPassBlur_p0_VS_OUT
 };
 
 // Techniques: TwoPassBlur (vs_1_1), GaussBlur5x5 (vs_1_1), DownScale4x4 (vs_1_1), DownScale2x2 (vs_1_1), DownScale2x2ForMotionBlur (vs_1_1), DownScaleForBloom (vs_1_1), BlendTextures (vs_1_1), CombineReflectionColourAndHeadlightAlpha (vs_1_1)
+// Techniques: TwoPassBlur (vs_1_1), GaussBlur5x5 (vs_1_1), DownScale4x4 (vs_1_1), DownScale2x2 (vs_1_1), DownScale2x2ForMotionBlur (vs_1_1), DownScaleForBloom (vs_1_1), BlendTextures (vs_1_1), CombineReflectionColourAndHeadlightAlpha (vs_1_1)
 vs_TwoPassBlur_p0_VS_OUT vs_TwoPassBlur_p0(vs_TwoPassBlur_p0_VS_IN i)
 {
     vs_TwoPassBlur_p0_VS_OUT o;
@@ -95,156 +102,60 @@ vs_TwoPassBlur_p0_VS_OUT vs_TwoPassBlur_p0(vs_TwoPassBlur_p0_VS_IN i)
     return o;
 }
 
+// Techniques: TwoPassBlur (ps_2_0)
 half4 ps_TwoPassBlur_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy));
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy));
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy));
-    half4 t3 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy));
-    half4 t4 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy));
-    half4 t5 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy));
-    half4 t6 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy));
-    half4 t7 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy));
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy));
-    half4 t9 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy));
-    half4 t10 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy));
-    half4 t11 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy));
-    half4 t12 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy));
-    half4 t13 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy));
-    half4 t14 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy));
-    half4 t15 = t0 * cavSampleWeights[1];
-    half4 t16 = cavSampleWeights[0] * t1 + t15;
-    half4 t17 = cavSampleWeights[2] * t2 + t16;
-    half4 t18 = cavSampleWeights[3] * t3 + t17;
-    half4 t19 = cavSampleWeights[4] * t4 + t18;
-    half4 t20 = cavSampleWeights[5] * t5 + t19;
-    half4 t21 = cavSampleWeights[6] * t6 + t20;
-    half4 t22 = cavSampleWeights[7] * t7 + t21;
-    half4 t23 = cavSampleWeights[8] * t8 + t22;
-    half4 t24 = cavSampleWeights[9] * t9 + t23;
-    half4 t25 = cavSampleWeights[10] * t10 + t24;
-    half4 t26 = cavSampleWeights[11] * t11 + t25;
-    half4 t27 = cavSampleWeights[12] * t12 + t26;
-    half4 t28 = cavSampleWeights[13] * t13 + t27;
-    return (half4)(cavSampleWeights[14] * t14 + t28);
+    return (half4)(cavSampleWeights[14] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy))) + (cavSampleWeights[13] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy))) + (cavSampleWeights[12] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy))) + (cavSampleWeights[11] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy))) + (cavSampleWeights[10] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy))) + (cavSampleWeights[9] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy))) + (cavSampleWeights[8] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy))) + (cavSampleWeights[7] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy))) + (cavSampleWeights[6] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy))) + (cavSampleWeights[5] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy))) + (cavSampleWeights[4] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy))) + (cavSampleWeights[3] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy))) + (cavSampleWeights[2] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy))) + (cavSampleWeights[0] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy))) * cavSampleWeights[1])))))))))))))));
 }
 
+// Techniques: GaussBlur5x5 (ps_2_0)
 half4 ps_GaussBlur5x5_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy));
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy));
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy));
-    half4 t3 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy));
-    half4 t4 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy));
-    half4 t5 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy));
-    half4 t6 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy));
-    half4 t7 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy));
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy));
-    half4 t9 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy));
-    half4 t10 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy));
-    half4 t11 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy));
-    half4 t12 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy));
-    half4 t13 = t0 * cavSampleWeights[1];
-    half4 t14 = cavSampleWeights[0] * t1 + t13;
-    half4 t15 = cavSampleWeights[2] * t2 + t14;
-    half4 t16 = cavSampleWeights[3] * t3 + t15;
-    half4 t17 = cavSampleWeights[4] * t4 + t16;
-    half4 t18 = cavSampleWeights[5] * t5 + t17;
-    half4 t19 = cavSampleWeights[6] * t6 + t18;
-    half4 t20 = cavSampleWeights[7] * t7 + t19;
-    half4 t21 = cavSampleWeights[8] * t8 + t20;
-    half4 t22 = cavSampleWeights[9] * t9 + t21;
-    half4 t23 = cavSampleWeights[10] * t10 + t22;
-    half4 t24 = cavSampleWeights[11] * t11 + t23;
-    return (half4)(cavSampleWeights[12] * t12 + t24);
+    return (half4)(cavSampleWeights[12] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy))) + (cavSampleWeights[11] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy))) + (cavSampleWeights[10] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy))) + (cavSampleWeights[9] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy))) + (cavSampleWeights[8] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy))) + (cavSampleWeights[7] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy))) + (cavSampleWeights[6] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy))) + (cavSampleWeights[5] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy))) + (cavSampleWeights[4] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy))) + (cavSampleWeights[3] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy))) + (cavSampleWeights[2] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy))) + (cavSampleWeights[0] * (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy))) * cavSampleWeights[1])))))))))))));
 }
 
+// Techniques: DownScale4x4 (ps_2_0)
 half4 ps_DownScale4x4_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy));
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy));
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy));
-    half4 t3 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy));
-    half4 t4 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy));
-    half4 t5 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy));
-    half4 t6 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[15].xy));
-    half4 t7 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy));
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy));
-    half4 t9 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy));
-    half4 t10 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy));
-    half4 t11 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy));
-    half4 t12 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy));
-    half4 t13 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy));
-    half4 t14 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy));
-    half4 t15 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy));
-    return 0.0625 * (t6 + (t5 + (t4 + (t3 + ((t1 + (t15 + (t14 + (t13 + (t12 + (t11 + (t10 + (t9 + (t8 + (t0 + t7)))))))))) + t2)))));
+    return 0.0625 * ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[15].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy))) + (((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy))) + (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy))))))))))))) + (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy))))))));
 }
 
+// Techniques: DownScale2x2 (ps_2_0)
 half4 ps_DownScale2x2_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy));
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy));
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy));
-    half4 t3 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy));
-    return 0.25 * (t3 + (t2 + (t0 + t1)));
+    return 0.25 * ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy))) + (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy))))));
 }
 
+// Techniques: DownScale2x2ForMotionBlur (ps_2_0)
 half4 ps_DownScale2x2ForMotionBlur_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     half2 t0 = texcoord + cavSampleOffsets[1].xy;
     half2 t1 = texcoord + cavSampleOffsets[0].xy;
     half2 t2 = texcoord + cavSampleOffsets[2].xy;
     half2 t3 = texcoord + cavSampleOffsets[3].xy;
-    half t4 = tex2D(DEPTHBUFFER_SAMPLER, t0).x;
-    half t5 = tex2D(DEPTHBUFFER_SAMPLER, t1).x;
-    half t6 = tex2D(DEPTHBUFFER_SAMPLER, t2).x;
-    half t7 = tex2D(DEPTHBUFFER_SAMPLER, t3).x;
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, t0);
-    half4 t9 = tex2D(DIFFUSEMAP_SAMPLER, t1);
-    half4 t10 = tex2D(DIFFUSEMAP_SAMPLER, t2);
-    half4 t11 = tex2D(DIFFUSEMAP_SAMPLER, t3);
-    half4 t12 = 0.25 * (t11.xywz + (t10.xywz + (t9.xywz + t8.xywz)));
-    half t13 = 1 / -0.25 * (t7 + (t6 + (t5 + t4))) + 1;
-    half t14 = saturate(t13 * cvBlurParams.x + cvBlurParams.y);
+    half4 t12 = 0.25 * ((tex2D(DIFFUSEMAP_SAMPLER, t3)).xywz + ((tex2D(DIFFUSEMAP_SAMPLER, t2)).xywz + ((tex2D(DIFFUSEMAP_SAMPLER, t1)).xywz + (tex2D(DIFFUSEMAP_SAMPLER, t0)).xywz)));
+    half t14 = saturate((1 / -0.25 * ((tex2D(DEPTHBUFFER_SAMPLER, t3).x) + ((tex2D(DEPTHBUFFER_SAMPLER, t2).x) + ((tex2D(DEPTHBUFFER_SAMPLER, t1).x) + (tex2D(DEPTHBUFFER_SAMPLER, t0).x)))) + 1) * cvBlurParams.x + cvBlurParams.y);
     return half4((t12.z * t12.xyw + t12.xyw) * t14, t14);
 }
 
+// Techniques: DownScaleForBloom (ps_2_0)
 half4 ps_DownScaleForBloom_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy));
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy));
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy));
-    half4 t3 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy));
-    half4 t4 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy));
-    half4 t5 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy));
-    half4 t6 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[15].xy));
-    half4 t7 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy));
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy));
-    half4 t9 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy));
-    half4 t10 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy));
-    half4 t11 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy));
-    half4 t12 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy));
-    half4 t13 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy));
-    half4 t14 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy));
-    half4 t15 = tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy));
-    half4 t16 = 0.0625 * (t6 + (t5 + (t4 + (t3 + ((t1 + (t15 + (t14 + (t13 + (t12 + (t11 + (t10 + (t9 + (t8 + (t0 + t7)))))))))) + t2)))));
+    half4 t16 = 0.0625 * ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[15].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[14].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[13].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[12].xy))) + (((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[10].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[9].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[8].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[7].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[6].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[5].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[4].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[3].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[2].xy))) + ((tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[0].xy))) + (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[1].xy))))))))))))) + (tex2D(DIFFUSEMAP_SAMPLER, (half2)(texcoord + cavSampleOffsets[11].xy))))))));
     half t17 = saturate(t16.w);
     return half4(t16.xyz * ((t16.xyz * t16.xyz) * t17), t17);
 }
 
+// Techniques: BlendTextures (ps_2_0)
 half4 ps_BlendTextures_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(MISCMAP1_SAMPLER, texcoord);
-    half4 t1 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    half4 t2 = t0 * cavSampleWeights[0].y;
-    return (half4)(t1 * cavSampleWeights[0].x + t2);
+    return (half4)((tex2D(DIFFUSEMAP_SAMPLER, texcoord)) * cavSampleWeights[0].x + ((tex2D(MISCMAP1_SAMPLER, texcoord)) * cavSampleWeights[0].y));
 }
 
+// Techniques: CombineReflectionColourAndHeadlightAlpha (ps_2_0)
 half4 ps_CombineReflectionColourAndHeadlightAlpha_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half3 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz;
-    half3 t1 = tex2D(MISCMAP1_SAMPLER, texcoord).xyz;
-    return (half4)float4(t0, dot(float3(0.212500006, 0.715399981, 0.0720999986), t1));
+    return (half4)float4((tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz), dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(MISCMAP1_SAMPLER, texcoord).xyz)));
 }
 
 technique TwoPassBlur <int shader = 2;>

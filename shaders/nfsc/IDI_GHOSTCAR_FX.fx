@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_GHOSTCAR_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -63,13 +69,13 @@ samplerCUBE ENVIROMAP_SAMPLER = sampler_state
     MaxAnisotropy = (BaseTextureFilterParam);
 };
 
-struct vs_ghostcar_p0_VS_IN
+struct vs_ghostcar_p0_vs_2_0_VS_IN
 {
     float4 position : POSITION;
     float4 normal : NORMAL;
 };
 
-struct vs_ghostcar_p0_VS_OUT
+struct vs_ghostcar_p0_vs_2_0_VS_OUT
 {
     float4 color : COLOR;
     float4 position : POSITION;
@@ -77,9 +83,10 @@ struct vs_ghostcar_p0_VS_OUT
 };
 
 // Techniques: ghostcar (vs_1_1, vs_2_0)
-vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
+// Techniques: ghostcar (vs_2_0)
+vs_ghostcar_p0_vs_2_0_VS_OUT vs_ghostcar_p0_vs_2_0(vs_ghostcar_p0_vs_2_0_VS_IN i)
 {
-    vs_ghostcar_p0_VS_OUT o;
+    vs_ghostcar_p0_vs_2_0_VS_OUT o;
 
     float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
     o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
@@ -89,25 +96,25 @@ vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
     return o;
 }
 
-struct ps_ghostcar_p0_PS_IN
+struct ps_ghostcar_p0_ps_2_0_PS_IN
 {
     float3 color : COLOR;
     half3 texcoord : TEXCOORD;
 };
 
-half4 ps_ghostcar_p0(ps_ghostcar_p0_PS_IN i) : COLOR
+// Techniques: ghostcar (ps_2_0)
+half4 ps_ghostcar_p0_ps_2_0(ps_ghostcar_p0_ps_2_0_PS_IN i) : COLOR
 {
-    half3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
-    return half4(0.5 * (half3)(t0 * i.color), 1);
+    return half4(0.5 * (half3)((texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color), 1);
 }
 
-struct vs_ghostcar_p0_VS_IN
+struct vs_ghostcar_p0_vs_1_1_VS_IN
 {
     float4 position : POSITION;
     float4 normal : NORMAL;
 };
 
-struct vs_ghostcar_p0_VS_OUT
+struct vs_ghostcar_p0_vs_1_1_VS_OUT
 {
     float4 color : COLOR;
     float4 position : POSITION;
@@ -115,9 +122,10 @@ struct vs_ghostcar_p0_VS_OUT
 };
 
 // Techniques: ghostcar (vs_1_1, vs_2_0)
-vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
+// Techniques: ghostcar (vs_1_1)
+vs_ghostcar_p0_vs_1_1_VS_OUT vs_ghostcar_p0_vs_1_1(vs_ghostcar_p0_vs_1_1_VS_IN i)
 {
-    vs_ghostcar_p0_VS_OUT o;
+    vs_ghostcar_p0_vs_1_1_VS_OUT o;
 
     float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
     o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
@@ -127,24 +135,24 @@ vs_ghostcar_p0_VS_OUT vs_ghostcar_p0(vs_ghostcar_p0_VS_IN i)
     return o;
 }
 
-struct ps_ghostcar_p0_PS_IN
+struct ps_ghostcar_p0_ps_1_1_PS_IN
 {
     float3 texcoord : TEXCOORD;
     float4 color : COLOR;
 };
 
-float4 ps_ghostcar_p0(ps_ghostcar_p0_PS_IN i) : COLOR
+// Techniques: ghostcar (ps_1_1)
+float4 ps_ghostcar_p0_ps_1_1(ps_ghostcar_p0_ps_1_1_PS_IN i) : COLOR
 {
-    float3 t0 = texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz;
-    return float4(0.5 * t0 * i.color.xyz, 1);
+    return float4(0.5 * (texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color.xyz, 1);
 }
 
 technique ghostcar <int shader = 2;>
 {
     pass p0
     {
-        VertexShader = compile vs_2_0 vs_ghostcar_p0();
-        PixelShader = compile ps_2_0 ps_ghostcar_p0();
+        VertexShader = compile vs_2_0 vs_ghostcar_p0_vs_2_0();
+        PixelShader = compile ps_2_0 ps_ghostcar_p0_ps_2_0();
     }
 }
 
@@ -152,7 +160,7 @@ technique ghostcar <int shader = 1;>
 {
     pass p0
     {
-        VertexShader = compile vs_1_1 vs_ghostcar_p0();
-        PixelShader = compile ps_1_1 ps_ghostcar_p0();
+        VertexShader = compile vs_1_1 vs_ghostcar_p0_vs_1_1();
+        PixelShader = compile ps_1_1 ps_ghostcar_p0_ps_1_1();
     }
 }

@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_CARNORMALMAP_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -109,6 +115,7 @@ struct vs_car_normalmap_p0_VS_OUT
 };
 
 // Techniques: car_normalmap (vs_3_0)
+// Techniques: car_normalmap (vs_3_0)
 vs_car_normalmap_p0_VS_OUT vs_car_normalmap_p0(vs_car_normalmap_p0_VS_IN i)
 {
     vs_car_normalmap_p0_VS_OUT o;
@@ -146,38 +153,25 @@ struct ps_car_normalmap_p0_PS_IN
     half fog : FOG;
 };
 
+// Techniques: car_normalmap (ps_3_0)
 half4 ps_car_normalmap_p0(ps_car_normalmap_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
     half2 t1 = 1 - clamp(cvVinylScales.yz, 0, t0.w);
-    half3 t2 = normalize(i.texcoord);
     half3 t3 = cvSpecularRange.xyz;
     half3 t4 = normalize(i.texcoord2.xyz);
-    half t5 = cvVinylScales.x;
-    half3 t6 = texCUBE(ENVIROMAP_SAMPLER, t2).xyz;
     half3 t7 = normalize(i.texcoord5.xyz);
     half3 t8 = normalize(i.texcoord3);
-    half2 t9 = tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy;
-    half2 t10 = 4 * (t9 - 0.5);
-    half t11 = 0.5 * (1 / rsqrt((dot(t10, -t10) + 1)));
-    half3 t12 = tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz;
-    half3 t13 = 2 * (t12 - 0.5) * i.texcoord2.w + (t8 * t11 + (t7 * t10.x + t10.y * ((t8.yzx * t7.zxy - t8.zxy * t7.yzx) * i.texcoord5.w)));
-    half3 t14 = normalize(t13);
-    half t15 = 2 * dot(-t4, t14);
-    half3 t16 = t14 * -t15 - t4;
+    half2 t10 = 4 * ((tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy) - 0.5);
+    half3 t14 = normalize((2 * ((tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz) - 0.5) * i.texcoord2.w + (t8 * (0.5 * (1 / rsqrt((dot(t10, -t10) + 1)))) + (t7 * t10.x + t10.y * ((t8.yzx * t7.zxy - t8.zxy * t7.yzx) * i.texcoord5.w)))));
+    half3 t16 = t14 * -(2 * dot(-t4, t14)) - t4;
     half3 t17 = 0.5 * i.color.xyz;
-    half3 t18 = t5 * (half3)(i.color.xyz - i.color1.w) + i.color1.w;
-    half3 t19 = t18 * t0.xyz - t17;
-    half3 t20 = t1.y * (t6 * i.color1.xyz) + (half3)(t0.w * t19 + t17);
-    half t21 = saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t16));
-    half t22 = saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, t16));
-    half t23 = saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, t16));
-    half3 t24 = pow(float3(t23, t22, t21), cvPowers.y);
+    half3 t20 = t1.y * ((texCUBE(ENVIROMAP_SAMPLER, (normalize(i.texcoord))).xyz) * i.color1.xyz) + (half3)(t0.w * (((cvVinylScales.x) * (half3)(i.color.xyz - i.color1.w) + i.color1.w) * t0.xyz - t17) + t17);
+    half3 t24 = pow(float3((saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, t16))), (saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, t16))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t16)))), cvPowers.y);
     half3 t25 = t24.z * t3 + cvSpecularMin.xyz;
     half3 t26 = t24.y * t3 + cvSpecularMin.xyz;
     half3 t27 = t24.x * t3 + cvSpecularMin.xyz;
-    half3 t28 = float3((t24.x * (t27.x * (half)cmLocalColourMatrix[2][0])) * t1.x + ((t24.y * (t26.x * (half)cmLocalColourMatrix[1][0])) * t1.x + ((t24.z * (t25.x * (half)cmLocalColourMatrix[0][0])) * t1.x + t20.x)), (t24.x * (t27.y * (half)cmLocalColourMatrix[2][1])) * t1.x + ((t24.y * (t26.y * (half)cmLocalColourMatrix[1][1])) * t1.x + ((t24.z * (t25.y * (half)cmLocalColourMatrix[0][1])) * t1.x + t20.y)), (t24.x * (t27.z * (half)cmLocalColourMatrix[2][2])) * t1.x + ((t24.y * (t26.z * (half)cmLocalColourMatrix[1][2])) * t1.x + ((t24.z * (t25.z * (half)cmLocalColourMatrix[0][2])) * t1.x + t20.z)));
-    return float4(i.fog * (half3)(t28 - cvFogColour.xyz) + (half3)cvFogColour.xyz, t0.w * i.color.w);
+    return float4(i.fog * (half3)((float3((t24.x * (t27.x * (half)cmLocalColourMatrix[2][0])) * t1.x + ((t24.y * (t26.x * (half)cmLocalColourMatrix[1][0])) * t1.x + ((t24.z * (t25.x * (half)cmLocalColourMatrix[0][0])) * t1.x + t20.x)), (t24.x * (t27.y * (half)cmLocalColourMatrix[2][1])) * t1.x + ((t24.y * (t26.y * (half)cmLocalColourMatrix[1][1])) * t1.x + ((t24.z * (t25.y * (half)cmLocalColourMatrix[0][1])) * t1.x + t20.y)), (t24.x * (t27.z * (half)cmLocalColourMatrix[2][2])) * t1.x + ((t24.y * (t26.z * (half)cmLocalColourMatrix[1][2])) * t1.x + ((t24.z * (t25.z * (half)cmLocalColourMatrix[0][2])) * t1.x + t20.z)))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, t0.w * i.color.w);
 }
 
 struct vs_car_normalmap_p0_VS_IN
@@ -198,7 +192,8 @@ struct vs_car_normalmap_p0_VS_OUT
 };
 
 // Techniques: car_normalmap (vs_1_1, vs_2_0)
-vs_car_normalmap_p0_VS_OUT vs_car_normalmap_p0_(vs_car_normalmap_p0_VS_IN i)
+// Techniques: car_normalmap (vs_1_1)
+vs_car_normalmap_p0_VS_OUT vs_car_normalmap_p0__vs_1_1(vs_car_normalmap_p0_VS_IN i)
 {
     vs_car_normalmap_p0_VS_OUT o;
 
@@ -225,13 +220,14 @@ struct ps_car_normalmap_p0_PS_IN
     float4 color1 : COLOR1;
 };
 
-float4 ps_car_normalmap_p0_(ps_car_normalmap_p0_PS_IN i) : COLOR
+// Techniques: car_normalmap (ps_1_1)
+float4 ps_car_normalmap_p0__ps_1_1(ps_car_normalmap_p0_PS_IN i) : COLOR
 {
     float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1);
     return float4(lerp(0.5 * i.color.xyz, t0.xyz * ((1 - cvVinylScales.x) * i.color1.w + i.color.xyz * cvVinylScales.x), t0.w), t0.w * i.color.w);
 }
 
-struct vs_car_normalmap_p0__VS_IN
+struct vs_car_normalmap_p0_VS_IN
 {
     float4 position : POSITION;
     float4 normal : NORMAL;
@@ -239,7 +235,7 @@ struct vs_car_normalmap_p0__VS_IN
     float4 tangent : TANGENT;
 };
 
-struct vs_car_normalmap_p0__VS_OUT
+struct vs_car_normalmap_p0_VS_OUT
 {
     float4 color : COLOR;
     float4 color1 : COLOR1;
@@ -254,9 +250,10 @@ struct vs_car_normalmap_p0__VS_OUT
 };
 
 // Techniques: car_normalmap (vs_1_1, vs_2_0)
-vs_car_normalmap_p0__VS_OUT vs_car_normalmap_p0_(vs_car_normalmap_p0__VS_IN i)
+// Techniques: car_normalmap (vs_2_0)
+vs_car_normalmap_p0_VS_OUT vs_car_normalmap_p0__vs_2_0(vs_car_normalmap_p0_VS_IN i)
 {
-    vs_car_normalmap_p0__VS_OUT o;
+    vs_car_normalmap_p0_VS_OUT o;
 
     float3 t0 = cvLocalEyePos - i.position.xyz;
     float t1 = saturate(dot(normalize(t0), i.normal.xyz));
@@ -280,7 +277,7 @@ vs_car_normalmap_p0__VS_OUT vs_car_normalmap_p0_(vs_car_normalmap_p0__VS_IN i)
     return o;
 }
 
-struct ps_car_normalmap_p0__PS_IN
+struct ps_car_normalmap_p0_PS_IN
 {
     float4 color : COLOR;
     float4 color1 : COLOR1;
@@ -291,26 +288,19 @@ struct ps_car_normalmap_p0__PS_IN
     half4 texcoord5 : TEXCOORD5;
 };
 
-half4 ps_car_normalmap_p0_(ps_car_normalmap_p0__PS_IN i) : COLOR
+// Techniques: car_normalmap (ps_2_0)
+half4 ps_car_normalmap_p0__ps_2_0(ps_car_normalmap_p0_PS_IN i) : COLOR
 {
     half4 t0 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
     half2 t1 = 1 - min(t0.w, (half2)max(cvVinylScales.yz, 0));
-    half3 t2 = normalize(i.texcoord);
     half3 t3 = normalize(i.texcoord2);
-    half3 t4 = texCUBE(ENVIROMAP_SAMPLER, t2).xyz;
     half3 t5 = normalize(i.texcoord5.xyz);
     half3 t6 = normalize(i.texcoord3);
-    half2 t7 = tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy;
-    half2 t8 = 4 * (t7 - 0.5);
-    half t9 = 0.5 * (1 / rsqrt((dot(t8, -t8) + 1)));
-    half3 t10 = t6 * t9 + (t5 * t8.x + t8.y * ((t6.yzx * t5.zxy - t6.zxy * t5.yzx) * i.texcoord5.w));
-    half t11 = 2 * dot(-t3, t10);
+    half2 t8 = 4 * ((tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy) - 0.5);
+    half3 t10 = t6 * (0.5 * (1 / rsqrt((dot(t8, -t8) + 1)))) + (t5 * t8.x + t8.y * ((t6.yzx * t5.zxy - t6.zxy * t5.yzx) * i.texcoord5.w));
     half3 t12 = 0.5 * i.color.xyz;
-    half3 t13 = i.color.xyz - i.color1.w;
-    half3 t14 = t1.y * (half3)(t4 * i.color1.xyz) + (t0.w * ((half3)(cvVinylScales.x * t13 + i.color1.w) * t0.xyz - t12) + t12);
-    half3 t15 = t10 * -t11 - t3;
-    half t16 = saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t15));
-    half t17 = pow(t16, cvPowers.y);
+    half3 t14 = t1.y * (half3)((texCUBE(ENVIROMAP_SAMPLER, (normalize(i.texcoord))).xyz) * i.color1.xyz) + (t0.w * ((half3)(cvVinylScales.x * (i.color.xyz - i.color1.w) + i.color1.w) * t0.xyz - t12) + t12);
+    half t17 = pow((saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, (t10 * -(2 * dot(-t3, t10)) - t3)))), cvPowers.y);
     half3 t18 = t17 * (half3)cvSpecularRange.xyz + cvSpecularMin.xyz;
     return (half4)float4((t17 * (t18.x * (half)cmLocalColourMatrix[0][0])) * t1.x + t14.x, (t17 * (t18.y * (half)cmLocalColourMatrix[0][1])) * t1.x + t14.y, (t17 * (t18.z * (half)cmLocalColourMatrix[0][2])) * t1.x + t14.z, t0.w * i.color.w);
 }
@@ -330,8 +320,8 @@ technique car_normalmap <int shader = 1;>
     {
         FogEnable = (cfFogEnable);
         FogColor = (FogColor);
-        VertexShader = compile vs_1_1 vs_car_normalmap_p0_();
-        PixelShader = compile ps_1_1 ps_car_normalmap_p0_();
+        VertexShader = compile vs_1_1 vs_car_normalmap_p0__vs_1_1();
+        PixelShader = compile ps_1_1 ps_car_normalmap_p0__ps_1_1();
     }
 }
 
@@ -341,7 +331,7 @@ technique car_normalmap <int shader = 2;>
     {
         FogEnable = (cfFogEnable);
         FogColor = (FogColor);
-        VertexShader = compile vs_2_0 vs_car_normalmap_p0_();
-        PixelShader = compile ps_2_0 ps_car_normalmap_p0_();
+        VertexShader = compile vs_2_0 vs_car_normalmap_p0__vs_2_0();
+        PixelShader = compile ps_2_0 ps_car_normalmap_p0__ps_2_0();
     }
 }

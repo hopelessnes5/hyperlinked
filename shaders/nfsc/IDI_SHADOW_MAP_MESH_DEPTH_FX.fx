@@ -4,6 +4,12 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
+// Effect: IDI_SHADOW_MAP_MESH_DEPTH_FX
+// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
+// with HlslDecompiler, then normalized mechanically (single-use temporaries
+// inlined, shader functions renamed, technique annotations added).
+// This is reconstructed HLSL, not the original source.
+
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -29,6 +35,7 @@ struct vs_depth_technique_noalpha_p0_VS_OUT
 };
 
 // Techniques: depth_technique_noalpha (vs_1_1)
+// Techniques: depth_technique_noalpha (vs_1_1)
 vs_depth_technique_noalpha_p0_VS_OUT vs_depth_technique_noalpha_p0(float4 position : POSITION)
 {
     vs_depth_technique_noalpha_p0_VS_OUT o;
@@ -39,6 +46,7 @@ vs_depth_technique_noalpha_p0_VS_OUT vs_depth_technique_noalpha_p0(float4 positi
     return o;
 }
 
+// Techniques: depth_technique_noalpha (ps_2_0)
 float4 ps_depth_technique_noalpha_p0(float4 texcoord1 : TEXCOORD1) : COLOR
 {
     return float4(texcoord1.z / texcoord1.w, texcoord1.z / texcoord1.w, texcoord1.z / texcoord1.w, 1);
