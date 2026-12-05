@@ -220,6 +220,11 @@ namespace hyper
 
     void slot_pool::expand(alloc_size_t extra_slot_count)
     {
+        if (extra_slot_count == 0u)
+        {
+            return;
+        }
+
         slot_pool* pool = slot_pool_manager::new_slot_pool(this->slot_size_, extra_slot_count, this->name_, this->pool_type_);
 
         if (pool == nullptr)
