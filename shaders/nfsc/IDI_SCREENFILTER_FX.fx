@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_SCREENFILTER_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -104,19 +98,21 @@ vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
 }
 
 // Techniques: filter (ps_1_1)
+// Tint the sampled colour toward its luminance.
 float4 ps_filter_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float3 t0 = tex2D(samp, texcoord).xyz;
-    float t1 = dot(float3(0.300000012, 0.589999974, 0.109999999), t0);
-    return float4(t0, t1) * (1 - TintColor.w) + (t1 * TintColor.w);
+    float3 color = tex2D(samp, texcoord).xyz;
+    float luma = dot(float3(0.300000012, 0.589999974, 0.109999999), color);
+    return float4(color, luma) * (1 - TintColor.w) + (luma * TintColor.w);
 }
 
 // Techniques: filter (ps_1_1)
+// Look up a gain from the gain map and blend the recoloured sample by it.
 float4 ps_filter_p1(float2 texcoord : TEXCOORD) : COLOR
 {
-    float4 t1 = tex2D(samp, texcoord);
-    float t3 = tex2D(samp_gainmap, t1.wx).w;
-    return lerp(t1, float4((tex2D(samp_gainmap, (tex2D(samp, texcoord).yz)).xyz), t3), (saturate(1 - t3)));
+    float4 color = tex2D(samp, texcoord);
+    float gainAlpha = tex2D(samp_gainmap, color.wx).w;
+    return lerp(color, float4((tex2D(samp_gainmap, (tex2D(samp, texcoord).yz)).xyz), gainAlpha), (saturate(1 - gainAlpha)));
 }
 
 technique filter <int shader = 1;>

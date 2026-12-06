@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_GLASSREFLECTSHADER_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -126,17 +120,24 @@ vs_glassreflect_p0_vs_3_0_VS_OUT vs_glassreflect_p0_vs_3_0(vs_glassreflect_p0_vs
 {
     vs_glassreflect_p0_vs_3_0_VS_OUT o;
 
-    float3 t0 = normalize(float3(cmWorldMat[0][0], cmWorldMat[0][2], cmWorldMat[0][1]));
-    float3 t1 = normalize(float3(cmWorldMat[1][0], cmWorldMat[1][2], cmWorldMat[1][1]));
-    float3 t3 = reflect(i.normal.xyz / length(i.normal), (normalize(cvLocalEyePos - i.position.xyz)));
-    float4 t4 = mul(i.position, WorldViewProj);
-    o.position = t4;
+    // World-space basis vectors (rows of the world matrix, rearranged).
+    float3 basisX = normalize(float3(cmWorldMat[0][0], cmWorldMat[0][2], cmWorldMat[0][1]));
+    float3 basisY = normalize(float3(cmWorldMat[1][0], cmWorldMat[1][2], cmWorldMat[1][1]));
+    // Reflection of the normal about the view direction.
+    float3 reflectDir = reflect(i.normal.xyz / length(i.normal), (normalize(cvLocalEyePos - i.position.xyz)));
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    o.position = clipPos;
+    // Vertex colour with a power/brightness adjustment.
     o.color = float4(pow(i.color.xyz, cvVertexPowerBrightness.x) * cvVertexPowerBrightness.yyy, i.color.w);
     o.texcoord = i.texcoord.xyxy;
-    o.texcoord1 = t0 * t3.x + t1 * t3.y + cross(t1, t0) * t3.z;
+    // Reflection expressed in the world basis for cube-map lookup.
+    o.texcoord1 = basisX * reflectDir.x + basisY * reflectDir.y + cross(basisY, basisX) * reflectDir.z;
     o.texcoord2 = i.normal.xyz;
+    // World-space position for the headlight lights.
     o.texcoord3 = mul(i.position, cmWorldMat);
-    o.fog = pow(1 - saturate((cvFogValue.x - t4.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
+    // Exponential fog.
+    o.fog = pow(1 - saturate((cvFogValue.x - clipPos.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
 
     return o;
 }
@@ -154,22 +155,27 @@ struct ps_glassreflect_p0_ps_3_0_PS_IN
 // Techniques: glassreflect (ps_3_0)
 half4 ps_glassreflect_p0_ps_3_0(ps_glassreflect_p0_ps_3_0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t1 = cavWorldHeadlightPosition[0].xyz - i.texcoord3;
-    float t2 = length(t1);
-    float t3 = saturate(-0.00425531901 * t2 + 1);
-    float3 t4 = t1 / t2;
-    float t5 = dot(cavWorldHeadlightUpDirection[0].xyz, t4);
-    float t6 = 1 - abs(t5);
-    float3 t8 = cavWorldHeadlightPosition[1].xyz - i.texcoord3;
-    float t9 = length(t8);
-    float t10 = saturate(-0.00425531901 * t9 + 1);
-    float3 t11 = t8 / t9;
-    float t12 = dot(cavWorldHeadlightUpDirection[0].xyz, t11);
-    float t13 = 1 - abs(t12);
-    half3 t27 = ((half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord2.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord2.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord2.z);
-    half4 t31 = lerp(half4(((half)cfFogEnable * min(max((half3)(((min((half)(3.5 * t3 * t3) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(t4, t27))) * (2.47000003 * (half)saturate(t6 * (t6 * t6) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t4, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightUpDirection[0].yzx * cavWorldHeadlightDirection[0].zxy))) + 1)), (0.5 * (t5 + 1)))).xyz) + ((tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t11, -(half3)(cavWorldHeadlightDirection[1].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightUpDirection[0].yzx * cavWorldHeadlightDirection[1].zxy))) + 1)), (0.5 * (t12 + 1)))).xyz) * ((min((half)(3.5 * t10 * t10) * (half)pow(saturate(dot(t11, -cavWorldHeadlightDirection[1].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(t11, t27))) * (2.47000003 * (half)saturate(t13 * (t13 * t13) - 0.400000006))))), 0), 2) + i.color) * t0.xyz, t0.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(t0.w));
-    return half4(i.fog * (half3)(t31.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, t31.w);
+    // Diffuse map sample.
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    // Headlight 0: vector, distance, attenuation, direction, and up-vector fade.
+    float3 lightVec0 = cavWorldHeadlightPosition[0].xyz - i.texcoord3;
+    float lightDist0 = length(lightVec0);
+    float lightAtten0 = saturate(-0.00425531901 * lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    float upDot0 = dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0);
+    float upFade0 = 1 - abs(upDot0);
+    // Headlight 1 (the up direction is indexed with 0, matching the original).
+    float3 lightVec1 = cavWorldHeadlightPosition[1].xyz - i.texcoord3;
+    float lightDist1 = length(lightVec1);
+    float lightAtten1 = saturate(-0.00425531901 * lightDist1 + 1);
+    float3 lightDir1 = lightVec1 / lightDist1;
+    float upDot1 = dot(cavWorldHeadlightUpDirection[0].xyz, lightDir1);
+    float upFade1 = 1 - abs(upDot1);
+    // World normal transformed into world space.
+    half3 worldNormal = ((half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord2.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord2.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord2.z);
+    // Combine the two headlight cone contributions with the diffuse and envmap.
+    half4 composite = lerp(half4(((half)cfFogEnable * min(max((half3)(((min((half)(3.5 * lightAtten0 * lightAtten0) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(lightDir0, worldNormal))) * (2.47000003 * (half)saturate(upFade0 * (upFade0 * upFade0) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir0, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightUpDirection[0].yzx * cavWorldHeadlightDirection[0].zxy))) + 1)), (0.5 * (upDot0 + 1)))).xyz) + ((tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir1, -(half3)(cavWorldHeadlightDirection[1].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightUpDirection[0].yzx * cavWorldHeadlightDirection[1].zxy))) + 1)), (0.5 * (upDot1 + 1)))).xyz) * ((min((half)(3.5 * lightAtten1 * lightAtten1) * (half)pow(saturate(dot(lightDir1, -cavWorldHeadlightDirection[1].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(lightDir1, worldNormal))) * (2.47000003 * (half)saturate(upFade1 * (upFade1 * upFade1) - 0.400000006))))), 0), 2) + i.color) * diffuseSample.xyz, diffuseSample.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(diffuseSample.w));
+    return half4(i.fog * (half3)(composite.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, composite.w);
 }
 
 struct vs_lowlod_p0_VS_IN
@@ -236,17 +242,24 @@ vs_glassreflect_p0_vs_2_0_VS_OUT vs_glassreflect_p0_vs_2_0(vs_glassreflect_p0_vs
 {
     vs_glassreflect_p0_vs_2_0_VS_OUT o;
 
-    float3 t0 = normalize(float3(cmWorldMat[0][0], cmWorldMat[0][2], cmWorldMat[0][1]));
-    float3 t1 = normalize(float3(cmWorldMat[1][0], cmWorldMat[1][2], cmWorldMat[1][1]));
-    float3 t3 = reflect(i.normal.xyz / length(i.normal), (normalize(cvLocalEyePos - i.position.xyz)));
-    float4 t4 = mul(i.position, WorldViewProj);
-    float2 t6 = 1 - (saturate((cvFogValue.x - t4.z) * cvFogValue.y));
+    // World-space basis vectors (rows of the world matrix, rearranged).
+    float3 basisX = normalize(float3(cmWorldMat[0][0], cmWorldMat[0][2], cmWorldMat[0][1]));
+    float3 basisY = normalize(float3(cmWorldMat[1][0], cmWorldMat[1][2], cmWorldMat[1][1]));
+    // Reflection of the normal about the view direction.
+    float3 reflectDir = reflect(i.normal.xyz / length(i.normal), (normalize(cvLocalEyePos - i.position.xyz)));
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Fog fade factor.
+    float2 fogFactor = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
+    // Vertex colour with a power/brightness adjustment.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t6.x, t6.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t4;
+    o.fog = (lit(fogFactor.x, fogFactor.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = i.texcoord.xyxy;
-    o.texcoord1 = t0 * t3.x + t1 * t3.y + cross(t1, t0) * t3.z;
+    // Reflection expressed in the world basis for cube-map lookup.
+    o.texcoord1 = basisX * reflectDir.x + basisY * reflectDir.y + cross(basisY, basisX) * reflectDir.z;
     o.texcoord2 = i.normal.xyz;
+    // World-space position for the headlight lights.
     o.texcoord3 = mul(i.position, cmWorldMat);
 
     return o;
@@ -264,15 +277,19 @@ struct ps_glassreflect_p0_ps_2_0_PS_IN
 // Techniques: glassreflect (ps_2_0)
 half4 ps_glassreflect_p0_ps_2_0(ps_glassreflect_p0_ps_2_0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t1 = cavWorldHeadlightPosition[0].xyz - i.texcoord3;
-    float t2 = length(t1);
-    float t3 = saturate(-0.00425531901 * t2 + 1);
-    float3 t4 = t1 / t2;
-    float t5 = dot(cavWorldHeadlightUpDirection[0].xyz, t4);
-    float t6 = 1 - abs(t5);
-    half3 t10 = cavWorldHeadlightDirection[0].xyz;
-    return lerp(half4(t0.xyz * (half3)(cfFogEnable * (min(max((half3)(((min((half)(3.5 * t3 * t3) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(t4, ((half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord2.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord2.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord2.z)))) * (2.47000003 * (half)saturate(t6 * (t6 * t6) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t4, -(half3)(t10.yzx * cavWorldHeadlightUpDirection[0].zxy - (t10.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.5 * (t5 + 1)))).xyz)), 0), 2)) + i.color), t0.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(t0.w));
+    // Diffuse map sample.
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    // Headlight 0: vector, distance, attenuation, direction, and up-vector fade.
+    float3 lightVec0 = cavWorldHeadlightPosition[0].xyz - i.texcoord3;
+    float lightDist0 = length(lightVec0);
+    float lightAtten0 = saturate(-0.00425531901 * lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    float upDot0 = dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0);
+    float upFade0 = 1 - abs(upDot0);
+    // Cached headlight direction.
+    half3 headlightDir0 = cavWorldHeadlightDirection[0].xyz;
+    // Headlight cone contribution blended over the diffuse and envmap.
+    return lerp(half4(diffuseSample.xyz * (half3)(cfFogEnable * (min(max((half3)(((min((half)(3.5 * lightAtten0 * lightAtten0) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 5.69999981), 2.70000005)) * saturate(abs(dot(lightDir0, ((half3)transpose(cmWorldMatTranspose)[0].xyz * i.texcoord2.x + (half3)transpose(cmWorldMatTranspose)[1].xyz * i.texcoord2.y + (half3)transpose(cmWorldMatTranspose)[2].xyz * i.texcoord2.z)))) * (2.47000003 * (half)saturate(upFade0 * (upFade0 * upFade0) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir0, -(half3)(headlightDir0.yzx * cavWorldHeadlightUpDirection[0].zxy - (headlightDir0.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.5 * (upDot0 + 1)))).xyz)), 0), 2)) + i.color), diffuseSample.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(diffuseSample.w));
 }
 
 struct vs_glassreflect_p0_vs_1_1_VS_IN
@@ -298,14 +315,19 @@ vs_glassreflect_p0_vs_1_1_VS_OUT vs_glassreflect_p0_vs_1_1(vs_glassreflect_p0_vs
 {
     vs_glassreflect_p0_vs_1_1_VS_OUT o;
 
-    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-    float4 t1 = mul(i.position, WorldViewProj);
-    float2 t3 = 1 - (saturate((cvFogValue.x - t1.z) * cvFogValue.y));
+    // Normalized view direction.
+    float3 viewDir = normalize(cvLocalEyePos - i.position.xyz);
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Fog fade factor.
+    float2 fogFactor = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
+    // Vertex colour with a power/brightness adjustment.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t3.x, t3.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t1;
+    o.fog = (lit(fogFactor.x, fogFactor.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = float3(reflect(t0, i.normal.xyz).x, -reflect(t0, i.normal.xyz).z, reflect(t0, i.normal.xyz).y);
+    // Reflection vector, swizzled into cube-map space.
+    o.texcoord1 = float3(reflect(viewDir, i.normal.xyz).x, -reflect(viewDir, i.normal.xyz).z, reflect(viewDir, i.normal.xyz).y);
 
     return o;
 }
@@ -320,8 +342,10 @@ struct ps_glassreflect_p0_ps_1_1_PS_IN
 // Techniques: glassreflect (ps_1_1)
 float4 ps_glassreflect_p0_ps_1_1(ps_glassreflect_p0_ps_1_1_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return lerp(float4(t0.xyz * i.color.xyz, t0.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(t0.w));
+    // Diffuse map sample.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    // Blend the envmap reflection over the tinted diffuse colour.
+    return lerp(float4(diffuseSample.xyz * i.color.xyz, diffuseSample.w), (texCUBE(ENVIROMAP_SAMPLER, i.texcoord1)), saturate(diffuseSample.w));
 }
 
 technique glassreflect <int shader = 3;>

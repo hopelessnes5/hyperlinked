@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDMIN_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -30,6 +24,8 @@ shared float4 cvVertexPowerBrightness : REG_cvVertexPowerBrightness;
 
 technique world_min <int shader = 0;>
 {
+    // Fixed-function minimal world pass: unlit vertex colours, no fog, no
+    // depth write, alpha-only colour write. FVF 322 = XYZ | DIFFUSE | TEX1.
     pass p0
     {
         FogEnable = FALSE;

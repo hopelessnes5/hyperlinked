@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_CAR_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -122,24 +116,37 @@ vs_car_p0_vs_3_0_VS_OUT vs_car_p0_vs_3_0(vs_car_p0_vs_3_0_VS_IN i)
 {
     vs_car_p0_vs_3_0_VS_OUT o;
 
-    float3 t0 = cvLocalEyePos - i.position.xyz;
-    float t1 = length(t0);
-    float t2 = dot(t0 / t1, i.normal.xyz);
-    float3 t4 = (abs(t2) + abs(t2)) * -i.normal.xyz + t0 / t1;
-    float3 t5 = -t4;
-    float2 t8 = min(pow((saturate(t2)), cvPowers.xz), cvClampAndScales.xy) * cvClampAndScales.zw;
-    float4 t10 = mul(i.position, WorldViewProj);
-    float4 t11 = i.normal.xyzx * i.normal.xyzy;
-    float3 t12 = saturate(cavHarmonicCoeff[1].xyz * t11.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * t11.y + cavHarmonicCoeff[3].xyz * t11.z + cavHarmonicCoeff[4].xyz * t11.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
-    o.position = t10;
-    o.color = float4(t12 * (t8.x * cvDiffuseRange.xyz + cvDiffuseMin.xyz), t8.x * cvDiffuseRange.w + cvDiffuseMin.w);
-    o.color1 = float4(t8.y * cvEnvmapRange.xyz + cvEnvmapMin.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), t12) * (t8.x * cvFlakes.w + cvFlakes.z));
-    o.texcoord = float4(mul((normalize(float3(t5.xy, (cfEnvmapPullAmount * t5.z - t4.z)))), (float3x3)cmWorldView), -0.75 * ((t2 < 0) ? 1 : 0) + 1);
-    o.texcoord1 = float4(i.texcoord.xyz, 0.100000001 * dot(-(t0 / t1), i.normal.xyz) - 0.600000024);
-    o.texcoord2 = float4(t0 / t1, 0.0399999991 * saturate(-0.25 * t1 + 1.20000005) * cvFlakes.y);
+    // View vector from the surface to the eye, and N dot V.
+    float3 eyeVec = cvLocalEyePos - i.position.xyz;
+    float eyeLength = length(eyeVec);
+    float nDotV = dot(eyeVec / eyeLength, i.normal.xyz);
+    // Mirrored eye direction used for the environment reflection.
+    float3 reflectDir = (abs(nDotV) + abs(nDotV)) * -i.normal.xyz + eyeVec / eyeLength;
+    float3 negReflectDir = -reflectDir;
+    // Fresnel-style power weights for the diffuse and environment terms.
+    float2 powerWeights = min(pow((saturate(nDotV)), cvPowers.xz), cvClampAndScales.xy) * cvClampAndScales.zw;
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Normal products feeding the spherical-harmonic ambient lighting.
+    float4 normalSq = i.normal.xyzx * i.normal.xyzy;
+    // Ambient irradiance from the spherical-harmonic coefficients.
+    float3 ambientColor = saturate(cavHarmonicCoeff[1].xyz * normalSq.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * normalSq.y + cavHarmonicCoeff[3].xyz * normalSq.z + cavHarmonicCoeff[4].xyz * normalSq.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
+    o.position = clipPos;
+    // Diffuse lighting and opacity.
+    o.color = float4(ambientColor * (powerWeights.x * cvDiffuseRange.xyz + cvDiffuseMin.xyz), powerWeights.x * cvDiffuseRange.w + cvDiffuseMin.w);
+    // Environment tint and luminance-driven flake term.
+    o.color1 = float4(powerWeights.y * cvEnvmapRange.xyz + cvEnvmapMin.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), ambientColor) * (powerWeights.x * cvFlakes.w + cvFlakes.z));
+    // Environment reflection direction and facing mask.
+    o.texcoord = float4(mul((normalize(float3(negReflectDir.xy, (cfEnvmapPullAmount * negReflectDir.z - reflectDir.z)))), (float3x3)cmWorldView), -0.75 * ((nDotV < 0) ? 1 : 0) + 1);
+    // Diffuse UV with a view-dependent bias.
+    o.texcoord1 = float4(i.texcoord.xyz, 0.100000001 * dot(-(eyeVec / eyeLength), i.normal.xyz) - 0.600000024);
+    // Eye direction and distance-based flake fade.
+    o.texcoord2 = float4(eyeVec / eyeLength, 0.0399999991 * saturate(-0.25 * eyeLength + 1.20000005) * cvFlakes.y);
+    // World normal and position for volumetric sampling.
     o.texcoord3 = i.normal;
     o.texcoord4 = 20 * i.position.xyz;
-    o.fog = pow(1 - saturate((cvFogValue.x - t10.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
+    // Exponential fog.
+    o.fog = pow(1 - saturate((cvFogValue.x - clipPos.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
 
     return o;
 }
@@ -159,18 +166,26 @@ struct ps_car_p0_ps_3_0_PS_IN
 // Techniques: car (ps_3_0)
 half4 ps_car_p0_ps_3_0(ps_car_p0_ps_3_0_PS_IN i) : COLOR
 {
-    half4 t1 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
-    half2 t2 = 1 - min(t1.w, (half2)max(cvVinylScales.yz, 0));
-    half3 t3 = cvSpecularRange.xyz;
-    half3 t4 = normalize(i.texcoord2.xyz);
-    half3 t9 = normalize((i.texcoord3 * (rsqrt(dot(i.texcoord3, i.texcoord3))) + 2 * ((tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz) - 0.5) * i.texcoord2.w));
-    half3 t11 = t9 * -(2 * dot(-t4, t9)) - t4;
-    half3 t12 = 2 * (((texCUBE(ENVIROMAP_SAMPLER, i.texcoord.xyz).xyz) * i.color1.xyz) * t2.y) * i.texcoord.w + (t1.w * (((cvVinylScales.x) * (i.color.xyz - i.color1.w) + i.color1.w) * t1.xyz - i.color.xyz) + i.color.xyz);
-    half3 t16 = saturate(pow(float3((saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, t11))), (saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, t11))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t11)))), cvPowers.y));
-    half3 t17 = t16.z * t3 + cvSpecularMin.xyz;
-    half3 t18 = t16.y * t3 + cvSpecularMin.xyz;
-    half3 t19 = t16.x * t3 + cvSpecularMin.xyz;
-    return float4(i.fog * (half3)((float3((t16.x * (t19.x * (half)cmLocalColourMatrix[2][0])) * t2.x + ((t16.y * (t18.x * (half)cmLocalColourMatrix[1][0])) * t2.x + ((t16.z * (t17.x * (half)cmLocalColourMatrix[0][0])) * t2.x + t12.x)), (t16.x * (t19.y * (half)cmLocalColourMatrix[2][1])) * t2.x + ((t16.y * (t18.y * (half)cmLocalColourMatrix[1][1])) * t2.x + ((t16.z * (t17.y * (half)cmLocalColourMatrix[0][1])) * t2.x + t12.y)), (t16.x * (t19.z * (half)cmLocalColourMatrix[2][2])) * t2.x + ((t16.y * (t18.z * (half)cmLocalColourMatrix[1][2])) * t2.x + ((t16.z * (t17.z * (half)cmLocalColourMatrix[0][2])) * t2.x + t12.z)))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, t1.w * i.color.w);
+    // Diffuse map with mip bias.
+    half4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
+    // Vinyl-layer mask derived from the diffuse alpha.
+    half2 vinylMask = 1 - min(diffuseSample.w, (half2)max(cvVinylScales.yz, 0));
+    half3 specularRange = cvSpecularRange.xyz;
+    // View direction and the normal perturbed by the volume map.
+    half3 viewDir = normalize(i.texcoord2.xyz);
+    half3 perturbedNormal = normalize((i.texcoord3 * (rsqrt(dot(i.texcoord3, i.texcoord3))) + 2 * ((tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz) - 0.5) * i.texcoord2.w));
+    // Reflection of the view direction about the perturbed normal.
+    half3 reflectionDir = perturbedNormal * -(2 * dot(-viewDir, perturbedNormal)) - viewDir;
+    // Environment reflection plus the vinyl blend of the diffuse colour.
+    half3 litColor = 2 * (((texCUBE(ENVIROMAP_SAMPLER, i.texcoord.xyz).xyz) * i.color1.xyz) * vinylMask.y) * i.texcoord.w + (diffuseSample.w * (((cvVinylScales.x) * (i.color.xyz - i.color1.w) + i.color1.w) * diffuseSample.xyz - i.color.xyz) + i.color.xyz);
+    // Specular factors projected onto the local direction matrix axes.
+    half3 specFactors = saturate(pow(float3((saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, reflectionDir)))), cvPowers.y));
+    // Specular colour per axis (z, y, x).
+    half3 specZ = specFactors.z * specularRange + cvSpecularMin.xyz;
+    half3 specY = specFactors.y * specularRange + cvSpecularMin.xyz;
+    half3 specX = specFactors.x * specularRange + cvSpecularMin.xyz;
+    // Combine local colour-matrix specular with the lit colour, then apply fog and alpha.
+    return float4(i.fog * (half3)((float3((specFactors.x * (specX.x * (half)cmLocalColourMatrix[2][0])) * vinylMask.x + ((specFactors.y * (specY.x * (half)cmLocalColourMatrix[1][0])) * vinylMask.x + ((specFactors.z * (specZ.x * (half)cmLocalColourMatrix[0][0])) * vinylMask.x + litColor.x)), (specFactors.x * (specX.y * (half)cmLocalColourMatrix[2][1])) * vinylMask.x + ((specFactors.y * (specY.y * (half)cmLocalColourMatrix[1][1])) * vinylMask.x + ((specFactors.z * (specZ.y * (half)cmLocalColourMatrix[0][1])) * vinylMask.x + litColor.y)), (specFactors.x * (specX.z * (half)cmLocalColourMatrix[2][2])) * vinylMask.x + ((specFactors.y * (specY.z * (half)cmLocalColourMatrix[1][2])) * vinylMask.x + ((specFactors.z * (specZ.z * (half)cmLocalColourMatrix[0][2])) * vinylMask.x + litColor.z)))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, diffuseSample.w * i.color.w);
 }
 
 struct vs_lowlod_p0_VS_IN
@@ -195,16 +210,24 @@ vs_lowlod_p0_VS_OUT vs_lowlod_p0(vs_lowlod_p0_VS_IN i)
 {
     vs_lowlod_p0_VS_OUT o;
 
-    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-    float t2 = saturate(dot(t0, i.normal.xyz));
-    float2 t3 = min(pow(t2, cvPowers.xz), cvClampAndScales.xy) * cvClampAndScales.zw;
-    float4 t5 = i.normal.xyzx * i.normal.xyzy;
-    float3 t6 = saturate(cavHarmonicCoeff[1].xyz * t5.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * t5.y + cavHarmonicCoeff[3].xyz * t5.z + cavHarmonicCoeff[4].xyz * t5.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
+    // Normalized view direction and saturated N dot V.
+    float3 viewDir = normalize(cvLocalEyePos - i.position.xyz);
+    float nDotV = saturate(dot(viewDir, i.normal.xyz));
+    // Fresnel-style power weights for the diffuse and environment terms.
+    float2 powerWeights = min(pow(nDotV, cvPowers.xz), cvClampAndScales.xy) * cvClampAndScales.zw;
+    // Normal products feeding the spherical-harmonic ambient lighting.
+    float4 normalSq = i.normal.xyzx * i.normal.xyzy;
+    // Ambient irradiance from the spherical-harmonic coefficients.
+    float3 ambientColor = saturate(cavHarmonicCoeff[1].xyz * normalSq.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * normalSq.y + cavHarmonicCoeff[3].xyz * normalSq.z + cavHarmonicCoeff[4].xyz * normalSq.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
     o.position = mul(i.position, WorldViewProj);
-    o.color = float4(t6 * (t3.x * cvDiffuseRange.xyz + cvDiffuseMin.xyz), t3.x * cvDiffuseRange.w + cvDiffuseMin.w);
-    o.color1 = float4(t3.y * cvEnvmapRange.xyz + cvEnvmapMin.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), t6) * (t3.x * cvFlakes.w + cvFlakes.z));
-    o.texcoord = float4(i.texcoord.xy, -0.75 * ((t2 < 0.150000006) ? 1 : 0) + 1, i.texcoord.w);
-    o.texcoord1 = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), pow(dot((normalize(float3(t0.xy, (t0.z + 1)))), i.normal.xyz), cvPowers.y));
+    // Diffuse lighting and opacity.
+    o.color = float4(ambientColor * (powerWeights.x * cvDiffuseRange.xyz + cvDiffuseMin.xyz), powerWeights.x * cvDiffuseRange.w + cvDiffuseMin.w);
+    // Environment tint and luminance-driven flake term.
+    o.color1 = float4(powerWeights.y * cvEnvmapRange.xyz + cvEnvmapMin.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), ambientColor) * (powerWeights.x * cvFlakes.w + cvFlakes.z));
+    // Diffuse UV with a facing mask.
+    o.texcoord = float4(i.texcoord.xy, -0.75 * ((nDotV < 0.150000006) ? 1 : 0) + 1, i.texcoord.w);
+    // Environment reflection and a view-dependent specular exponent.
+    o.texcoord1 = float4(mul(reflect(-viewDir, i.normal.xyz), (float3x3)cmWorldView), pow(dot((normalize(float3(viewDir.xy, (viewDir.z + 1)))), i.normal.xyz), cvPowers.y));
 
     return o;
 }
@@ -220,8 +243,10 @@ struct ps_lowlod_p0_PS_IN
 // Techniques: lowlod (ps_3_0)
 half4 ps_lowlod_p0(ps_lowlod_p0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord.xy);
-    return float4(float3(0.200000003, 0.150000006, 0.150000006) * ((i.texcoord1.w * (half3)cvSpecularRange.xyz + (half3)cvSpecularMin.xyz) * i.texcoord1.w) + (2 * (((texCUBE(ENVIROMAP_SAMPLER, i.texcoord1.xyz).xyz) * i.color1.xyz) * i.texcoord.z) + (t0.w * (((half)cvVinylScales.x * (i.color.xyz - i.color1.w) + i.color1.w) * t0.xyz - i.color.xyz) + i.color.xyz)), t0.w * i.color.w);
+    // Diffuse map sample.
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord.xy);
+    // Specular tint + environment reflection + vinyl blend of the diffuse colour.
+    return float4(float3(0.200000003, 0.150000006, 0.150000006) * ((i.texcoord1.w * (half3)cvSpecularRange.xyz + (half3)cvSpecularMin.xyz) * i.texcoord1.w) + (2 * (((texCUBE(ENVIROMAP_SAMPLER, i.texcoord1.xyz).xyz) * i.color1.xyz) * i.texcoord.z) + (diffuseSample.w * (((half)cvVinylScales.x * (i.color.xyz - i.color1.w) + i.color1.w) * diffuseSample.xyz - i.color.xyz) + i.color.xyz)), diffuseSample.w * i.color.w);
 }
 
 struct vs_car_p0_vs_2_0_VS_IN
@@ -250,24 +275,37 @@ vs_car_p0_vs_2_0_VS_OUT vs_car_p0_vs_2_0(vs_car_p0_vs_2_0_VS_IN i)
 {
     vs_car_p0_vs_2_0_VS_OUT o;
 
-    float3 t0 = cvLocalEyePos - i.position.xyz;
-    float t1 = length(t0);
-    float t2 = dot(t0 / t1, i.normal.xyz);
-    float3 t4 = (2 * abs(t2)) * -i.normal.xyz + t0 / t1;
-    float3 t5 = -t4;
-    float t7 = saturate(t2);
-    float2 t8 = min(lit(t7, t7, cvPowers.z).z, cvClampAndScales.yx) * cvClampAndScales.wz;
-    float4 t10 = mul(i.position, WorldViewProj);
-    float4 t12 = i.normal.xyzx * i.normal.xyzy;
-    float3 t13 = saturate(cavHarmonicCoeff[1].xyz * t12.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * t12.y + cavHarmonicCoeff[3].xyz * t12.z + cavHarmonicCoeff[4].xyz * t12.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
-    float2 t14 = 1 - (saturate((cvFogValue.x - t10.z) * cvFogValue.y));
-    o.color = float4(t13 * (t8.y * cvDiffuseRange.xyz + cvDiffuseMin.xyz), t8.y * cvDiffuseRange.w + cvDiffuseMin.w);
-    o.color1 = float4(t8.x * cvEnvmapRange.xyz + cvEnvmapMin.xyz, (t8.y * cvFlakes.w + cvFlakes.z) * dot(float3(0.212500006, 0.715399981, 0.0720999986), t13));
-    o.fog = (lit(t14.x, t14.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t10;
-    o.texcoord = float4(mul((normalize(float3(t5.xy, (cfEnvmapPullAmount * t5.z - t4.z)))), (float3x3)cmWorldView), -0.75 * ((t2 < 0) ? 1 : 0) + 1);
-    o.texcoord1 = float4(i.texcoord.xyz, 0.100000001 * dot(-(t0 / t1), i.normal.xyz) - 0.600000024);
-    o.texcoord2 = float4(t0 / t1, 0.0399999991 * saturate(-0.25 * t1 + 1.20000005) * cvFlakes.y);
+    // View vector from the surface to the eye, and N dot V.
+    float3 eyeVec = cvLocalEyePos - i.position.xyz;
+    float eyeLength = length(eyeVec);
+    float nDotV = dot(eyeVec / eyeLength, i.normal.xyz);
+    // Mirrored eye direction used for the environment reflection.
+    float3 reflectDir = (2 * abs(nDotV)) * -i.normal.xyz + eyeVec / eyeLength;
+    float3 negReflectDir = -reflectDir;
+    float nDotVSat = saturate(nDotV);
+    // Fresnel-style power weights (vs_2_0 uses lit instead of pow).
+    float2 powerWeights = min(lit(nDotVSat, nDotVSat, cvPowers.z).z, cvClampAndScales.yx) * cvClampAndScales.wz;
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Normal products feeding the spherical-harmonic ambient lighting.
+    float4 normalSq = i.normal.xyzx * i.normal.xyzy;
+    // Ambient irradiance from the spherical-harmonic coefficients.
+    float3 ambientColor = saturate(cavHarmonicCoeff[1].xyz * normalSq.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * normalSq.y + cavHarmonicCoeff[3].xyz * normalSq.z + cavHarmonicCoeff[4].xyz * normalSq.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
+    // Fog fade factor.
+    float2 fogFactor = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
+    // Diffuse lighting and opacity.
+    o.color = float4(ambientColor * (powerWeights.y * cvDiffuseRange.xyz + cvDiffuseMin.xyz), powerWeights.y * cvDiffuseRange.w + cvDiffuseMin.w);
+    // Environment tint and luminance-driven flake term.
+    o.color1 = float4(powerWeights.x * cvEnvmapRange.xyz + cvEnvmapMin.xyz, (powerWeights.y * cvFlakes.w + cvFlakes.z) * dot(float3(0.212500006, 0.715399981, 0.0720999986), ambientColor));
+    o.fog = (lit(fogFactor.x, fogFactor.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
+    // Environment reflection direction and facing mask.
+    o.texcoord = float4(mul((normalize(float3(negReflectDir.xy, (cfEnvmapPullAmount * negReflectDir.z - reflectDir.z)))), (float3x3)cmWorldView), -0.75 * ((nDotV < 0) ? 1 : 0) + 1);
+    // Diffuse UV with a view-dependent bias.
+    o.texcoord1 = float4(i.texcoord.xyz, 0.100000001 * dot(-(eyeVec / eyeLength), i.normal.xyz) - 0.600000024);
+    // Eye direction and distance-based flake fade.
+    o.texcoord2 = float4(eyeVec / eyeLength, 0.0399999991 * saturate(-0.25 * eyeLength + 1.20000005) * cvFlakes.y);
+    // World normal and position for volumetric sampling.
     o.texcoord3 = i.normal;
     o.texcoord4 = 20 * i.position.xyz;
 
@@ -287,18 +325,26 @@ struct ps_car_p0_ps_2_0_PS_IN
 // Techniques: car (ps_2_0)
 half4 ps_car_p0_ps_2_0(ps_car_p0_ps_2_0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
-    half2 t1 = 1 - min(t0.w, (half2)max(cvVinylScales.yz, 0));
-    half3 t2 = cvSpecularRange.xyz;
-    half3 t3 = normalize(i.texcoord2);
-    half3 t4 = normalize(i.texcoord3);
-    half3 t6 = t4 * -(2 * dot(-t3, t4)) - t3;
-    half3 t10 = 2 * ((half3)((texCUBE(ENVIROMAP_SAMPLER, i.texcoord.xyz).xyz) * i.color1.xyz) * t1.y) * i.texcoord.w + (half3)(t0.w * (half3)((half3)(cvVinylScales.x * ((i.color.xyz) - i.color1.w) + i.color1.w) * t0.xyz - i.color.xyz) + i.color.xyz);
-    half3 t14 = saturate(pow(float3((saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, t6))), (saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, t6))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t6)))), cvPowers.y));
-    half3 t15 = t14.z * t2 + cvSpecularMin.xyz;
-    half3 t16 = t14.y * t2 + cvSpecularMin.xyz;
-    half3 t17 = t14.x * t2 + cvSpecularMin.xyz;
-    return (half4)float4((t14.x * (t17.x * (half)cmLocalColourMatrix[2][0])) * t1.x + ((t14.y * (t16.x * (half)cmLocalColourMatrix[1][0])) * t1.x + ((t14.z * (t15.x * (half)cmLocalColourMatrix[0][0])) * t1.x + t10.x)), (t14.x * (t17.y * (half)cmLocalColourMatrix[2][1])) * t1.x + ((t14.y * (t16.y * (half)cmLocalColourMatrix[1][1])) * t1.x + ((t14.z * (t15.y * (half)cmLocalColourMatrix[0][1])) * t1.x + t10.y)), (t14.x * (t17.z * (half)cmLocalColourMatrix[2][2])) * t1.x + ((t14.y * (t16.z * (half)cmLocalColourMatrix[1][2])) * t1.x + ((t14.z * (t15.z * (half)cmLocalColourMatrix[0][2])) * t1.x + t10.z)), t0.w * i.color.w);
+    // Diffuse map with mip bias.
+    half4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord1);
+    // Vinyl-layer mask derived from the diffuse alpha.
+    half2 vinylMask = 1 - min(diffuseSample.w, (half2)max(cvVinylScales.yz, 0));
+    half3 specularRange = cvSpecularRange.xyz;
+    // View direction and surface normal.
+    half3 viewDir = normalize(i.texcoord2);
+    half3 normalDir = normalize(i.texcoord3);
+    // Reflection of the view direction about the normal.
+    half3 reflectionDir = normalDir * -(2 * dot(-viewDir, normalDir)) - viewDir;
+    // Environment reflection plus the vinyl blend of the diffuse colour.
+    half3 litColor = 2 * ((half3)((texCUBE(ENVIROMAP_SAMPLER, i.texcoord.xyz).xyz) * i.color1.xyz) * vinylMask.y) * i.texcoord.w + (half3)(diffuseSample.w * (half3)((half3)(cvVinylScales.x * ((i.color.xyz) - i.color1.w) + i.color1.w) * diffuseSample.xyz - i.color.xyz) + i.color.xyz);
+    // Specular factors projected onto the local direction matrix axes.
+    half3 specFactors = saturate(pow(float3((saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, reflectionDir)))), cvPowers.y));
+    // Specular colour per axis (z, y, x).
+    half3 specZ = specFactors.z * specularRange + cvSpecularMin.xyz;
+    half3 specY = specFactors.y * specularRange + cvSpecularMin.xyz;
+    half3 specX = specFactors.x * specularRange + cvSpecularMin.xyz;
+    // Combine local colour-matrix specular with the lit colour.
+    return (half4)float4((specFactors.x * (specX.x * (half)cmLocalColourMatrix[2][0])) * vinylMask.x + ((specFactors.y * (specY.x * (half)cmLocalColourMatrix[1][0])) * vinylMask.x + ((specFactors.z * (specZ.x * (half)cmLocalColourMatrix[0][0])) * vinylMask.x + litColor.x)), (specFactors.x * (specX.y * (half)cmLocalColourMatrix[2][1])) * vinylMask.x + ((specFactors.y * (specY.y * (half)cmLocalColourMatrix[1][1])) * vinylMask.x + ((specFactors.z * (specZ.y * (half)cmLocalColourMatrix[0][1])) * vinylMask.x + litColor.y)), (specFactors.x * (specX.z * (half)cmLocalColourMatrix[2][2])) * vinylMask.x + ((specFactors.y * (specY.z * (half)cmLocalColourMatrix[1][2])) * vinylMask.x + ((specFactors.z * (specZ.z * (half)cmLocalColourMatrix[0][2])) * vinylMask.x + litColor.z)), diffuseSample.w * i.color.w);
 }
 
 struct vs_car_p0_vs_1_1_VS_IN
@@ -324,21 +370,31 @@ vs_car_p0_vs_1_1_VS_OUT vs_car_p0_vs_1_1(vs_car_p0_vs_1_1_VS_IN i)
 {
     vs_car_p0_vs_1_1_VS_OUT o;
 
-    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-    float t1 = dot(t0, i.normal.xyz);
-    float3 t3 = (2 * abs(t1)) * -i.normal.xyz + t0;
-    float3 t4 = -t3;
-    float t6 = saturate(t1);
-    float2 t7 = min(lit(t6, t6, cvPowers.z).z, cvClampAndScales.yx) * cvClampAndScales.wz;
-    float4 t9 = mul(i.position, WorldViewProj);
-    float4 t11 = i.normal.xyzx * i.normal.xyzy;
-    float3 t12 = saturate(cavHarmonicCoeff[1].xyz * t11.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * t11.y + cavHarmonicCoeff[3].xyz * t11.z + cavHarmonicCoeff[4].xyz * t11.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
-    float2 t13 = 1 - (saturate((cvFogValue.x - t9.z) * cvFogValue.y));
-    o.color = float4(t12 * (t7.y * cvDiffuseRange.xyz + cvDiffuseMin.xyz), t7.y * cvDiffuseRange.w + cvDiffuseMin.w);
-    o.color1 = float4(t7.x * cvEnvmapRange.xyz + cvEnvmapMin.xyz, (t7.y * cvFlakes.w + cvFlakes.z) * dot(float3(0.212500006, 0.715399981, 0.0720999986), t12));
-    o.fog = (lit(t13.x, t13.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t9;
-    o.texcoord = float4(mul((normalize(float3(t4.xy, (cfEnvmapPullAmount * t4.z - t3.z)))), (float3x3)cmWorldView), -0.75 * ((t1 < 0) ? 1 : 0) + 1);
+    // Normalized view direction and N dot V.
+    float3 viewDir = normalize(cvLocalEyePos - i.position.xyz);
+    float nDotV = dot(viewDir, i.normal.xyz);
+    // Mirrored eye direction used for the environment reflection.
+    float3 reflectDir = (2 * abs(nDotV)) * -i.normal.xyz + viewDir;
+    float3 negReflectDir = -reflectDir;
+    float nDotVSat = saturate(nDotV);
+    // Fresnel-style power weights (vs_1_1 uses lit instead of pow).
+    float2 powerWeights = min(lit(nDotVSat, nDotVSat, cvPowers.z).z, cvClampAndScales.yx) * cvClampAndScales.wz;
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Normal products feeding the spherical-harmonic ambient lighting.
+    float4 normalSq = i.normal.xyzx * i.normal.xyzy;
+    // Ambient irradiance from the spherical-harmonic coefficients.
+    float3 ambientColor = saturate(cavHarmonicCoeff[1].xyz * normalSq.x + cavHarmonicCoeff[0].xyz + cavHarmonicCoeff[2].xyz * normalSq.y + cavHarmonicCoeff[3].xyz * normalSq.z + cavHarmonicCoeff[4].xyz * normalSq.w + cavHarmonicCoeff[5].xyz * (i.normal.x * i.normal.z) + cavHarmonicCoeff[6].xyz * (i.normal.y * i.normal.z) + cavHarmonicCoeff[7].xyz * i.normal.x + cavHarmonicCoeff[8].xyz * i.normal.y + cavHarmonicCoeff[9].xyz * i.normal.z);
+    // Fog fade factor.
+    float2 fogFactor = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
+    // Diffuse lighting and opacity.
+    o.color = float4(ambientColor * (powerWeights.y * cvDiffuseRange.xyz + cvDiffuseMin.xyz), powerWeights.y * cvDiffuseRange.w + cvDiffuseMin.w);
+    // Environment tint and luminance-driven flake term.
+    o.color1 = float4(powerWeights.x * cvEnvmapRange.xyz + cvEnvmapMin.xyz, (powerWeights.y * cvFlakes.w + cvFlakes.z) * dot(float3(0.212500006, 0.715399981, 0.0720999986), ambientColor));
+    o.fog = (lit(fogFactor.x, fogFactor.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
+    // Environment reflection direction and facing mask.
+    o.texcoord = float4(mul((normalize(float3(negReflectDir.xy, (cfEnvmapPullAmount * negReflectDir.z - reflectDir.z)))), (float3x3)cmWorldView), -0.75 * ((nDotV < 0) ? 1 : 0) + 1);
     o.texcoord1 = i.texcoord;
 
     return o;
@@ -355,8 +411,10 @@ struct ps_car_p0_ps_1_1_PS_IN
 // Techniques: car (ps_1_1)
 float4 ps_car_p0_ps_1_1(ps_car_p0_ps_1_1_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1);
-    return float4((texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color1.xyz + lerp(i.color.xyz, t0.xyz * ((1 - cvVinylScales.x) * i.color1.w + i.color.xyz * cvVinylScales.x), t0.w), t0.w * i.color.w);
+    // Diffuse map sample.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1);
+    // Environment reflection plus a vinyl-weighted blend of the diffuse colour.
+    return float4((texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color1.xyz + lerp(i.color.xyz, diffuseSample.xyz * ((1 - cvVinylScales.x) * i.color1.w + i.color.xyz * cvVinylScales.x), diffuseSample.w), diffuseSample.w * i.color.w);
 }
 
 technique car <int shader = 3;>

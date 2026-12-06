@@ -90,10 +90,13 @@ struct ps_world_p0_PS_IN
 };
 
 // Techniques: world (ps_1_1)
+// Pixel stage: keep diffuse RGB, scale alpha by the mask texture, then modulate
+// by the vertex colour.
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4(t0.xyz, t0.w * (tex2D(samp_mask, i.texcoord1).w)) * i.color;
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    float maskAlpha = tex2D(samp_mask, i.texcoord1).w;
+    return float4(diffuseSample.xyz, diffuseSample.w * maskAlpha) * i.color;
 }
 
 technique world <int shader = 1;>

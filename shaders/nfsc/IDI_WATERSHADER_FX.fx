@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WATERSHADER_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -108,14 +102,16 @@ vs_water_p_VS_OUT vs_water_p(vs_water_p_VS_IN i)
 {
     vs_water_p_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    // Project the vertex and derive the fog term from view depth.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float2 fogFactor = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
     o.color = i.color;
-    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fogFactor.x, fogFactor.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
+    // Scrolling wave UVs, world position, and projected reflection coords.
     o.texcoord = float4(0.00789999962 * i.position.xy + float2(-0.5, 1.10000002) * cfTimeTicker + cvTextureOffset.xy, 0, -8);
     o.texcoord1 = i.position.xyz;
-    o.texcoord2 = float4(0.5 * (t0.x + t0.w), 0.5 * (t0.w - t0.y), t0.zw);
+    o.texcoord2 = float4(0.5 * (clipPos.x + clipPos.w), 0.5 * (clipPos.w - clipPos.y), clipPos.zw);
     o.texcoord5 = i.normal.xyz;
 
     return o;
@@ -131,22 +127,29 @@ struct ps_water_p_PS_IN
 };
 
 // Techniques: water (ps_2_0)
+// Water shading: reconstruct wave normals from two PCA maps, then combine
+// fresnel, reflection and specular terms.
 float4 ps_water_p(ps_water_p_PS_IN i) : COLOR
 {
-    float3 t0 = i.texcoord1 - cvLocalEyePos;
-    float t1 = length(t0);
-    float3 t2 = t0 / t1;
-    float4 t4 = 2 * (tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord)) - 1;
-    float4 t6 = 2 * (tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord)) - 1;
-    float3 t7 = 0.0078125 * (float3(dot(cavPcaWeightsR[0], t4) + dot(cavPcaWeightsR[1], t6), dot(cavPcaWeightsB[0], t4) + dot(cavPcaWeightsB[1], t6), dot(cavPcaWeightsG[0], t4) + dot(cavPcaWeightsG[1], t6)) + float3(127.550003, 127.540001, 251.830002)) - 1;
-    float4 t8 = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * t7.xyzx + i.texcoord5.xyzx;
-    float t9 = saturate(1000 / t1) * (1 - pow(dot(-t2, normalize(t8.xyz)), 0.699999988));
-    float t13 = saturate(dot((reflect((normalize(float3(-50000, 60000, 30000) - i.texcoord1)), normalize(float3(t8.w, (1.19777000 * t7.yz + i.texcoord5.yz))))), t2));
-    float4 t15 = normalize(i.texcoord2);
-    return float4(i.color * t9 + (tex2Dproj(MISCMAP1_SAMPLER, (normalize(float4((0.0170000009 * t7.xy + t15.xy), t15.zw)))).xyz) * t9 + (0.200000003 * pow(t13, 90) + pow(t13, 770)), 1);
+    float3 toEye = i.texcoord1 - cvLocalEyePos;
+    float eyeDistance = length(toEye);
+    float3 eyeDir = toEye / eyeDistance;
+    // Decode the two PCA component maps into [-1, 1].
+    float4 pcaSample0 = 2 * (tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord)) - 1;
+    float4 pcaSample1 = 2 * (tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord)) - 1;
+    // Blend the PCA weights and expand the packed normal.
+    float3 waveNormal = 0.0078125 * (float3(dot(cavPcaWeightsR[0], pcaSample0) + dot(cavPcaWeightsR[1], pcaSample1), dot(cavPcaWeightsB[0], pcaSample0) + dot(cavPcaWeightsB[1], pcaSample1), dot(cavPcaWeightsG[0], pcaSample0) + dot(cavPcaWeightsG[1], pcaSample1)) + float3(127.550003, 127.540001, 251.830002)) - 1;
+    float4 perturbedNormal = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * waveNormal.xyzx + i.texcoord5.xyzx;
+    // Fresnel from the view/normal angle, attenuated with distance.
+    float fresnel = saturate(1000 / eyeDistance) * (1 - pow(dot(-eyeDir, normalize(perturbedNormal.xyz)), 0.699999988));
+    // Sun reflection lobe.
+    float specular = saturate(dot((reflect((normalize(float3(-50000, 60000, 30000) - i.texcoord1)), normalize(float3(perturbedNormal.w, (1.19777000 * waveNormal.yz + i.texcoord5.yz))))), eyeDir));
+    float4 projCoord = normalize(i.texcoord2);
+    return float4(i.color * fresnel + (tex2Dproj(MISCMAP1_SAMPLER, (normalize(float4((0.0170000009 * waveNormal.xy + projCoord.xy), projCoord.zw)))).xyz) * fresnel + (0.200000003 * pow(specular, 90) + pow(specular, 770)), 1);
 }
 
 // Techniques: water (ps_1_1)
+// Low-end fallback: returns a constant colour (flat black).
 float4 ps_water_p_() : COLOR
 {
     return float4(0, 0, 0, 1);

@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_SHADOW_MAP_MESH_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -31,12 +25,14 @@ shared float4 cvVertexPowerBrightness : REG_cvVertexPowerBrightness;
 // Techniques: world (vs_1_1)
 float4 vs_world_p0(float4 position : POSITION) : POSITION
 {
+    // Shadow-map mesh pass: clip-space position only.
     return mul(position, WorldViewProj);
 }
 
 // Techniques: world (ps_1_1)
 float4 ps_world_p0() : COLOR
 {
+    // Constant green write; the shadow map only cares about depth.
     return float4(0, 1, 0, 1);
 }
 

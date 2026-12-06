@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_FE_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -63,6 +57,7 @@ vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
 
+    // Brighten the vertex colour, project the quad, and scroll the diffuse UVs.
     o.color = i.color * float4(2, 2, 2, 1);
     o.position = mul(i.position, WorldViewProj);
     o.texcoord = i.texcoord + cvTextureOffset;
@@ -77,6 +72,7 @@ struct ps_world_p0_PS_IN
 };
 
 // Techniques: world (ps_1_1)
+// Pixel stage: modulate the diffuse texture by the interpolated vertex colour.
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
     return (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color;

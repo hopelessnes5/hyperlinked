@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_RVMPIP_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -118,11 +112,13 @@ vs_rvm_p0_vs_2_0_VS_OUT vs_rvm_p0_vs_2_0(vs_rvm_p0_vs_2_0_VS_IN i)
 {
     vs_rvm_p0_vs_2_0_VS_OUT o;
 
-    float t0 = i.texcoord.y * i.texcoord.y;
+    // Rear-view mirror: split the vertical UV at y == 0 (step is 1 only when
+    // ySquared is zero) and bias the mirror half upward by 0.25.
+    float ySquared = i.texcoord.y * i.texcoord.y;
     o.color = i.color;
     o.position = i.position;
     o.texcoord = i.texcoord;
-    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
+    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(ySquared, -ySquared) + i.texcoord.y - 0.25, i.texcoord.zw);
 
     return o;
 }
@@ -137,6 +133,9 @@ struct ps_rvm_p0_ps_2_0_PS_IN
 // Techniques: rvm (ps_2_0)
 half4 ps_rvm_p0_ps_2_0(ps_rvm_p0_ps_2_0_PS_IN i) : COLOR
 {
+    // Rear-view mirror composite: the misc map (scaled by the visual treatment
+    // parameter) indexes the volumetric colour look-up; opacity is the opacity
+    // map's alpha attenuated by the vertex-colour blue channel.
     return (half4)float4((tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz), (tex2D(OPACITYMAP_SAMPLER, i.texcoord).w) * i.color.z);
 }
 
@@ -159,10 +158,12 @@ vs_pip_p0_vs_2_0_VS_OUT vs_pip_p0_vs_2_0(vs_pip_p0_vs_2_0_VS_IN i)
 {
     vs_pip_p0_vs_2_0_VS_OUT o;
 
-    float t0 = i.texcoord.y * i.texcoord.y;
+    // Picture-in-picture: same y == 0 split, but the offset is taken from the
+    // down-sample offset so the inset stays centred.
+    float ySquared = i.texcoord.y * i.texcoord.y;
     o.position = i.position;
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = float4(i.texcoord.x, lerp(-cvDownSampleOffset0.x, cvDownSampleOffset0.x, step(t0, -t0)) + i.texcoord.y, i.texcoord.zw);
+    o.texcoord1 = float4(i.texcoord.x, lerp(-cvDownSampleOffset0.x, cvDownSampleOffset0.x, step(ySquared, -ySquared)) + i.texcoord.y, i.texcoord.zw);
 
     return o;
 }
@@ -176,6 +177,8 @@ struct ps_pip_p0_ps_2_0_PS_IN
 // Techniques: pip (ps_2_0)
 half4 ps_pip_p0_ps_2_0(ps_pip_p0_ps_2_0_PS_IN i) : COLOR
 {
+    // Picture-in-picture composite: misc-map colour drives the volume lookup,
+    // opacity is taken straight from the opacity map.
     return half4((tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz), (tex2D(OPACITYMAP_SAMPLER, i.texcoord).w));
 }
 
@@ -198,10 +201,12 @@ vs_pip_p0_vs_1_1_VS_OUT vs_pip_p0_vs_1_1(vs_pip_p0_vs_1_1_VS_IN i)
 {
     vs_pip_p0_vs_1_1_VS_OUT o;
 
-    float t0 = i.texcoord.y * i.texcoord.y;
+    // Picture-in-picture: same y == 0 split, expanded by hand instead of lerp
+    // because this profile has no lrp instruction.
+    float ySquared = i.texcoord.y * i.texcoord.y;
     o.position = i.position;
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = float4(i.texcoord.x, step(t0, -t0) * (2 * cvDownSampleOffset0.x) - cvDownSampleOffset0.x + i.texcoord.y, i.texcoord.zw);
+    o.texcoord1 = float4(i.texcoord.x, step(ySquared, -ySquared) * (2 * cvDownSampleOffset0.x) - cvDownSampleOffset0.x + i.texcoord.y, i.texcoord.zw);
 
     return o;
 }
@@ -239,11 +244,13 @@ vs_rvm_p0_vs_1_1_VS_OUT vs_rvm_p0_vs_1_1(vs_rvm_p0_vs_1_1_VS_IN i)
 {
     vs_rvm_p0_vs_1_1_VS_OUT o;
 
-    float t0 = i.texcoord.y * i.texcoord.y;
+    // Rear-view mirror: split the vertical UV at y == 0 (step is 1 only when
+    // ySquared is zero) and bias the mirror half upward by 0.25.
+    float ySquared = i.texcoord.y * i.texcoord.y;
     o.color = i.color;
     o.position = i.position;
     o.texcoord = i.texcoord;
-    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(t0, -t0) + i.texcoord.y - 0.25, i.texcoord.zw);
+    o.texcoord1 = float4(i.texcoord.x, 0.5 * step(ySquared, -ySquared) + i.texcoord.y - 0.25, i.texcoord.zw);
 
     return o;
 }
@@ -258,6 +265,8 @@ struct ps_rvm_p0_ps_1_1_PS_IN
 // Techniques: rvm (ps_1_1)
 float4 ps_rvm_p0_ps_1_1(ps_rvm_p0_ps_1_1_PS_IN i) : COLOR
 {
+    // Rear-view mirror composite (ps_1_1): misc-map colour with opacity alpha
+    // attenuated by the vertex-colour blue channel.
     return float4(tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz, (tex2D(OPACITYMAP_SAMPLER, i.texcoord).w) * i.color.z);
 }
 

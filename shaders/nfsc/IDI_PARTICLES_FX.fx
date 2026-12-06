@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_PARTICLES_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -99,37 +93,46 @@ vs_fuzzz_p0_VS_OUT vs_fuzzz_p0(vs_fuzzz_p0_VS_IN i)
 {
     vs_fuzzz_p0_VS_OUT o;
 
-    float3 t0 = mul(i.position, (float4x3)cmWorldMat);
-    float3 t2 = normalize((cvLocalEyePos - t0));
-    float3 t4 = normalize((cavLightPositions[i.texcoord2.x].xyz - t0));
-    float3 t6 = float3(mul(i.position, (float4x2)WorldViewProj), dot(transpose(WorldViewProj)[3], i.position));
-    float2 t7 = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
-    float2 t8 = t7 * t7;
-    float2 t9 = t8 * (t8 * (t8 * (t8 * (-0.000000252398507 * t8 + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
-    float t11 = dot(transpose(WorldViewProj)[2], i.position);
-    float3 t12 = normalize(transpose(cmWorldView)[2].xyz);
-    float3 t13 = (1 - t9.y) * t12;
-    float3 t14 = t13 * t12 + t9.y;
-    float3 t15 = t13.yzx * t12 - t9.x * t12.zxy;
-    float t16 = dot(float2(t13.z, t9.x), t12.xy);
-    float t17 = dot(float2(t13.x, t9.x), t12.yz);
-    float t18 = dot(float2(t9.x, t13.y), t12.xz);
-    float t20 = (0 < i.texcoord1.z) ? 1 : 0;
-    float3 t21 = lerp(transpose(cmWorldView)[0].xyz, float3(dot(transpose(cmWorldView)[0].xyz, float3(t14.x, t15.x, t16)), dot(transpose(cmWorldView)[0].xyz, float3(t17, t14.y, t15.y)), dot(transpose(cmWorldView)[0].xyz, float3(t15.z, t18, t14.z))), t20);
-    float3 t22 = lerp(transpose(cmWorldView)[1].xyz, float3(dot(transpose(cmWorldView)[1].xyz, float3(t14.x, t15.x, t16)), dot(transpose(cmWorldView)[1].xyz, float3(t17, t14.y, t15.y)), dot(transpose(cmWorldView)[1].xyz, float3(t15.z, t18, t14.z))), t20);
-    float3 t23 = (t21 * i.texcoord1.x + t22 * i.texcoord1.y) + i.position.xyz;
-    float3 t24 = float3(mul(float4(t23, i.position.w), (float4x2)WorldViewProj), dot(transpose(WorldViewProj)[3], float4(t23, i.position.w)));
-    float t25 = length(t24.yx / t24.z - t6.yx / t6.z);
-    float t26 = min(t25, 0.649999976) / t25;
-    float t27 = dot(transpose(WorldViewProj)[2], float4(t23, i.position.w));
-    float3 t30 = float3((t4.x * t21.x + t4.y * t21.y) + t4.z * t21.z, (t4.x * t22.x + t4.y * t22.y) + t4.z * t22.z, dot(t4, (-transpose(cmWorldView)[2].xyz)));
+    // World-space position and view/light directions.
+    float3 worldPos = mul(i.position, (float4x3)cmWorldMat);
+    float3 viewDir = normalize((cvLocalEyePos - worldPos));
+    float3 lightDir = normalize((cavLightPositions[i.texcoord2.x].xyz - worldPos));
+    // Projected position (xy from the 4x2 part, z from the fourth row).
+    float3 clipPos = float3(mul(i.position, (float4x2)WorldViewProj), dot(transpose(WorldViewProj)[3], i.position));
+    // Streak angle and a polynomial cosine approximation.
+    float2 angles = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
+    float2 angleSq = angles * angles;
+    float2 cosAngles = angleSq * (angleSq * (angleSq * (angleSq * (-0.000000252398507 * angleSq + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
+    // Clip/projected depth and view axis.
+    float viewZ = dot(transpose(WorldViewProj)[2], i.position);
+    float3 viewAxis = normalize(transpose(cmWorldView)[2].xyz);
+    // Rotation of the view basis around the view axis by the streak angle.
+    float3 axisScale = (1 - cosAngles.y) * viewAxis;
+    float3 rotDiag = axisScale * viewAxis + cosAngles.y;
+    float3 rotSkew = axisScale.yzx * viewAxis - cosAngles.x * viewAxis.zxy;
+    float rotTermA = dot(float2(axisScale.z, cosAngles.x), viewAxis.xy);
+    float rotTermB = dot(float2(axisScale.x, cosAngles.x), viewAxis.yz);
+    float rotTermC = dot(float2(cosAngles.x, axisScale.y), viewAxis.xz);
+    // Billboard mask: rotate only when the streak flag is set.
+    float billboardMask = (0 < i.texcoord1.z) ? 1 : 0;
+    float3 axis0 = lerp(transpose(cmWorldView)[0].xyz, float3(dot(transpose(cmWorldView)[0].xyz, float3(rotDiag.x, rotSkew.x, rotTermA)), dot(transpose(cmWorldView)[0].xyz, float3(rotTermB, rotDiag.y, rotSkew.y)), dot(transpose(cmWorldView)[0].xyz, float3(rotSkew.z, rotTermC, rotDiag.z))), billboardMask);
+    float3 axis1 = lerp(transpose(cmWorldView)[1].xyz, float3(dot(transpose(cmWorldView)[1].xyz, float3(rotDiag.x, rotSkew.x, rotTermA)), dot(transpose(cmWorldView)[1].xyz, float3(rotTermB, rotDiag.y, rotSkew.y)), dot(transpose(cmWorldView)[1].xyz, float3(rotSkew.z, rotTermC, rotDiag.z))), billboardMask);
+    // Billboarded world position.
+    float3 billboardPos = (axis0 * i.texcoord1.x + axis1 * i.texcoord1.y) + i.position.xyz;
+    float3 billboardClip = float3(mul(float4(billboardPos, i.position.w), (float4x2)WorldViewProj), dot(transpose(WorldViewProj)[3], float4(billboardPos, i.position.w)));
+    // Streak length and fade between the projected and billboarded positions.
+    float streakLen = length(billboardClip.yx / billboardClip.z - clipPos.yx / clipPos.z);
+    float streakFade = min(streakLen, 0.649999976) / streakLen;
+    float billboardZ = dot(transpose(WorldViewProj)[2], float4(billboardPos, i.position.w));
+    // Light direction expressed in the billboard basis.
+    float3 lightDirBillboard = float3((lightDir.x * axis0.x + lightDir.y * axis0.y) + lightDir.z * axis0.z, (lightDir.x * axis1.x + lightDir.y * axis1.y) + lightDir.z * axis1.z, dot(lightDir, (-transpose(cmWorldView)[2].xyz)));
     o.color = saturate(2 * i.color);
-    o.color1 = (saturate(dot(t4, -cavLightDirections[i.texcoord2.x].xyz))) * cavLightColours[i.texcoord2.x].xyz;
-    o.position = float4(lerp(t6.xy, t24.xy, t26), lerp(t11, t27, t26), lerp(t6.z, t24.z, t26));
+    o.color1 = (saturate(dot(lightDir, -cavLightDirections[i.texcoord2.x].xyz))) * cavLightColours[i.texcoord2.x].xyz;
+    o.position = float4(lerp(clipPos.xy, billboardClip.xy, streakFade), lerp(viewZ, billboardZ, streakFade), lerp(clipPos.z, billboardClip.z, streakFade));
     o.texcoord = i.texcoord.xy + cvTextureOffset.xy;
-    o.texcoord1 = float4(float2(0.5, -0.5) * (lerp(t6.xy, t24.xy, t26) / lerp(t6.z, t24.z, t26)) + 0.5, lerp(t11, t27, t26) / lerp(t6.z, t24.z, t26), saturate(-0.0500000007 * (lerp(t11, t27, t26) / lerp(t6.z, t24.z, t26)) + 0.0500000007));
-    o.texcoord2 = t30;
-    o.texcoord4 = 0.5 * (float3(t2.x * t21.x + t2.y * t21.y + t2.z * t21.z, t2.x * t22.x + t2.y * t22.y + t2.z * t22.z, dot(t2, -transpose(cmWorldView)[2].xyz)) + t30);
+    o.texcoord1 = float4(float2(0.5, -0.5) * (lerp(clipPos.xy, billboardClip.xy, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade)) + 0.5, lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade), saturate(-0.0500000007 * (lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade)) + 0.0500000007));
+    o.texcoord2 = lightDirBillboard;
+    o.texcoord4 = 0.5 * (float3(viewDir.x * axis0.x + viewDir.y * axis0.y + viewDir.z * axis0.z, viewDir.x * axis1.x + viewDir.y * axis1.y + viewDir.z * axis1.z, dot(viewDir, -transpose(cmWorldView)[2].xyz)) + lightDirBillboard);
 
     return o;
 }
@@ -146,9 +149,11 @@ struct ps_fuzzz_p0_PS_IN
 // Techniques: fuzzz (ps_2_0), no_fuzzz (ps_2_0)
 float4 ps_fuzzz_p0(ps_fuzzz_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t2 = (2 * (tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz) - 1) * magnitude_debug;
-    return float4((0.400000006 * (pow(saturate(dot(t2, normalize(i.texcoord4))), 10)) + ambient_colour + (saturate(dot(t2, normalize(i.texcoord2)))) * i.color1) * (t0.xyz * i.color.xyz), t0.w * i.color.w);
+    // Diffuse and tangent-space normal samples.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    float3 normalSample = (2 * (tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz) - 1) * magnitude_debug;
+    // Ambient + rim-style normal lighting, tinted by vertex colour.
+    return float4((0.400000006 * (pow(saturate(dot(normalSample, normalize(i.texcoord4))), 10)) + ambient_colour + (saturate(dot(normalSample, normalize(i.texcoord2)))) * i.color1) * (diffuseSample.xyz * i.color.xyz), diffuseSample.w * i.color.w);
 }
 
 struct ps_no_fuzzz_p0_PS_IN
@@ -160,8 +165,9 @@ struct ps_no_fuzzz_p0_PS_IN
 // Techniques: no_fuzzz (ps_1_1)
 float4 ps_no_fuzzz_p0(ps_no_fuzzz_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4(t0.xyz * i.color.xyz * ambient_colour, t0.w * i.color.w);
+    // Diffuse sample tinted by vertex colour and ambient.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return float4(diffuseSample.xyz * i.color.xyz * ambient_colour, diffuseSample.w * i.color.w);
 }
 
 struct vs_streak_flares_p0_VS_IN
@@ -185,17 +191,23 @@ vs_streak_flares_p0_VS_OUT vs_streak_flares_p0(vs_streak_flares_p0_VS_IN i)
 {
     vs_streak_flares_p0_VS_OUT o;
 
-    float4 t1 = mul(i.position, cmPrevWorldViewProj);
-    float4 t2 = mul(i.position, cmWorldViewProj);
-    float t3 = length(mul(float4((0.100000001 * min(abs(i.texcoord1.y), abs(i.texcoord1.x)) + i.position.xyz), i.position.w), (float4x2)cmWorldViewProj).yx - t2.yx);
-    float3 t4 = t1.xyz / t1.w - t2.xyz / t2.w;
-    float t5 = length(t4);
-    float3 t6 = (0 < i.texcoord1.wxy) ? 1 : 0;
-    float4 t7 = lerp(t1, t2, t6.y);
-    float2 t8 = t4.xy / t5;
-    o.color = lerp(i.color, i.color * (0.5 * t6.y + 0.5), t6.x);
-    o.position = t6.x * (float4(sign(i.texcoord1.y) * (-t8.y * t3) + t7.x, sign(i.texcoord1.y) * (t8.x * t3) + t7.y, t7.zw) - 1000) + 1000;
-    o.texcoord = float4(lerp(i.texcoord.x, lerp(min(10 * t5, 1), 0, t6.y), t6.x), lerp(i.texcoord.y, lerp(cvBaseAlphaRef.w, cvBaseAlphaRef.z, t6.z), t6.x), lerp(i.texcoord.z, 1 - t6.y, t6.x), -5);
+    // Previous and current clip-space positions.
+    float4 prevClip = mul(i.position, cmPrevWorldViewProj);
+    float4 currClip = mul(i.position, cmWorldViewProj);
+    // Screen-space streak span from the vertex extent.
+    float streakSpan = length(mul(float4((0.100000001 * min(abs(i.texcoord1.y), abs(i.texcoord1.x)) + i.position.xyz), i.position.w), (float4x2)cmWorldViewProj).yx - currClip.yx);
+    // Motion vector between the two projections.
+    float3 clipDelta = prevClip.xyz / prevClip.w - currClip.xyz / currClip.w;
+    float deltaLength = length(clipDelta);
+    // Streak flags (x: enable, y: fade, z: alpha-select).
+    float3 streakFlags = (0 < i.texcoord1.wxy) ? 1 : 0;
+    float4 clipLerp = lerp(prevClip, currClip, streakFlags.y);
+    float2 deltaDir = clipDelta.xy / deltaLength;
+    o.color = lerp(i.color, i.color * (0.5 * streakFlags.y + 0.5), streakFlags.x);
+    // Stretch the quad along the motion direction.
+    o.position = streakFlags.x * (float4(sign(i.texcoord1.y) * (-deltaDir.y * streakSpan) + clipLerp.x, sign(i.texcoord1.y) * (deltaDir.x * streakSpan) + clipLerp.y, clipLerp.zw) - 1000) + 1000;
+    // UVs: streak length, alpha reference, and fade.
+    o.texcoord = float4(lerp(i.texcoord.x, lerp(min(10 * deltaLength, 1), 0, streakFlags.y), streakFlags.x), lerp(i.texcoord.y, lerp(cvBaseAlphaRef.w, cvBaseAlphaRef.z, streakFlags.z), streakFlags.x), lerp(i.texcoord.z, 1 - streakFlags.y, streakFlags.x), -5);
 
     return o;
 }
@@ -246,19 +258,24 @@ vs_flares_p0_vs_1_1_VS_OUT vs_flares_p0_vs_1_1(vs_flares_p0_vs_1_1_VS_IN i)
 {
     vs_flares_p0_vs_1_1_VS_OUT o;
 
-    float2 t0 = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
-    float2 t1 = t0 * t0;
-    float2 t2 = t1 * (t1 * (t1 * (t1 * (-0.000000252398507 * t1 + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
-    float3 t4 = normalize(transpose(cmWorldView)[2].xyz);
-    float3 t5 = (1 - t2.y) * t4;
-    float3 t6 = t5 * t4 + t2.y;
-    float3 t7 = t5.yzx * t4 - t2.x * t4.zxy;
-    float t11 = (0 < i.texcoord1.z) ? 1 : 0;
-    float4 t14 = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(t6.x, t7.x, (dot(float2(t5.z, t2.x), t4.xy))), (float3x2)cmWorldView), t11), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(t5.x, t2.x), t4.yz)), t6.y, t7.y), (float3x2)cmWorldView), t11), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(t7.z, (dot(float2(t2.x, t5.y), t4.xz)), t6.z), (float3x2)cmWorldView), t11), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
+    // Streak angle and a polynomial cosine approximation.
+    float2 angles = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
+    float2 angleSq = angles * angles;
+    float2 cosAngles = angleSq * (angleSq * (angleSq * (angleSq * (-0.000000252398507 * angleSq + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
+    // View axis and rotation of the view basis around it.
+    float3 viewAxis = normalize(transpose(cmWorldView)[2].xyz);
+    float3 axisScale = (1 - cosAngles.y) * viewAxis;
+    float3 rotDiag = axisScale * viewAxis + cosAngles.y;
+    float3 rotSkew = axisScale.yzx * viewAxis - cosAngles.x * viewAxis.zxy;
+    // Billboard mask: rotate only when the streak flag is set.
+    float billboardMask = (0 < i.texcoord1.z) ? 1 : 0;
+    // Billboarded position projected to clip space.
+    float4 clipPos = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, (dot(float2(axisScale.z, cosAngles.x), viewAxis.xy))), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(axisScale.x, cosAngles.x), viewAxis.yz)), rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, (dot(float2(cosAngles.x, axisScale.y), viewAxis.xz)), rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
     o.color = i.color;
-    o.position = t14;
+    o.position = clipPos;
     o.texcoord = float4(i.texcoord.xyz, -5);
-    o.texcoord1 = float4(float2(0.5, -0.5) * (t14.xy / t14.w) + 0.5, t14.z / t14.w, saturate(-0.0500000007 * (t14.z / t14.w) + 0.0500000007));
+    // Screen-space UVs from the projected position.
+    o.texcoord1 = float4(float2(0.5, -0.5) * (clipPos.xy / clipPos.w) + 0.5, clipPos.z / clipPos.w, saturate(-0.0500000007 * (clipPos.z / clipPos.w) + 0.0500000007));
 
     return o;
 }
@@ -273,8 +290,10 @@ struct ps_flares_p0_PS_IN
 // Techniques: flares (ps_2_0)
 float4 ps_flares_p0(ps_flares_p0_PS_IN i) : COLOR
 {
-    float4 t1 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4(t1.xyz * i.color.xyz, saturate(saturate((0.400000006 * i.texcoord1.w - (i.texcoord1.z - (tex2D(HEIGHTMAP_SAMPLER, i.texcoord1.xy).x))) / i.texcoord1.w) + cvBaseAlphaRef.x) * (t1.w * i.color.w));
+    // Diffuse sample with mip bias.
+    float4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
+    // Height-based soft fade multiplied into the alpha.
+    return float4(diffuseSample.xyz * i.color.xyz, saturate(saturate((0.400000006 * i.texcoord1.w - (i.texcoord1.z - (tex2D(HEIGHTMAP_SAMPLER, i.texcoord1.xy).x))) / i.texcoord1.w) + cvBaseAlphaRef.x) * (diffuseSample.w * i.color.w));
 }
 
 struct vs_flares_p0_vs_1_1_2_VS_IN
@@ -298,16 +317,20 @@ vs_flares_p0_vs_1_1_2_VS_OUT vs_flares_p0_vs_1_1_2(vs_flares_p0_vs_1_1_2_VS_IN i
 {
     vs_flares_p0_vs_1_1_2_VS_OUT o;
 
-    float2 t0 = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
-    float2 t1 = t0 * t0;
-    float2 t2 = t1 * (t1 * (t1 * (t1 * (-0.000000252398507 * t1 + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
-    float3 t4 = normalize(transpose(cmWorldView)[2].xyz);
-    float3 t5 = (1 - t2.y) * t4;
-    float3 t6 = t5 * t4 + t2.y;
-    float3 t7 = t5.yzx * t4 - t2.x * t4.zxy;
-    float t11 = (0 < i.texcoord1.z) ? 1 : 0;
+    // Streak angle and a polynomial cosine approximation.
+    float2 angles = 6.28318548 * frac(0.159154937 * i.texcoord1.z + float2(0.25, 0.5)) - 3.14159274;
+    float2 angleSq = angles * angles;
+    float2 cosAngles = angleSq * (angleSq * (angleSq * (angleSq * (-0.000000252398507 * angleSq + 0.0000247609005) - 0.00138883968) + 0.0416666418) - 0.5) + 1;
+    // View axis and rotation of the view basis around it.
+    float3 viewAxis = normalize(transpose(cmWorldView)[2].xyz);
+    float3 axisScale = (1 - cosAngles.y) * viewAxis;
+    float3 rotDiag = axisScale * viewAxis + cosAngles.y;
+    float3 rotSkew = axisScale.yzx * viewAxis - cosAngles.x * viewAxis.zxy;
+    // Billboard mask: rotate only when the streak flag is set.
+    float billboardMask = (0 < i.texcoord1.z) ? 1 : 0;
     o.color = i.color;
-    o.position = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(t6.x, t7.x, (dot(float2(t5.z, t2.x), t4.xy))), (float3x2)cmWorldView), t11), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(t5.x, t2.x), t4.yz)), t6.y, t7.y), (float3x2)cmWorldView), t11), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(t7.z, (dot(float2(t2.x, t5.y), t4.xz)), t6.z), (float3x2)cmWorldView), t11), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
+    // Billboarded position projected to clip space.
+    o.position = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, (dot(float2(axisScale.z, cosAngles.x), viewAxis.xy))), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(axisScale.x, cosAngles.x), viewAxis.yz)), rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, (dot(float2(cosAngles.x, axisScale.y), viewAxis.xz)), rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
     o.texcoord = i.texcoord;
 
     return o;

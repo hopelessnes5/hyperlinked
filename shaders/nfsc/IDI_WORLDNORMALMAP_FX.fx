@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDNORMALMAP_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -143,14 +137,18 @@ vs_worldnormalmap_p0_vs_3_0_VS_OUT vs_worldnormalmap_p0_vs_3_0(vs_worldnormalmap
 {
     vs_worldnormalmap_p0_vs_3_0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    o.position = t0;
+    // Clip-space position.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    o.position = clipPos;
+    // Vertex colour with the power/brightness curve applied.
     o.color = float4(pow(i.color.xyz, cvVertexPowerBrightness.x) * cvVertexPowerBrightness.yyy, i.color.w);
+    // UVs plus mip bias; normal, world position and tangent go to later stages.
     o.texcoord = float4(i.texcoord.xy, 1, cfMipMapBias);
     o.texcoord1 = i.normal.xyz;
     o.texcoord2 = mul(i.position, (float4x3)cmWorldMat);
     o.texcoord3 = i.tangent;
-    o.fog = pow(1 - saturate((cvFogValue.x - t0.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
+    // Exponential fog from view depth.
+    o.fog = pow(1 - saturate((cvFogValue.x - clipPos.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
 
     return o;
 }
@@ -168,25 +166,31 @@ struct ps_worldnormalmap_p0_ps_3_0_PS_IN
 // Techniques: worldnormalmap (ps_3_0)
 half4 ps_worldnormalmap_p0_ps_3_0(ps_worldnormalmap_p0_ps_3_0_PS_IN i) : COLOR
 {
-    half t0 = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
-    float3 t1 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
-    float t2 = length(t1);
-    half t3 = saturate(-0.00425531901 * (half)t2 + 1);
-    float3 t4 = t1 / t2;
-    float t5 = dot(cavWorldHeadlightUpDirection[0].xyz, t4);
-    float t6 = 1 - abs(t5);
-    float3 t8 = cavWorldHeadlightPosition[1].xyz - i.texcoord2;
-    float t9 = length(t8);
-    half t10 = saturate(-0.00425531901 * (half)t9 + 1);
-    float3 t11 = t8 / t9;
-    float t12 = dot(cavWorldHeadlightUpDirection[1].xyz, t11);
-    float t13 = 1 - abs(t12);
-    half t15 = 1 - abs(i.texcoord1.z);
-    half4 t16 = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t18 = 2 * ((tex2Dbias(NORMALMAP_SAMPLER, float4(i.texcoord.xy, 0, -0.75)).xyz).zxy - 0.5);
-    half3 t20 = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * t18.x + (i.texcoord3.xyz * t18.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t18.z)));
-    half3 t22 = cavWorldHeadlightDirection[1].xyz;
-    return float4(i.fog * (half3)((half3)((i.color.w * (half)cfFogEnable) * min(max((half3)((t0 * clamp(dot(t4, t20), 0, 2) * (min((3.5 * (t3 * t3)) * (half)pow(saturate(dot(t4, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(t6 * (t6 * t6) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(t4, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1) + 1), (0.588235319 * (t5 + 0.850000024)))).xyz) + ((tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(t11, -(half3)(t22.yzx * cavWorldHeadlightUpDirection[1].zxy - (t22.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1) + 1), (0.588235319 * (t12 + 0.850000024)))).xyz) * ((min((3.5 * (t10 * t10)) * (half)pow(saturate(dot(t11, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005)) * (clamp(dot(t11, t20), 0, 2) * t0) * (2.47000003 * (half)saturate(t13 * (t13 * t13) - 0.400000006))))), 0), 1.39999998) + (half3)(((0.699999988 * saturate(t20.z) - 0.100000001) * (t15 * t15)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)) * t16.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, t16.w);
+    // Fresnel-like facing boost from the normal's z component.
+    half facingBoost = 2 * pow(saturate(i.texcoord1.z), 14) + 1;
+    // Headlight 0: light vector, distance, attenuation, direction and up-vector falloff.
+    float3 lightVec0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
+    float lightDist0 = length(lightVec0);
+    half lightAtten0 = saturate(-0.00425531901 * (half)lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    float upDot0 = dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0);
+    float upFalloff0 = 1 - abs(upDot0);
+    // Headlight 1: the same set of terms.
+    float3 lightVec1 = cavWorldHeadlightPosition[1].xyz - i.texcoord2;
+    float lightDist1 = length(lightVec1);
+    half lightAtten1 = saturate(-0.00425531901 * (half)lightDist1 + 1);
+    float3 lightDir1 = lightVec1 / lightDist1;
+    float upDot1 = dot(cavWorldHeadlightUpDirection[1].xyz, lightDir1);
+    float upFalloff1 = 1 - abs(upDot1);
+    // Normal z falloff, diffuse sample and tangent-space normal.
+    half normalZFalloff = 1 - abs(i.texcoord1.z);
+    half4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, i.texcoord);
+    half3 tangentNormal = 2 * ((tex2Dbias(NORMALMAP_SAMPLER, float4(i.texcoord.xy, 0, -0.75)).xyz).zxy - 0.5);
+    // Reconstruct the world normal from the tangent basis.
+    half3 worldNormal = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * tangentNormal.x + (i.texcoord3.xyz * tangentNormal.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * tangentNormal.z)));
+    half3 headlightDir1 = cavWorldHeadlightDirection[1].xyz;
+    // Combine both headlights, add ambient rim, apply fog and diffuse albedo.
+    return float4(i.fog * (half3)((half3)((i.color.w * (half)cfFogEnable) * min(max((half3)((facingBoost * clamp(dot(lightDir0, worldNormal), 0, 2) * (min((3.5 * (lightAtten0 * lightAtten0)) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(upFalloff0 * (upFalloff0 * upFalloff0) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(lightDir0, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1) + 1), (0.588235319 * (upDot0 + 0.850000024)))).xyz) + ((tex2D(HEADLIGHT_SAMPLER, float2((-0.5 * (dot(lightDir1, -(half3)(headlightDir1.yzx * cavWorldHeadlightUpDirection[1].zxy - (headlightDir1.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1) + 1), (0.588235319 * (upDot1 + 0.850000024)))).xyz) * ((min((3.5 * (lightAtten1 * lightAtten1)) * (half)pow(saturate(dot(lightDir1, -cavWorldHeadlightDirection[1].xyz)), 3.70000005), 2.70000005)) * (clamp(dot(lightDir1, worldNormal), 0, 2) * facingBoost) * (2.47000003 * (half)saturate(upFalloff1 * (upFalloff1 * upFalloff1) - 0.400000006))))), 0), 1.39999998) + (half3)(((0.699999988 * saturate(worldNormal.z) - 0.100000001) * (normalZFalloff * normalZFalloff)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)) * diffuseSample.xyz - cvFogColour.xyz) + (half3)cvFogColour.xyz, diffuseSample.w);
 }
 
 struct vs_lowlod_p0_VS_IN
@@ -209,6 +213,7 @@ vs_lowlod_p0_VS_OUT vs_lowlod_p0(vs_lowlod_p0_VS_IN i)
 {
     vs_lowlod_p0_VS_OUT o;
 
+    // Shade the vertex colour and project the position.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
     o.position = mul(i.position, WorldViewProj);
     o.texcoord = i.texcoord.xy;
@@ -225,6 +230,7 @@ struct ps_lowlod_p0_PS_IN
 // Techniques: lowlod (ps_2_0)
 half4 ps_lowlod_p0(ps_lowlod_p0_PS_IN i) : COLOR
 {
+    // Modulate the diffuse texture by the interpolated colour.
     return (half4)((tex2D(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color);
 }
 
@@ -254,11 +260,12 @@ vs_worldnormalmap_p0_vs_2_0_VS_OUT vs_worldnormalmap_p0_vs_2_0(vs_worldnormalmap
 {
     vs_worldnormalmap_p0_vs_2_0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    // Clip-space position and fog attenuation from view depth.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float2 fogAtten = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fogAtten.x, fogAtten.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = float4(i.texcoord.xy, 1, cfMipMapBias);
     o.texcoord1 = i.normal.xyz;
     o.texcoord2 = mul(i.position, (float4x3)cmWorldMat);
@@ -279,17 +286,21 @@ struct ps_worldnormalmap_p0_ps_2_0_PS_IN
 // Techniques: worldnormalmap (ps_2_0)
 half4 ps_worldnormalmap_p0_ps_2_0(ps_worldnormalmap_p0_ps_2_0_PS_IN i) : COLOR
 {
-    float3 t0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
-    float t1 = length(t0);
-    half t2 = saturate(-0.00425531901 * (half)t1 + 1);
-    float3 t3 = t0 / t1;
-    float t4 = dot(cavWorldHeadlightUpDirection[0].xyz, t3);
-    float t5 = 1 - abs(t4);
-    half t7 = 1 - abs(i.texcoord1.z);
-    half4 t8 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t11 = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
-    half3 t13 = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * t11.x + (i.texcoord3.xyz * t11.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * t11.z)));
-    return half4(t8.xyz * (half3)((half)(i.color.w * cfFogEnable) * min(max((half3)(((2 * pow(saturate(i.texcoord1.z), 14) + 1) * clamp(dot(t3, t13), 0, 2) * (min((3.5 * (t2 * t2)) * (half)pow(saturate(dot(t3, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(t5 * (t5 * t5) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2(0, (0.588235319 * (t4 + 0.850000024)))).xyz)), 0), 1.39999998) + (half3)(((0.699999988 * saturate(t13.z) - 0.100000001) * (t7 * t7)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)), t8.w);
+    // Headlight: light vector, distance, attenuation, direction and up-vector falloff.
+    float3 lightVec0 = cavWorldHeadlightPosition[0].xyz - i.texcoord2;
+    float lightDist0 = length(lightVec0);
+    half lightAtten0 = saturate(-0.00425531901 * (half)lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    float upDot0 = dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0);
+    float upFalloff0 = 1 - abs(upDot0);
+    // Normal z falloff, diffuse sample and tangent-space normal.
+    half normalZFalloff = 1 - abs(i.texcoord1.z);
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    half3 tangentNormal = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
+    // Reconstruct the world normal from the tangent basis.
+    half3 worldNormal = mul((float3x3)cmWorldMatTranspose, (i.texcoord1 * tangentNormal.x + (i.texcoord3.xyz * tangentNormal.y + ((i.texcoord1.yzx * i.texcoord3.zxy - i.texcoord1.zxy * i.texcoord3.yzx) * i.texcoord3.w) * tangentNormal.z)));
+    // Headlight term plus ambient rim, modulated by the diffuse albedo.
+    return half4(diffuseSample.xyz * (half3)((half)(i.color.w * cfFogEnable) * min(max((half3)(((2 * pow(saturate(i.texcoord1.z), 14) + 1) * clamp(dot(lightDir0, worldNormal), 0, 2) * (min((3.5 * (lightAtten0 * lightAtten0)) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 3.70000005), 2.70000005)) * (2.47000003 * (half)saturate(upFalloff0 * (upFalloff0 * upFalloff0) - 0.400000006))) * (tex2D(HEADLIGHT_SAMPLER, float2(0, (0.588235319 * (upDot0 + 0.850000024)))).xyz)), 0), 1.39999998) + (half3)(((0.699999988 * saturate(worldNormal.z) - 0.100000001) * (normalZFalloff * normalZFalloff)) * float3(0.699999988, 0.699999988, 1) + i.color.xyz)), diffuseSample.w);
 }
 
 struct vs_worldnormalmap_1_1_p0_VS_IN
@@ -315,15 +326,17 @@ vs_worldnormalmap_1_1_p0_VS_OUT vs_worldnormalmap_1_1_p0(vs_worldnormalmap_1_1_p
 {
     vs_worldnormalmap_1_1_p0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float4 t2 = mul(i.position, cmHeadlight1WVP);
-    float2 t3 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    // Clip-space position, headlight projection and fog attenuation.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float4 headlightClipPos = mul(i.position, cmHeadlight1WVP);
+    float2 fogAtten = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t3.x, t3.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fogAtten.x, fogAtten.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = t2;
-    o.texcoord2 = float4(0.00499999989 * t2.w + 0.5, 0, 1, 1);
+    o.texcoord1 = headlightClipPos;
+    // Depth-based headlight clip coordinate.
+    o.texcoord2 = float4(0.00499999989 * headlightClipPos.w + 0.5, 0, 1, 1);
 
     return o;
 }
@@ -339,8 +352,9 @@ struct ps_worldnormalmap_1_1_p0_PS_IN
 // Techniques: worldnormalmap_1_1 (ps_1_1)
 float4 ps_worldnormalmap_1_1_p0(ps_worldnormalmap_1_1_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4((tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz) * ((tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz) * headlight_colour_scale) + t0.xyz * i.color.xyz, t0.w * i.color.w);
+    // Diffuse albedo, plus the projected headlight colour modulated by the clip mask.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return float4((tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz) * ((tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz) * headlight_colour_scale) + diffuseSample.xyz * i.color.xyz, diffuseSample.w * i.color.w);
 }
 
 technique worldnormalmap <int shader = 3;>

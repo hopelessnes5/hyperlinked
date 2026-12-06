@@ -219,6 +219,7 @@ vs_lowlod_p0_VS_OUT vs_lowlod_p0(vs_lowlod_p0_VS_IN i)
 {
     vs_lowlod_p0_VS_OUT o;
 
+    // Low-LOD vertex colour: lit() applies the power curve, brightness scales RGB.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
     o.position = mul(i.position, WorldViewProj);
     o.texcoord = i.texcoord.xy + cvTextureOffset.xy;
@@ -234,8 +235,8 @@ struct ps_lowlod_p0_PS_IN
 
 half4 ps_lowlod_p0(ps_lowlod_p0_PS_IN i) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return (half4)(t0 * i.color);
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return (half4)(diffuseSample * i.color);
 }
 
 struct vs_world_sm2_VS_IN
@@ -333,15 +334,17 @@ vs_world_1_1_p0_VS_OUT vs_world_1_1_p0(vs_world_1_1_p0_VS_IN i)
 {
     vs_world_1_1_p0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float4 t2 = mul(i.position, cmHeadlight1WVP);
-    float2 t3 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    float4 clip_position = mul(i.position, WorldViewProj);
+    float4 headlight_clip_position = mul(i.position, cmHeadlight1WVP);
+    float2 fog_input = 1 - (saturate((cvFogValue.x - clip_position.z) * cvFogValue.y));
+    // Vertex colour through lit(), then the fog factor.
     o.color = float4(lit(i.color.x, i.color.x, cvVertexPowerBrightness.x).zzz * cvVertexPowerBrightness.yyy, i.color.w);
-    o.fog = (lit(t3.x, t3.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fog_input.x, fog_input.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clip_position;
     o.texcoord = i.texcoord.xy + cvTextureOffset.xy;
-    o.texcoord1 = t2;
-    o.texcoord2 = float4(0.00499999989 * t2.w + 0.5, 0, 1, 1);
+    // Headlight clip-space position and its normalized depth packed into texcoord2.
+    o.texcoord1 = headlight_clip_position;
+    o.texcoord2 = float4(0.00499999989 * headlight_clip_position.w + 0.5, 0, 1, 1);
 
     return o;
 }
@@ -356,10 +359,11 @@ struct ps_world_1_1_p0_PS_IN
 
 float4 ps_world_1_1_p0(ps_world_1_1_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    float3 t1 = tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz;
-    float3 t2 = tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz;
-    return float4(t1 * (t2 * headlight_colour_scale) + t0.xyz * i.color.xyz, t0.w * i.color.w);
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    float3 headlightClipSample = tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz;
+    float3 headlightSample = tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz;
+    // Modulated headlight term plus the vertex-coloured diffuse, original alpha.
+    return float4(headlightClipSample * (headlightSample * headlight_colour_scale) + diffuseSample.xyz * i.color.xyz, diffuseSample.w * i.color.w);
 }
 
 technique world <int shader = 3;>

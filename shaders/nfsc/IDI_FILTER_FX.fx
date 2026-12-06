@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_FILTER_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -108,6 +102,7 @@ vs_filter_p0_VS_OUT vs_filter_p0(vs_filter_p0_VS_IN i)
 }
 
 // Techniques: filter (ps_1_1)
+// Single-tap filter.
 float4 ps_filter_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return (tex2D(filter_sampler0, texcoord)) * FilterWeights[0];
@@ -120,6 +115,7 @@ struct ps_filter_p1_PS_IN
 };
 
 // Techniques: filter (ps_1_1)
+// Two-tap weighted filter.
 float4 ps_filter_p1(ps_filter_p1_PS_IN i) : COLOR
 {
     return (tex2D(filter_sampler0, i.texcoord)) * FilterWeights[0] + (tex2D(filter_sampler1, i.texcoord1)) * FilterWeights[1];
@@ -133,6 +129,7 @@ struct ps_filter_p2_PS_IN
 };
 
 // Techniques: filter (ps_1_1)
+// Three-tap weighted filter.
 float4 ps_filter_p2(ps_filter_p2_PS_IN i) : COLOR
 {
     return (tex2D(filter_sampler0, i.texcoord)) * FilterWeights[0] + (tex2D(filter_sampler1, i.texcoord1)) * FilterWeights[1] + (tex2D(filter_sampler2, i.texcoord2)) * FilterWeights[2];
@@ -147,6 +144,7 @@ struct ps_filter_p3_PS_IN
 };
 
 // Techniques: filter (ps_1_1)
+// Four-tap weighted filter.
 float4 ps_filter_p3(ps_filter_p3_PS_IN i) : COLOR
 {
     return (tex2D(filter_sampler0, i.texcoord)) * FilterWeights[0] + (tex2D(filter_sampler1, i.texcoord1)) * FilterWeights[1] + (tex2D(filter_sampler2, i.texcoord2)) * FilterWeights[2] + (tex2D(filter_sampler3, i.texcoord3)) * FilterWeights[3];
@@ -161,11 +159,12 @@ struct ps_filter_p4_PS_IN
 };
 
 // Techniques: filter (ps_1_1)
+// Four-tap filter, keeping RGB and writing luminance into alpha.
 float4 ps_filter_p4(ps_filter_p4_PS_IN i) : COLOR
 {
-    float3 t3 = (tex2D(filter_sampler0, i.texcoord).xyz) * FilterWeights[0].xyz + (tex2D(filter_sampler1, i.texcoord1).xyz) * FilterWeights[1].xyz + (tex2D(filter_sampler2, i.texcoord2).xyz) * FilterWeights[2].xyz;
-    float3 t5 = (tex2D(filter_sampler3, i.texcoord3).xyz) * FilterWeights[3].xyz;
-    return float4(t5 + t3, dot(LUMINANCE_VECTOR, t5 + t3));
+    float3 colorTaps012 = (tex2D(filter_sampler0, i.texcoord).xyz) * FilterWeights[0].xyz + (tex2D(filter_sampler1, i.texcoord1).xyz) * FilterWeights[1].xyz + (tex2D(filter_sampler2, i.texcoord2).xyz) * FilterWeights[2].xyz;
+    float3 colorTap3 = (tex2D(filter_sampler3, i.texcoord3).xyz) * FilterWeights[3].xyz;
+    return float4(colorTap3 + colorTaps012, dot(LUMINANCE_VECTOR, colorTap3 + colorTaps012));
 }
 
 struct ps_filter_p5_PS_IN
@@ -177,11 +176,12 @@ struct ps_filter_p5_PS_IN
 };
 
 // Techniques: filter (ps_1_1)
+// Four-tap filter with premultiplied-alpha combine.
 float4 ps_filter_p5(ps_filter_p5_PS_IN i) : COLOR
 {
-    float4 t3 = (tex2D(filter_sampler0, i.texcoord)) * FilterWeights[0] + (tex2D(filter_sampler1, i.texcoord1)) * FilterWeights[1] + (tex2D(filter_sampler2, i.texcoord2)) * FilterWeights[2];
-    float4 t5 = (tex2D(filter_sampler3, i.texcoord3)) * FilterWeights[3];
-    return float4((t5.w + t3.w) * (t5.xyz + t3.xyz), t5.w + t3.w);
+    float4 colorTaps012 = (tex2D(filter_sampler0, i.texcoord)) * FilterWeights[0] + (tex2D(filter_sampler1, i.texcoord1)) * FilterWeights[1] + (tex2D(filter_sampler2, i.texcoord2)) * FilterWeights[2];
+    float4 colorTap3 = (tex2D(filter_sampler3, i.texcoord3)) * FilterWeights[3];
+    return float4((colorTap3.w + colorTaps012.w) * (colorTap3.xyz + colorTaps012.xyz), colorTap3.w + colorTaps012.w);
 }
 
 technique filter <int shader = 1;>

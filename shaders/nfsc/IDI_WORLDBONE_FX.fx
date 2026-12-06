@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDBONE_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -135,12 +129,16 @@ vs_world_p0_vs_3_0_VS_OUT vs_world_p0_vs_3_0(vs_world_p0_vs_3_0_VS_IN i)
 {
     vs_world_p0_vs_3_0_VS_OUT o;
 
-    float4x4 t0 = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
-    o.position = mul(mul(float4(i.position.xyz, 1), t0), WorldViewProj);
+    // Blend the three bone matrices by weight.
+    float4x4 skinMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
+    // Skinned position to clip space.
+    o.position = mul(mul(float4(i.position.xyz, 1), skinMatrix), WorldViewProj);
     o.texcoord = i.texcoord;
+    // Diffuse range/clamp packed for the pixel shader.
     o.texcoord1 = min(1, cvClampAndScales.x) * cvClampAndScales.z * cvDiffuseRange + cvDiffuseMin;
-    o.texcoord2 = float4(reflect(-(normalize(cvLocalEyePos - i.position.xyz)), mul(i.normal.xyz, (float3x4)t0).xyz), 0);
-    o.texcoord3 = mul(i.normal.xyz, (float3x4)t0);
+    // View-space reflection vector and the transformed normal.
+    o.texcoord2 = float4(reflect(-(normalize(cvLocalEyePos - i.position.xyz)), mul(i.normal.xyz, (float3x4)skinMatrix).xyz), 0);
+    o.texcoord3 = mul(i.normal.xyz, (float3x4)skinMatrix);
 
     return o;
 }
@@ -156,27 +154,38 @@ struct ps_world_p0_ps_3_0_PS_IN
 // Techniques: world (ps_3_0)
 half4 ps_world_p0_ps_3_0(ps_world_p0_ps_3_0_PS_IN i) : COLOR
 {
-    half2 t0 = tex2D(SPECULARMAP_SAMPLER, i.texcoord).xw;
-    half t1 = 0.300000012 * t0.y + 0.699999988;
-    half4 t2 = transpose(cmLocalColourMatrix)[0];
-    half4 t3 = transpose(cmLocalColourMatrix)[1];
-    half3 t4 = normalize(i.texcoord2);
-    half4 t5 = transpose(cmLocalColourMatrix)[2];
-    half4 t6 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half3 t8 = saturate(mul((normalize(i.texcoord3)), (float3x3)cmLocalDirectionMatrix).zxy);
-    half t9 = t2.z * t8.x + (t2.x * t8.y + t2.y * t8.z);
-    half t10 = t3.z * t8.x + (t3.x * t8.y + t3.y * t8.z);
-    half t11 = t5.z * t8.x + (t5.x * t8.y + t5.y * t8.z);
-    half t12 = 0.212500006 * (0.100000001 * t9) + 0.715399981 * (0.100000001 * t10) + 0.0720999986 * (0.100000001 * t11);
-    half2 t16 = pow(float2((saturate(dot(transpose(cmLocalDirectionMatrix)[3].xyz, t4))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, t4)))), cvPowers.y);
-    half3 t18 = 0.5 * (exp2(2.20000005 * log2(t6.xyz)) * (half3)((cvSpecularMin.xyz) + cvSpecularRange.xyz));
-    half3 t20 = 20 * ((t18 * ((half3)(cvVinylScales.x * (0.100000001 * float3(t9, t10, t11) - t12) + t12) * i.texcoord1.xyz)) * t0.x);
-    half3 t22 = (t0.x * t18) * cvPowers.z + (float3((t0.y * (t16.x * (half)(t2.w * cvSpecularMin.x))) * t0.x + (t20.x * t1 + t0.x * (t0.y * ((half)(t2.x * cvSpecularMin.x) * t16.y))), (t0.y * (t16.x * (half)(t3.w * cvSpecularMin.y))) * t0.x + (t20.y * t1 + t0.x * (t0.y * ((half)(t3.x * cvSpecularMin.y) * t16.y))), (t0.y * (t16.x * (half)(t5.w * cvSpecularMin.z))) * t0.x + (t20.z * t1 + t0.x * (t0.y * ((half)(t5.x * cvSpecularMin.z) * t16.y)))));
-    half t23 = t22.x;
-    half t24 = t22.y;
-    half t25 = t22.z;
-    half t26 = 0.212500006 * t23 + 0.715399981 * t24 + 0.0720999986 * t25;
-    return float4(exp2(0.588235319 * log2((half)lerp(t26, t23, cvClampAndScales.y))), exp2(0.588235319 * log2((half)lerp(t26, t24, cvClampAndScales.y))), exp2(0.588235319 * log2((half)lerp(t26, t25, cvClampAndScales.y))), t6.w * i.texcoord1.w);
+    // Specular mask (x = intensity, w = secondary) and diffuse albedo.
+    half2 specularSample = tex2D(SPECULARMAP_SAMPLER, i.texcoord).xw;
+    half specularLerp = 0.300000012 * specularSample.y + 0.699999988;
+    // Local colour basis rows from the transposed colour matrix.
+    half4 colourX = transpose(cmLocalColourMatrix)[0];
+    half4 colourY = transpose(cmLocalColourMatrix)[1];
+    // Reflection direction in view space.
+    half3 reflectionDir = normalize(i.texcoord2);
+    half4 colourZ = transpose(cmLocalColourMatrix)[2];
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    // World normal transformed into the local direction basis.
+    half3 localNormal = saturate(mul((normalize(i.texcoord3)), (float3x3)cmLocalDirectionMatrix).zxy);
+    // Project the local normal onto each colour basis row.
+    half colourDotX = colourX.z * localNormal.x + (colourX.x * localNormal.y + colourX.y * localNormal.z);
+    half colourDotY = colourY.z * localNormal.x + (colourY.x * localNormal.y + colourY.y * localNormal.z);
+    half colourDotZ = colourZ.z * localNormal.x + (colourZ.x * localNormal.y + colourZ.y * localNormal.z);
+    // Luminance of the 0.1-scaled colour dots, used by the vinyl blend.
+    half vinylLuma = 0.212500006 * (0.100000001 * colourDotX) + 0.715399981 * (0.100000001 * colourDotY) + 0.0720999986 * (0.100000001 * colourDotZ);
+    // Two environment specular exponents derived from the direction matrix.
+    half2 envPowers = pow(float2((saturate(dot(transpose(cmLocalDirectionMatrix)[3].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, reflectionDir)))), cvPowers.y);
+    // Gamma-corrected diffuse tint scaled by the specular range.
+    half3 specularTint = 0.5 * (exp2(2.20000005 * log2(diffuseSample.xyz)) * (half3)((cvSpecularMin.xyz) + cvSpecularRange.xyz));
+    // Vinyl flake highlight.
+    half3 vinylSpecular = 20 * ((specularTint * ((half3)(cvVinylScales.x * (0.100000001 * float3(colourDotX, colourDotY, colourDotZ) - vinylLuma) + vinylLuma) * i.texcoord1.xyz)) * specularSample.x);
+    // Combine the anisotropic specular terms per channel.
+    half3 specularRGB = (specularSample.x * specularTint) * cvPowers.z + (float3((specularSample.y * (envPowers.x * (half)(colourX.w * cvSpecularMin.x))) * specularSample.x + (vinylSpecular.x * specularLerp + specularSample.x * (specularSample.y * ((half)(colourX.x * cvSpecularMin.x) * envPowers.y))), (specularSample.y * (envPowers.x * (half)(colourY.w * cvSpecularMin.y))) * specularSample.x + (vinylSpecular.y * specularLerp + specularSample.x * (specularSample.y * ((half)(colourY.x * cvSpecularMin.y) * envPowers.y))), (specularSample.y * (envPowers.x * (half)(colourZ.w * cvSpecularMin.z))) * specularSample.x + (vinylSpecular.z * specularLerp + specularSample.x * (specularSample.y * ((half)(colourZ.x * cvSpecularMin.z) * envPowers.y)))));
+    half specularR = specularRGB.x;
+    half specularG = specularRGB.y;
+    half specularB = specularRGB.z;
+    half specularLuma = 0.212500006 * specularR + 0.715399981 * specularG + 0.0720999986 * specularB;
+    // Blend toward luminance by the clamp scale, then convert back from gamma space.
+    return float4(exp2(0.588235319 * log2((half)lerp(specularLuma, specularR, cvClampAndScales.y))), exp2(0.588235319 * log2((half)lerp(specularLuma, specularG, cvClampAndScales.y))), exp2(0.588235319 * log2((half)lerp(specularLuma, specularB, cvClampAndScales.y))), diffuseSample.w * i.texcoord1.w);
 }
 
 struct vs_world_p0_vs_1_1_VS_IN
@@ -203,12 +212,16 @@ vs_world_p0_vs_1_1_VS_OUT vs_world_p0_vs_1_1(vs_world_p0_vs_1_1_VS_IN i)
 {
     vs_world_p0_vs_1_1_VS_OUT o;
 
-    float4x4 t0 = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
-    o.position = mul(mul(float4(i.position.xyz, 1), t0), WorldViewProj);
+    // Blend the three bone matrices by weight.
+    float4x4 skinMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
+    // Skinned position to clip space.
+    o.position = mul(mul(float4(i.position.xyz, 1), skinMatrix), WorldViewProj);
     o.texcoord = i.texcoord;
+    // Diffuse range/clamp packed for the pixel shader.
     o.texcoord1 = min(1, cvClampAndScales.x) * cvClampAndScales.z * cvDiffuseRange + cvDiffuseMin;
-    o.texcoord2 = float4(reflect(-(normalize(cvLocalEyePos - i.position.xyz)), mul(i.normal.xyz, (float3x4)t0).xyz), 0);
-    o.texcoord3 = mul(i.normal.xyz, (float3x4)t0);
+    // View-space reflection vector and the transformed normal.
+    o.texcoord2 = float4(reflect(-(normalize(cvLocalEyePos - i.position.xyz)), mul(i.normal.xyz, (float3x4)skinMatrix).xyz), 0);
+    o.texcoord3 = mul(i.normal.xyz, (float3x4)skinMatrix);
 
     return o;
 }
@@ -216,6 +229,7 @@ vs_world_p0_vs_1_1_VS_OUT vs_world_p0_vs_1_1(vs_world_p0_vs_1_1_VS_IN i)
 // Techniques: world (ps_1_1)
 float4 ps_world_p0_ps_1_1(float2 texcoord : TEXCOORD) : COLOR
 {
+    // Diffuse-only fallback for the 1.1 pixel path.
     return tex2D(DIFFUSEMAP_SAMPLER, texcoord);
 }
 

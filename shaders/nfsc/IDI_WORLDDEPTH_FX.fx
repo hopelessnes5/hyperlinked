@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDDEPTH_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -59,9 +53,10 @@ vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    o.position = t0;
-    o.texcoord = t0;
+    // Transform the position into clip space; the depth is read from its w/z later.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    o.position = clipPos;
+    o.texcoord = clipPos;
     o.texcoord1 = i.texcoord.xy;
 
     return o;
@@ -76,6 +71,7 @@ struct ps_world_p0_PS_IN
 // Techniques: world (ps_2_0)
 half4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
+    // Perspective-divide z, and carry the diffuse alpha through.
     return (half4)float4((1 / i.texcoord.w) * i.texcoord.zzz, (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord1).w));
 }
 
@@ -99,9 +95,10 @@ vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
 {
     vs_skinned_p0_VS_OUT o;
 
-    float4 t1 = mul((mul(float4(i.position.xyz, 1), camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z)), WorldViewProj);
-    o.position = t1;
-    o.texcoord = t1;
+    // Skin the position with the blended bone matrices, then project to clip space.
+    float4 clipPos = mul((mul(float4(i.position.xyz, 1), camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z)), WorldViewProj);
+    o.position = clipPos;
+    o.texcoord = clipPos;
     o.texcoord1 = 0;
 
     return o;
@@ -110,6 +107,7 @@ vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
 // Techniques: skinned (ps_2_0)
 half4 ps_skinned_p0(half4 texcoord : TEXCOORD) : COLOR
 {
+    // Perspective-divide z; skinned geometry has no diffuse sample.
     return (half4)float4((1 / texcoord.w) * texcoord.zzz, 1);
 }
 

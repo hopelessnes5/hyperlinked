@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_HDR_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -93,12 +87,14 @@ vs_finalhdrpass_p0_VS_OUT vs_finalhdrpass_p0(vs_finalhdrpass_p0_VS_IN i)
 }
 
 // Techniques: finalhdrpass (ps_2_0)
+// Final composite: combine HDR colour scaled by middle gray / adapted
+// luminance with the bloom buffer, preserving the source alpha.
 float4 ps_finalhdrpass_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float3 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz;
-    float3 t1 = tex2D(MISCMAP1_SAMPLER, texcoord).xyz;
-    float t3 = (tex2D(MISCMAP2_SAMPLER, 0.5).x) + 0.00100000005;
-    return float4(2 * t0.xy * cfMiddleGray * (1 / t3) + t1.xy * cfBloomScale, 2 * t0.z * cfMiddleGray / t3 + t1.z * cfBloomScale, tex2D(DIFFUSEMAP_SAMPLER, texcoord).w);
+    float3 hdrColor = tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz;
+    float3 bloomColor = tex2D(MISCMAP1_SAMPLER, texcoord).xyz;
+    float adaptedLuminance = (tex2D(MISCMAP2_SAMPLER, 0.5).x) + 0.00100000005;
+    return float4(2 * hdrColor.xy * cfMiddleGray * (1 / adaptedLuminance) + bloomColor.xy * cfBloomScale, 2 * hdrColor.z * cfMiddleGray / adaptedLuminance + bloomColor.z * cfBloomScale, tex2D(DIFFUSEMAP_SAMPLER, texcoord).w);
 }
 
 struct vs_world_masked_p0_VS_IN
@@ -129,31 +125,35 @@ vs_world_masked_p0_VS_OUT vs_world_masked_p0(vs_world_masked_p0_VS_IN i)
 }
 
 // Techniques: world_masked (ps_2_0)
+// Modulate the diffuse texture by the misc map.
 float4 ps_world_masked_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return (tex2D(DIFFUSEMAP_SAMPLER, texcoord)) * (tex2D(MISCMAP1_SAMPLER, texcoord));
 }
 
 // Techniques: screen_passthru (ps_2_0)
+// Pass the screen texture through unchanged.
 float4 ps_screen_passthru_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return tex2D(DIFFUSEMAP_SAMPLER, texcoord);
 }
 
 // Techniques: yuvmovie (ps_2_0)
+// YUV to RGB conversion for movie playback.
 float4 ps_yuvmovie_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float t1 = 1.16438305 * (tex2D(DIFFUSEMAP_SAMPLER, texcoord).x);
-    float t3 = (tex2D(MISCMAP1_SAMPLER, float2(0, texcoord.y)).y) - 0.5;
-    float t5 = (tex2D(MISCMAP2_SAMPLER, float2(0, texcoord.y)).z) - 0.5;
-    return float4(t1 + 1.59602702 * t5, t1 - 0.391761988 * t3 - 0.812968016 * t5, t1 + 2.01723194 * t3, 0);
+    float luma = 1.16438305 * (tex2D(DIFFUSEMAP_SAMPLER, texcoord).x);
+    float chromaU = (tex2D(MISCMAP1_SAMPLER, float2(0, texcoord.y)).y) - 0.5;
+    float chromaV = (tex2D(MISCMAP2_SAMPLER, float2(0, texcoord.y)).z) - 0.5;
+    return float4(luma + 1.59602702 * chromaV, luma - 0.391761988 * chromaU - 0.812968016 * chromaV, luma + 2.01723194 * chromaU, 0);
 }
 
 // Techniques: screen_passthru_alpha_tag (ps_2_0)
+// Premultiply RGB by alpha and tag alpha with luminance.
 float4 ps_screen_passthru_alpha_tag_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    return float4(t0.xyz * t0.w, dot(float3(0.212500006, 0.715399981, 0.0720999986), t0.xyz));
+    float4 sceneColor = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
+    return float4(sceneColor.xyz * sceneColor.w, dot(float3(0.212500006, 0.715399981, 0.0720999986), sceneColor.xyz));
 }
 
 struct ps_downscale4x4_t0_uves_hdr_p0_PS_OUT
@@ -164,24 +164,28 @@ struct ps_downscale4x4_t0_uves_hdr_p0_PS_OUT
 
 // Techniques: downscale4x4_t0_uves_hdr (ps_2_0)
 // Techniques: downscale4x4_t0_uves_hdr (ps_2_0)
+// 4x4 box downscale; the second output is weighted by the accumulated alpha.
 ps_downscale4x4_t0_uves_hdr_p0_PS_OUT ps_downscale4x4_t0_uves_hdr_p0(float2 texcoord : TEXCOORD)
 {
     ps_downscale4x4_t0_uves_hdr_p0_PS_OUT o;
 
-    float4 t16 = (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[9].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[10].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[11].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[12].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[13].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[14].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[15].xy));
-    o.color = float4(0.0625 * t16.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), 0.0625 * t16.xyz));
-    o.color1 = 0.0625 * float4(t16.xyz * (-0.0625 * t16.w + 1), t16.w);
+    // Sum all 16 offset taps of the source texture.
+    float4 tapSum = (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[9].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[10].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[11].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[12].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[13].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[14].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[15].xy));
+    o.color = float4(0.0625 * tapSum.xyz, dot(float3(0.212500006, 0.715399981, 0.0720999986), 0.0625 * tapSum.xyz));
+    o.color1 = 0.0625 * float4(tapSum.xyz * (-0.0625 * tapSum.w + 1), tapSum.w);
 
     return o;
 }
 
 // Techniques: bloom (ps_2_0), TwoPassBlur (ps_2_0)
+// Weighted 16-tap bloom blur.
 float4 ps_bloom_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return cavSampleWeights[0] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy)) * cavSampleWeights[1] + cavSampleWeights[2] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy)) + cavSampleWeights[3] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy)) + cavSampleWeights[4] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy)) + cavSampleWeights[5] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy)) + cavSampleWeights[6] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy)) + cavSampleWeights[7] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy)) + cavSampleWeights[8] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy)) + cavSampleWeights[9] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[9].xy)) + cavSampleWeights[10] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[10].xy)) + cavSampleWeights[11] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[11].xy)) + cavSampleWeights[12] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[12].xy)) + cavSampleWeights[13] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[13].xy)) + cavSampleWeights[14] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[14].xy)) + cavSampleWeights[15] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[15].xy));
 }
 
 // Techniques: blur (ps_2_0), GaussBlur5x5 (ps_2_0)
+// Weighted 13-tap Gaussian blur.
 float4 ps_blur_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return cavSampleWeights[0] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy)) + (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy)) * cavSampleWeights[1] + cavSampleWeights[2] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy)) + cavSampleWeights[3] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy)) + cavSampleWeights[4] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy)) + cavSampleWeights[5] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy)) + cavSampleWeights[6] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy)) + cavSampleWeights[7] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy)) + cavSampleWeights[8] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy)) + cavSampleWeights[9] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[9].xy)) + cavSampleWeights[10] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[10].xy)) + cavSampleWeights[11] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[11].xy)) + cavSampleWeights[12] * (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[12].xy));
@@ -214,35 +218,40 @@ vs_brightpass_p0_VS_OUT vs_brightpass_p0(vs_brightpass_p0_VS_IN i)
 }
 
 // Techniques: brightpass (ps_2_0)
+// Tone-map by adapted luminance, then extract and re-weight the bright part.
 float4 ps_brightpass_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float3 t2 = (tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz) * (cfMiddleGray / (max((tex2D(MISCMAP1_SAMPLER, 0.5).x), cfMiddleGray) + 0.00100000005));
-    float t3 = max(max(max(t2.x, t2.y), t2.z) - cfBrightPassThreshold, 0);
-    return float4(t2 * (2 * t3 / (t3 + cfBrightPassThreshold)), tex2D(DIFFUSEMAP_SAMPLER, texcoord).w);
+    float3 toneMapped = (tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz) * (cfMiddleGray / (max((tex2D(MISCMAP1_SAMPLER, 0.5).x), cfMiddleGray) + 0.00100000005));
+    float brightAmount = max(max(max(toneMapped.x, toneMapped.y), toneMapped.z) - cfBrightPassThreshold, 0);
+    return float4(toneMapped * (2 * brightAmount / (brightAmount + cfBrightPassThreshold)), tex2D(DIFFUSEMAP_SAMPLER, texcoord).w);
 }
 
 // Techniques: calculate_luminance (ps_2_0)
+// Average luminance over nine offset taps.
 float4 ps_calculate_luminance_p0(float2 texcoord : TEXCOORD) : COLOR
 {
-    float t9 = dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy).xyz));
-    return float4(0.111111112 * t9, 0.111111112 * t9, 0.111111112 * t9, 1);
+    float luminanceSum = dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[0].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[1].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[2].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[3].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[4].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[5].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[6].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[7].xy).xyz)) + dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord + cavSampleOffsets[8].xy).xyz));
+    return float4(0.111111112 * luminanceSum, 0.111111112 * luminanceSum, 0.111111112 * luminanceSum, 1);
 }
 
 // Techniques: calculate_adaptation (ps_2_0)
+// Blend the previous adapted luminance toward the current one.
 float4 ps_calculate_adaptation_p0() : COLOR
 {
-    float t0 = tex2D(DIFFUSEMAP_SAMPLER, 0.5).x;
-    float t1 = tex2D(MISCMAP1_SAMPLER, 0.5).x;
-    return float4(lerp(t1, t0, 0.0199999996), lerp(t1, t0, 0.0199999996), lerp(t1, t0, 0.0199999996), 1);
+    float currentLuminance = tex2D(DIFFUSEMAP_SAMPLER, 0.5).x;
+    float previousLuminance = tex2D(MISCMAP1_SAMPLER, 0.5).x;
+    return float4(lerp(previousLuminance, currentLuminance, 0.0199999996), lerp(previousLuminance, currentLuminance, 0.0199999996), lerp(previousLuminance, currentLuminance, 0.0199999996), 1);
 }
 
 // Techniques: attenuate (ps_2_0)
+// Scale by the curve coefficients and subtract a small bias.
 float4 ps_attenuate_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return float4((tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz) * cvCoeffs0.xyz - 0.00170000002, tex2D(DIFFUSEMAP_SAMPLER, texcoord).w);
 }
 
 // Techniques: DebugShowRedChannel (ps_2_0)
+// Debug view: show the red channel as grey.
 float4 ps_DebugShowRedChannel_p0(float2 texcoord : TEXCOORD) : COLOR
 {
     return float4(tex2D(DIFFUSEMAP_SAMPLER, texcoord).xxx, 1);

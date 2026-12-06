@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_INSTANCEMESH_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -49,8 +43,11 @@ vs_TShader_Instancing_P0_VS_OUT vs_TShader_Instancing_P0(vs_TShader_Instancing_P
 {
     vs_TShader_Instancing_P0_VS_OUT o;
 
+    // Per-instance color selected by the instance index.
     o.color = INSTANCECOLORS[i.texcoord1.x];
+    // Transform by the per-instance world matrix.
     o.position = mul(float4(i.position.xyz, 1), INSTANCEMATRICES[i.texcoord1.x]);
+    // No texture coordinates are needed.
     o.texcoord = 0;
 
     return o;
@@ -59,6 +56,7 @@ vs_TShader_Instancing_P0_VS_OUT vs_TShader_Instancing_P0(vs_TShader_Instancing_P
 // Techniques: TShader_Instancing (ps_1_1)
 float4 ps_TShader_Instancing_P0(float4 color : COLOR) : COLOR
 {
+    // Output the per-instance color unchanged.
     return color;
 }
 

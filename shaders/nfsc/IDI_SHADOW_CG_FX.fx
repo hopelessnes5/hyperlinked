@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_SHADOW_CG_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -62,6 +56,7 @@ vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
 
+    // World-space shadow receiver: clip-space position and passthrough colour/UV.
     o.color = i.color;
     o.position = mul(i.position, WorldViewProj);
     o.texcoord = i.texcoord.xy;
@@ -78,8 +73,10 @@ struct ps_world_p0_PS_IN
 // Techniques: world (ps_1_1)
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4(t0.xyz * i.color.xyz * ShadowColor.xyz, 2 * t0.w * i.color.w * ShadowColor.w);
+    // Current-gen shadow: modulate the diffuse texture by vertex colour and the
+    // shadow tint; alpha is doubled (the ps_1_1 fixed 2x factor).
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return float4(diffuseSample.xyz * i.color.xyz * ShadowColor.xyz, 2 * diffuseSample.w * i.color.w * ShadowColor.w);
 }
 
 technique world <int shader = 1;>

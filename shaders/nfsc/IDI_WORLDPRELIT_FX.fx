@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDPRELIT_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -61,11 +55,12 @@ vs_world_p0_VS_OUT vs_world_p0(vs_world_p0_VS_IN i)
 {
     vs_world_p0_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float2 t2 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    // Project to clip space and derive the fog attenuation from view depth.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float2 fogAtten = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
     o.color = i.color;
-    o.fog = (lit(t2.x, t2.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fogAtten.x, fogAtten.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = i.texcoord.xy;
 
     return o;
@@ -80,6 +75,7 @@ struct ps_world_p0_PS_IN
 // Techniques: world (ps_1_1)
 float4 ps_world_p0(ps_world_p0_PS_IN i) : COLOR
 {
+    // Modulate the diffuse texture by the interpolated vertex colour (2x).
     return 2 * (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord)) * i.color;
 }
 

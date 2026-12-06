@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_VISUALTREATMENT_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -180,10 +174,11 @@ vs_visualtreatment_p0_vs_1_1_VS_OUT vs_visualtreatment_p0_vs_1_1(vs_visualtreatm
 }
 
 // Techniques: visualtreatment (ps_2_0)
+// Volume-map colour modulation of the scene texture.
 half4 ps_visualtreatment_p0_ps_2_0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    return half4((half3)(((tex3D(VOLUMEMAP_SAMPLER, (half3)(cfBloomScale * (tex2D(MISCMAP3_SAMPLER, texcoord).xyz) + t0.xyz)).xyz) * (tex2D(MISCMAP2_SAMPLER, texcoord).z)) * cvVisualTreatmentParams.x), t0.w);
+    half4 sceneColor = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
+    return half4((half3)(((tex3D(VOLUMEMAP_SAMPLER, (half3)(cfBloomScale * (tex2D(MISCMAP3_SAMPLER, texcoord).xyz) + sceneColor.xyz)).xyz) * (tex2D(MISCMAP2_SAMPLER, texcoord).z)) * cvVisualTreatmentParams.x), sceneColor.w);
 }
 
 struct vs_visualtreatment_enchanced_p0_VS_IN
@@ -211,21 +206,22 @@ vs_visualtreatment_enchanced_p0_VS_OUT vs_visualtreatment_enchanced_p0(vs_visual
 }
 
 // Techniques: visualtreatment_enchanced (ps_2_0)
+// Depth of field and volumetric colour, then bloom and screen fade grading.
 half4 ps_visualtreatment_enchanced_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half t0 = tex2D(DEPTHBUFFER_SAMPLER, texcoord).x;
-    half t1 = 1 - -(t0 - 1) * (t0 - 1) >= 0 ? 0.999999881 : t0;
-    half4 t2 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    half2 t3 = tex2D(MISCMAP2_SAMPLER, texcoord).yz;
-    half t9 = saturate(t1 * (half)(((abs((half)((1 / t1) - cvDepthOfFieldParams.x))) - cvDepthOfFieldParams.y) * cvDepthOfFieldParams.z));
-    float t10 = -t9 >= 0 ? 0.5 : 0;
-    half t11 = t9 * cvDepthOfFieldParams.w;
-    half3 t15 = lerp(t2.xyz, (tex2Dbias(MISCMAP6_SAMPLER, half4(texcoord, 0, (t11))).xyz), (saturate(t11)));
-    half4 t20 = float4(-cbDepthOfFieldEnabled >= 0 ? t2.xyz : (float3(-cbDrawDepthOfField >= 0 ? t15.x : (t10 + (0.300000012 * (1 - t9) + t15.x)), -cbDrawDepthOfField >= 0 ? t15.yz : (t10 + t15.yz))), -cbDepthOfFieldEnabled >= 0 ? t2.w : t2.w);
-    half t21 = t20.x;
-    half2 t22 = t20.yz;
-    half3 t25 = lerp((tex3D(VOLUMEMAP_SAMPLER, float3(t21, t22)).xyz), (tex3D(BLENDVOLUMEMAP_SAMPLER, float3(t21, t22)).xyz), cvVisualTreatmentParams.z);
-    return (half4)float4((lerp((lerp(t25, (dot(float3(0.212500006, 0.715399981, 0.0720999986), t25)), (saturate(t3.x) * cvVisualTreatmentParams.y)) * t3.y + (half3)((tex2D(MISCMAP3_SAMPLER, texcoord).xyz) * cfBloomScale)), cvVisualEffectFadeColour.xyz, cvVisualEffectFadeColour.w)) * cvVisualTreatmentParams.xxx, t20.w);
+    half sceneDepth = tex2D(DEPTHBUFFER_SAMPLER, texcoord).x;
+    half safeDepth = 1 - -(sceneDepth - 1) * (sceneDepth - 1) >= 0 ? 0.999999881 : sceneDepth;
+    half4 sceneColor = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
+    half2 dofParams = tex2D(MISCMAP2_SAMPLER, texcoord).yz;
+    half dofAmount = saturate(safeDepth * (half)(((abs((half)((1 / safeDepth) - cvDepthOfFieldParams.x))) - cvDepthOfFieldParams.y) * cvDepthOfFieldParams.z));
+    float dofBias = -dofAmount >= 0 ? 0.5 : 0;
+    half blurRadius = dofAmount * cvDepthOfFieldParams.w;
+    half3 blurredColor = lerp(sceneColor.xyz, (tex2Dbias(MISCMAP6_SAMPLER, half4(texcoord, 0, (blurRadius))).xyz), (saturate(blurRadius)));
+    half4 dofColor = float4(-cbDepthOfFieldEnabled >= 0 ? sceneColor.xyz : (float3(-cbDrawDepthOfField >= 0 ? blurredColor.x : (dofBias + (0.300000012 * (1 - dofAmount) + blurredColor.x)), -cbDrawDepthOfField >= 0 ? blurredColor.yz : (dofBias + blurredColor.yz))), -cbDepthOfFieldEnabled >= 0 ? sceneColor.w : sceneColor.w);
+    half volumeU = dofColor.x;
+    half2 volumeV = dofColor.yz;
+    half3 volumeColor = lerp((tex3D(VOLUMEMAP_SAMPLER, float3(volumeU, volumeV)).xyz), (tex3D(BLENDVOLUMEMAP_SAMPLER, float3(volumeU, volumeV)).xyz), cvVisualTreatmentParams.z);
+    return (half4)float4((lerp((lerp(volumeColor, (dot(float3(0.212500006, 0.715399981, 0.0720999986), volumeColor)), (saturate(dofParams.x) * cvVisualTreatmentParams.y)) * dofParams.y + (half3)((tex2D(MISCMAP3_SAMPLER, texcoord).xyz) * cfBloomScale)), cvVisualEffectFadeColour.xyz, cvVisualEffectFadeColour.w)) * cvVisualTreatmentParams.xxx, dofColor.w);
 }
 
 struct vs_motionblur_p0_VS_IN
@@ -286,35 +282,40 @@ struct ps_motionblur_p0_PS_IN
 };
 
 // Techniques: motionblur (ps_3_0)
+// Eight neighbouring motion-blur taps, each clamped against a reciprocal
+// falloff, then combined with the kWeights kernel.
 half4 ps_motionblur_p0(ps_motionblur_p0_PS_IN i) : COLOR
 {
-    float t0 = 0.0434782617 * kWeights[1];
-    float t1 = 0.0434782617 * kWeights[0];
-    half4 t8 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord1);
-    half3 t9 = t8.xyz;
-    half4 t10 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord);
-    half3 t11 = t10.xyz;
-    half4 t12 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord2);
-    half3 t13 = t12.xyz;
-    half4 t14 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord3);
-    half3 t15 = t14.xyz;
-    half4 t16 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord4);
-    half3 t17 = t16.xyz;
-    half4 t18 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord5);
-    half3 t19 = t18.xyz;
-    half4 t20 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord6);
-    half3 t21 = t20.xyz;
-    half4 t22 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord7);
-    half3 t23 = t22.xyz;
-    half3 t25 = 1 / (cvBlurParams.x - t9);
-    half3 t31 = 1 / (cvBlurParams.x - t11);
-    half3 t38 = 1 / (cvBlurParams.x - t13);
-    half3 t45 = 1 / (cvBlurParams.x - t15);
-    half3 t52 = 1 / (cvBlurParams.x - t17);
-    half3 t59 = 1 / (cvBlurParams.x - t19);
-    half3 t66 = 1 / (cvBlurParams.x - t21);
-    half3 t73 = 1 / (cvBlurParams.x - t23);
-    return half4((max(t23, (float3(t73.x, (t73.y), (t73.z)) * t23))), t22.w) * (0.0434782617 * kWeights[7]) + (half4((max(t21, (float3(t66.x, (t66.y), (t66.z)) * t21))), t20.w) * (0.0434782617 * kWeights[6]) + (half4((max(t19, (float3(t59.x, (t59.y), (t59.z)) * t19))), t18.w) * (0.0434782617 * kWeights[5]) + (half4((max(t17, (float3(t52.x, (t52.y), (t52.z)) * t17))), t16.w) * (0.0434782617 * kWeights[4]) + (half4((max(t15, (float3(t45.x, (t45.y), (t45.z)) * t15))), t14.w) * (0.0434782617 * kWeights[3]) + (half4((max(t13, (float3(t38.x, (t38.y), (t38.z)) * t13))), t12.w) * (0.0434782617 * kWeights[2]) + (float4((max(t11, (float3(t31.x, (t31.y), (t31.z)) * t11))) * t1 + (max(t9, (float3(t25.x, (t25.y), (t25.z)) * t9))) * t0, t10.w * t1 + t8.w * t0)))))));
+    float weight1 = 0.0434782617 * kWeights[1];
+    float weight0 = 0.0434782617 * kWeights[0];
+    // Sample the eight taps and keep their RGB.
+    half4 sample1 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord1);
+    half3 color1 = sample1.xyz;
+    half4 sample0 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord);
+    half3 color0 = sample0.xyz;
+    half4 sample2 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord2);
+    half3 color2 = sample2.xyz;
+    half4 sample3 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord3);
+    half3 color3 = sample3.xyz;
+    half4 sample4 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord4);
+    half3 color4 = sample4.xyz;
+    half4 sample5 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord5);
+    half3 color5 = sample5.xyz;
+    half4 sample6 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord6);
+    half3 color6 = sample6.xyz;
+    half4 sample7 = tex2D(MOTIONBLUR_SAMPLER, i.texcoord7);
+    half3 color7 = sample7.xyz;
+    // Reciprocal falloff per tap (cvBlurParams.x is the blur strength).
+    half3 inv1 = 1 / (cvBlurParams.x - color1);
+    half3 inv0 = 1 / (cvBlurParams.x - color0);
+    half3 inv2 = 1 / (cvBlurParams.x - color2);
+    half3 inv3 = 1 / (cvBlurParams.x - color3);
+    half3 inv4 = 1 / (cvBlurParams.x - color4);
+    half3 inv5 = 1 / (cvBlurParams.x - color5);
+    half3 inv6 = 1 / (cvBlurParams.x - color6);
+    half3 inv7 = 1 / (cvBlurParams.x - color7);
+    // Weighted sum of max(sample, sample * falloff); alpha uses raw tap alpha.
+    return half4((max(color7, (float3(inv7.x, (inv7.y), (inv7.z)) * color7))), sample7.w) * (0.0434782617 * kWeights[7]) + (half4((max(color6, (float3(inv6.x, (inv6.y), (inv6.z)) * color6))), sample6.w) * (0.0434782617 * kWeights[6]) + (half4((max(color5, (float3(inv5.x, (inv5.y), (inv5.z)) * color5))), sample5.w) * (0.0434782617 * kWeights[5]) + (half4((max(color4, (float3(inv4.x, (inv4.y), (inv4.z)) * color4))), sample4.w) * (0.0434782617 * kWeights[4]) + (half4((max(color3, (float3(inv3.x, (inv3.y), (inv3.z)) * color3))), sample3.w) * (0.0434782617 * kWeights[3]) + (half4((max(color2, (float3(inv2.x, (inv2.y), (inv2.z)) * color2))), sample2.w) * (0.0434782617 * kWeights[2]) + (float4((max(color0, (float3(inv0.x, (inv0.y), (inv0.z)) * color0))) * weight0 + (max(color1, (float3(inv1.x, (inv1.y), (inv1.z)) * color1))) * weight1, sample0.w * weight0 + sample1.w * weight1)))))));
 }
 
 struct vs_composite_blur_p0_VS_IN
@@ -344,30 +345,35 @@ vs_composite_blur_p0_VS_OUT vs_composite_blur_p0(vs_composite_blur_p0_VS_IN i)
 // Techniques: composite_blur (ps_3_0)
 half4 ps_composite_blur_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    half3 t1 = t0.xyz;
-    half4 t2 = tex2D(MOTIONBLUR_SAMPLER, texcoord);
-    return float4((half)(t2.w * cvBlurParams.x) * (t2.xyz - t1) + t1, t0.w);
+    // Composite the motion-blur buffer over the scene by blur strength.
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
+    half3 diffuseColor = diffuseSample.xyz;
+    half4 motionSample = tex2D(MOTIONBLUR_SAMPLER, texcoord);
+    return float4((half)(motionSample.w * cvBlurParams.x) * (motionSample.xyz - diffuseColor) + diffuseColor, diffuseSample.w);
 }
 
 // Techniques: uvesovercliff (ps_2_0)
 half4 ps_uvesovercliff_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half2 t0 = texcoord + (half2)cvTextureOffset.xy;
-    float2 t1 = t0 >= 0 ? 0.25 : -0.25;
-    half t3 = 1.60000002 * (half)pow((half)(1.60000002 * (half)dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz))), 1.12000000);
-    half t4 = t3 * saturate((half)frac(exp2(3.20367098 * (t1.x * frac(t0.x / t1.x) + 3)) * exp2(2.83257604 * (t1.y * frac(t0.y / t1.y) + 3))) - 0.5) - t3;
-    return half4(0.300000012 * t4 + t3, 0.300000012 * t4 + t3, 0.300000012 * t4 + t3, t3);
+    // Build a cell-aligned UV and a per-axis sign for the cliff pattern.
+    half2 offsetUv = texcoord + (half2)cvTextureOffset.xy;
+    float2 cellSign = offsetUv >= 0 ? 0.25 : -0.25;
+    // Base intensity from the scene luminance, then a procedural pattern delta.
+    half baseIntensity = 1.60000002 * (half)pow((half)(1.60000002 * (half)dot(float3(0.212500006, 0.715399981, 0.0720999986), (tex2D(DIFFUSEMAP_SAMPLER, texcoord).xyz))), 1.12000000);
+    half patternDelta = baseIntensity * saturate((half)frac(exp2(3.20367098 * (cellSign.x * frac(offsetUv.x / cellSign.x) + 3)) * exp2(2.83257604 * (cellSign.y * frac(offsetUv.y / cellSign.y) + 3))) - 0.5) - baseIntensity;
+    return half4(0.300000012 * patternDelta + baseIntensity, 0.300000012 * patternDelta + baseIntensity, 0.300000012 * patternDelta + baseIntensity, baseIntensity);
 }
 
 // Techniques: uvesovercliffdarken (ps_2_0)
 half4 ps_uvesovercliffdarken_p0(half2 texcoord : TEXCOORD) : COLOR
 {
-    half4 t0 = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
-    return (half4)float4(lerp(t0.xyz, cvVisualEffectFadeColour.xyz, cvVisualEffectFadeColour.w), t0.w);
+    // Fade the scene colour toward the visual-effect fade colour.
+    half4 sceneColor = tex2D(DIFFUSEMAP_SAMPLER, texcoord);
+    return (half4)float4(lerp(sceneColor.xyz, cvVisualEffectFadeColour.xyz, cvVisualEffectFadeColour.w), sceneColor.w);
 }
 
 // Techniques: screen_passthru (ps_2_0)
+// Pass the screen texture through unchanged.
 half4 ps_screen_passthru_p0(half2 texcoord : TEXCOORD) : COLOR
 {
     return (tex2D(DIFFUSEMAP_SAMPLER, texcoord));
@@ -406,6 +412,7 @@ struct ps_visualtreatment_p0_ps_1_1_PS_IN
 };
 
 // Techniques: visualtreatment (ps_1_1)
+// Low-end visual treatment: add bloom, then tint by the treatment params.
 float4 ps_visualtreatment_p0_ps_1_1(ps_visualtreatment_p0_ps_1_1_PS_IN i) : COLOR
 {
     return float4(((tex2D(MISCMAP3_SAMPLER, i.texcoord1).xyz) * cfBloomScale + (tex2D(DIFFUSEMAP_SAMPLER, i.texcoord).xyz)) * cvVisualTreatmentParams.xxx, tex2D(DIFFUSEMAP_SAMPLER, i.texcoord).w);

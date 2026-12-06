@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_WORLDREFLECT_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -157,18 +151,22 @@ vs_dryroad_p0_vs_3_0_VS_OUT vs_dryroad_p0_vs_3_0(vs_dryroad_p0_vs_3_0_VS_IN i)
 {
     vs_dryroad_p0_vs_3_0_VS_OUT o;
 
-    float2 t0 = 0.5 * step(-0.25 * i.position.xy, 0.25 * i.position.xy) - 0.25;
-    float4 t1 = mul(i.position, WorldViewProj);
-    float2 t2 = t0 * frac(i.position.xy / t0) + 3;
-    float t3 = frac(exp2(2.83257604 * t2.y) * exp2(3.20367098 * t2.x));
-    o.position = t1;
-    o.color = float4(2, 2, 2, 3) * float4(pow(i.color.xyz, 1.29999995), t3 * t3);
+    // Snap the surface XY to a 0.5-unit grid and hash the resulting cell.
+    float2 cellSize = 0.5 * step(-0.25 * i.position.xy, 0.25 * i.position.xy) - 0.25;
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float2 cellCoord = cellSize * frac(i.position.xy / cellSize) + 3;
+    float noiseValue = frac(exp2(2.83257604 * cellCoord.y) * exp2(3.20367098 * cellCoord.x));
+    o.position = clipPos;
+    // Vertex colour plus the hashed alpha for the road grain.
+    o.color = float4(2, 2, 2, 3) * float4(pow(i.color.xyz, 1.29999995), noiseValue * noiseValue);
     o.texcoord = float4(i.texcoord.xy, 0.200000003 * i.position.xy);
-    o.texcoord1 = float4(0.5 * (t1.x + t1.w), 0.5 * (t1.w - t1.y), t1.zw);
+    // Screen-space coordinates for projection lookups.
+    o.texcoord1 = float4(0.5 * (clipPos.x + clipPos.w), 0.5 * (clipPos.w - clipPos.y), clipPos.zw);
     o.texcoord2 = i.tangent;
     o.texcoord3 = i.position;
     o.texcoord4 = i.normal.xyz;
-    o.fog = pow(1 - saturate((cvFogValue.x - t1.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
+    // Exponential fog from view depth.
+    o.fog = pow(1 - saturate((cvFogValue.x - clipPos.z) * cvFogValue.y), cvFogValue.w) * cvFogValue.z * -cfFogEnable + 1;
     o.texcoord5 = cvLocalEyePos;
 
     return o;
@@ -189,33 +187,42 @@ struct ps_dryroad_p0_ps_3_0_PS_IN
 // Techniques: dryroad (ps_3_0)
 half4 ps_dryroad_p0_ps_3_0(ps_dryroad_p0_ps_3_0_PS_IN i) : COLOR
 {
-    half2 t0 = ddy(i.texcoord);
-    half2 t1 = ddx(i.texcoord);
-    float4 t3 = half4(0, 0, 0, 0);
+    // Screen-space derivatives of the UVs, used to bias the normal-map blur.
+    half2 texcoordDDY = ddy(i.texcoord);
+    half2 texcoordDDX = ddx(i.texcoord);
+    // Accumulate four normal-map taps; w counts the samples.
+    float4 normalAccum = half4(0, 0, 0, 0);
     for (int i_ = 0; i_ < 4; i_++) {
-        t3 = float4((half3)(t3.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((t3.w - 2) * (0.25 * half2(max(abs(t0.x), abs(t1.x)), max(abs(t1.y), abs(t0.y)))) + i.texcoord), 0, -2.17000008)).xyz)), t3.w + 1);
+        normalAccum = float4((half3)(normalAccum.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((normalAccum.w - 2) * (0.25 * half2(max(abs(texcoordDDY.x), abs(texcoordDDX.x)), max(abs(texcoordDDX.y), abs(texcoordDDY.y)))) + i.texcoord), 0, -2.17000008)).xyz)), normalAccum.w + 1);
     }
-    half3 t5 = 2 * (half3)(0.25 * t3.zxy - 0.5);
-    half3 t6 = i.texcoord4 * t5.x + (i.texcoord2.xyz * t5.y + t5.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
-    float3 t9 = normalize(i.texcoord5 - i.texcoord3);
-    float3 t10 = float3(cavWorldHeadlightPosition[0].xy - i.texcoord3.xy, cavWorldHeadlightPosition[0].z - i.texcoord3.z + 1);
-    float t11 = length(t10);
-    float t12 = saturate(-0.00425531901 * t11 + 1);
-    float3 t13 = t10 / t11;
-    half t15 = (half)(7.69999981 * t12 * t12) * (half)pow(saturate(dot(t13, -cavWorldHeadlightDirection[0].xyz)), 3.70000005);
-    float3 t18 = float3(cavWorldHeadlightPosition[1].xy - i.texcoord3.xy, cavWorldHeadlightPosition[1].z - i.texcoord3.z + 1);
-    float t19 = length(t18);
-    float t20 = saturate(-0.00425531901 * t19 + 1);
-    float3 t21 = t18 / t19;
-    half t23 = (half)(7.69999981 * t20 * t20) * (half)pow(saturate(dot(t21, -cavWorldHeadlightDirection[1].xyz)), 3.70000005);
-    half4 t27 = tex2Dbias(DIFFUSEMAP_SAMPLER, float4(i.texcoord, 0, -1.29999995));
-    half t29 = 1 / i.texcoord1.w;
-    half4 t32 = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * t6.x + i.texcoord1.x) * t29), (i.texcoord1.y * t29)));
-    half3 t33 = ((i.color.w * (half)cfSurfaceReflection) * t27.w) * t32.xyz;
-    half3 t35 = cavWorldHeadlightDirection[1].xyz;
-    half3 t43 = 1.5 * (t32.w * (t27.w + 0.400000006)) + (((half3)((t15 * (saturate(dot(t13, t6)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t13, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, t13) + 0.850000024)))).xyz) + ((t23 * (saturate(dot(t21, t6)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t21, -(half3)(t35.yzx * cavWorldHeadlightUpDirection[1].zxy - (t35.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[1].xyz, t21) + 0.850000024)))).xyz))) * (pow(abs(t6.z), 0.200000003))) * (1.70000005 * t33 + 1) + ((abs(t6.z) * t6.y) * (0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
-    half t44 = dot(float3(0.212500006, 0.715399981, 0.0720999986), t43);
-    return float4(i.fog * (half3)((((t43 * ((1 / t44) * min(max(t44, 0), 1.79999995))) * t27.xyz + t33) + (saturate(t15 * (0.100000001 * pow(dot(t6, (half3)(normalize((t9 + t13)))), 20)) + t23 * (0.100000001 * pow(dot(t6, (half3)(normalize((t9 + t21)))), 20))))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, 1);
+    // Tangent-space normal and reconstructed world normal.
+    half3 tangentNormal = 2 * (half3)(0.25 * normalAccum.zxy - 0.5);
+    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
+    // View direction.
+    float3 viewDir = normalize(i.texcoord5 - i.texcoord3);
+    // Headlight 0: light vector, distance, attenuation, direction and spot term.
+    float3 lightVec0 = float3(cavWorldHeadlightPosition[0].xy - i.texcoord3.xy, cavWorldHeadlightPosition[0].z - i.texcoord3.z + 1);
+    float lightDist0 = length(lightVec0);
+    float lightAtten0 = saturate(-0.00425531901 * lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    half lightSpot0 = (half)(7.69999981 * lightAtten0 * lightAtten0) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 3.70000005);
+    // Headlight 1: the same set of terms.
+    float3 lightVec1 = float3(cavWorldHeadlightPosition[1].xy - i.texcoord3.xy, cavWorldHeadlightPosition[1].z - i.texcoord3.z + 1);
+    float lightDist1 = length(lightVec1);
+    float lightAtten1 = saturate(-0.00425531901 * lightDist1 + 1);
+    float3 lightDir1 = lightVec1 / lightDist1;
+    half lightSpot1 = (half)(7.69999981 * lightAtten1 * lightAtten1) * (half)pow(saturate(dot(lightDir1, -cavWorldHeadlightDirection[1].xyz)), 3.70000005);
+    // Diffuse and misc-map samples; misc UVs use the projected screen coordinates.
+    half4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, float4(i.texcoord, 0, -1.29999995));
+    half invW = 1 / i.texcoord1.w;
+    half4 miscSample = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * worldNormal.x + i.texcoord1.x) * invW), (i.texcoord1.y * invW)));
+    // Reflection tint from the surface-reflection mask.
+    half3 reflectionTint = ((i.color.w * (half)cfSurfaceReflection) * diffuseSample.w) * miscSample.xyz;
+    half3 headlightDir1 = cavWorldHeadlightDirection[1].xyz;
+    // Headlight contributions plus ambient rim light.
+    half3 surfaceColor = 1.5 * (miscSample.w * (diffuseSample.w + 0.400000006)) + (((half3)((lightSpot0 * (saturate(dot(lightDir0, worldNormal)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir0, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0) + 0.850000024)))).xyz) + ((lightSpot1 * (saturate(dot(lightDir1, worldNormal)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir1, -(half3)(headlightDir1.yzx * cavWorldHeadlightUpDirection[1].zxy - (headlightDir1.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[1].xyz, lightDir1) + 0.850000024)))).xyz))) * (pow(abs(worldNormal.z), 0.200000003))) * (1.70000005 * reflectionTint + 1) + ((abs(worldNormal.z) * worldNormal.y) * (0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
+    half surfaceLuma = dot(float3(0.212500006, 0.715399981, 0.0720999986), surfaceColor);
+    return float4(i.fog * (half3)((((surfaceColor * ((1 / surfaceLuma) * min(max(surfaceLuma, 0), 1.79999995))) * diffuseSample.xyz + reflectionTint) + (saturate(lightSpot0 * (0.100000001 * pow(dot(worldNormal, (half3)(normalize((viewDir + lightDir0)))), 20)) + lightSpot1 * (0.100000001 * pow(dot(worldNormal, (half3)(normalize((viewDir + lightDir1)))), 20))))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, 1);
 }
 
 struct ps_raining_on_road_p0_PS_IN
@@ -233,34 +240,43 @@ struct ps_raining_on_road_p0_PS_IN
 // Techniques: raining_on_road (ps_3_0)
 half4 ps_raining_on_road_p0(ps_raining_on_road_p0_PS_IN i) : COLOR
 {
-    half2 t2 = ddy(i.texcoord.xy);
-    half2 t3 = ddx(i.texcoord.xy);
-    float4 t5 = half4(0, 0, 0, 0);
-    half3 t6 = float3(0.25 * max(abs(t2.x), abs(t3.x)), 0.25 * max(abs(t3.y), abs(t2.y)), ((tex2D(MISCMAP2_SAMPLER, i.texcoord.zw).x) + (tex2D(MISCMAP2_SAMPLER, 1.5 * i.texcoord.zw).x)) * cfRainIntensity);
+    // Screen-space derivatives; the normal-map blur width and the rain offset.
+    half2 texcoordDDY = ddy(i.texcoord.xy);
+    half2 texcoordDDX = ddx(i.texcoord.xy);
+    float4 normalAccum = half4(0, 0, 0, 0);
+    half3 normalBias = float3(0.25 * max(abs(texcoordDDY.x), abs(texcoordDDX.x)), 0.25 * max(abs(texcoordDDX.y), abs(texcoordDDY.y)), ((tex2D(MISCMAP2_SAMPLER, i.texcoord.zw).x) + (tex2D(MISCMAP2_SAMPLER, 1.5 * i.texcoord.zw).x)) * cfRainIntensity);
+    // Four normal-map taps; w counts the samples.
     for (int i_ = 0; i_ < 4; i_++) {
-        t5 = float4((half3)(t5.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((t5.w - 2) * t6.xy + i.texcoord.xy), 0, -2.17000008)).xyz)), t5.w + 1);
+        normalAccum = float4((half3)(normalAccum.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((normalAccum.w - 2) * normalBias.xy + i.texcoord.xy), 0, -2.17000008)).xyz)), normalAccum.w + 1);
     }
-    half3 t8 = 2 * (0.25 * (half3)t5.zxy - 0.5);
-    half3 t9 = i.texcoord4 * t8.x + (i.texcoord2.xyz * t8.y + t8.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
-    float3 t12 = normalize(i.texcoord5 - i.texcoord3);
-    float3 t13 = float3(cavWorldHeadlightPosition[0].xy - i.texcoord3.xy, cavWorldHeadlightPosition[0].z - i.texcoord3.z + 1);
-    float t14 = length(t13);
-    float t15 = saturate(-0.00425531901 * t14 + 1);
-    float3 t16 = t13 / t14;
-    half t18 = (half)(7.69999981 * t15 * t15) * (half)pow(saturate(dot(t16, -cavWorldHeadlightDirection[0].xyz)), 3.70000005);
-    float3 t21 = float3(cavWorldHeadlightPosition[1].xy - i.texcoord3.xy, cavWorldHeadlightPosition[1].z - i.texcoord3.z + 1);
-    float t22 = length(t21);
-    float t23 = saturate(-0.00425531901 * t22 + 1);
-    float3 t24 = t21 / t22;
-    half t26 = (half)(7.69999981 * t23 * t23) * (half)pow(saturate(dot(t24, -cavWorldHeadlightDirection[1].xyz)), 3.70000005);
-    half4 t30 = tex2Dbias(DIFFUSEMAP_SAMPLER, float4(i.texcoord.xy, 0, -1.29999995));
-    half t32 = 1 / 0.5 * t6.z + i.texcoord1.w;
-    half4 t35 = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * t9.x + (0.5 * t6.z + i.texcoord1.x)) * t32), ((0.5 * t6.z + i.texcoord1.y) * t32)));
-    half3 t36 = ((i.color.w * (half)cfSurfaceReflection) * t30.w) * t35.xyz;
-    half3 t38 = cavWorldHeadlightDirection[1].xyz;
-    half3 t46 = 1.5 * (t35.w * (t30.w + 0.400000006)) + (((half3)((t18 * (saturate(dot(t16, t9)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t16, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, t16) + 0.850000024)))).xyz) + ((t26 * (saturate(dot(t24, t9)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t24, -(half3)(t38.yzx * cavWorldHeadlightUpDirection[1].zxy - (t38.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[1].xyz, t24) + 0.850000024)))).xyz))) * (pow(abs(t9.z), 0.200000003))) * (1.70000005 * t36 + 1) + ((abs(t9.z) * t9.y) * (0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
-    half t47 = dot(float3(0.212500006, 0.715399981, 0.0720999986), t46);
-    return float4(i.fog * (half3)((((t46 * ((1 / t47) * min(max(t47, 0), 1.79999995))) * t30.xyz + t36) + (saturate(t18 * (0.100000001 * pow(dot(t9, (half3)(normalize((t12 + t16)))), 20)) + t26 * (0.100000001 * pow(dot(t9, (half3)(normalize((t12 + t24)))), 20))))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, 1);
+    // Tangent-space normal and reconstructed world normal.
+    half3 tangentNormal = 2 * (0.25 * (half3)normalAccum.zxy - 0.5);
+    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
+    // View direction.
+    float3 viewDir = normalize(i.texcoord5 - i.texcoord3);
+    // Headlight 0: light vector, distance, attenuation, direction and spot term.
+    float3 lightVec0 = float3(cavWorldHeadlightPosition[0].xy - i.texcoord3.xy, cavWorldHeadlightPosition[0].z - i.texcoord3.z + 1);
+    float lightDist0 = length(lightVec0);
+    float lightAtten0 = saturate(-0.00425531901 * lightDist0 + 1);
+    float3 lightDir0 = lightVec0 / lightDist0;
+    half lightSpot0 = (half)(7.69999981 * lightAtten0 * lightAtten0) * (half)pow(saturate(dot(lightDir0, -cavWorldHeadlightDirection[0].xyz)), 3.70000005);
+    // Headlight 1: the same set of terms.
+    float3 lightVec1 = float3(cavWorldHeadlightPosition[1].xy - i.texcoord3.xy, cavWorldHeadlightPosition[1].z - i.texcoord3.z + 1);
+    float lightDist1 = length(lightVec1);
+    float lightAtten1 = saturate(-0.00425531901 * lightDist1 + 1);
+    float3 lightDir1 = lightVec1 / lightDist1;
+    half lightSpot1 = (half)(7.69999981 * lightAtten1 * lightAtten1) * (half)pow(saturate(dot(lightDir1, -cavWorldHeadlightDirection[1].xyz)), 3.70000005);
+    // Diffuse sample and the rain-distorted misc-map lookup.
+    half4 diffuseSample = tex2Dbias(DIFFUSEMAP_SAMPLER, float4(i.texcoord.xy, 0, -1.29999995));
+    half miscScale = 1 / 0.5 * normalBias.z + i.texcoord1.w;
+    half4 miscSample = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * worldNormal.x + (0.5 * normalBias.z + i.texcoord1.x)) * miscScale), ((0.5 * normalBias.z + i.texcoord1.y) * miscScale)));
+    // Reflection tint from the surface-reflection mask.
+    half3 reflectionTint = ((i.color.w * (half)cfSurfaceReflection) * diffuseSample.w) * miscSample.xyz;
+    half3 headlightDir1 = cavWorldHeadlightDirection[1].xyz;
+    // Headlight contributions plus ambient rim light.
+    half3 surfaceColor = 1.5 * (miscSample.w * (diffuseSample.w + 0.400000006)) + (((half3)((lightSpot0 * (saturate(dot(lightDir0, worldNormal)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir0, -(half3)(cavWorldHeadlightDirection[0].yzx * cavWorldHeadlightUpDirection[0].zxy - (cavWorldHeadlightDirection[0].zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, lightDir0) + 0.850000024)))).xyz) + ((lightSpot1 * (saturate(dot(lightDir1, worldNormal)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir1, -(half3)(headlightDir1.yzx * cavWorldHeadlightUpDirection[1].zxy - (headlightDir1.zxy * cavWorldHeadlightUpDirection[1].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[1].xyz, lightDir1) + 0.850000024)))).xyz))) * (pow(abs(worldNormal.z), 0.200000003))) * (1.70000005 * reflectionTint + 1) + ((abs(worldNormal.z) * worldNormal.y) * (0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
+    half surfaceLuma = dot(float3(0.212500006, 0.715399981, 0.0720999986), surfaceColor);
+    return float4(i.fog * (half3)((((surfaceColor * ((1 / surfaceLuma) * min(max(surfaceLuma, 0), 1.79999995))) * diffuseSample.xyz + reflectionTint) + (saturate(lightSpot0 * (0.100000001 * pow(dot(worldNormal, (half3)(normalize((viewDir + lightDir0)))), 20)) + lightSpot1 * (0.100000001 * pow(dot(worldNormal, (half3)(normalize((viewDir + lightDir1)))), 20))))) - cvFogColour.xyz) + (half3)cvFogColour.xyz, 1);
 }
 
 struct vs_raining_on_road_p0_VS_IN
@@ -291,16 +307,19 @@ vs_raining_on_road_p0_VS_OUT vs_raining_on_road_p0(vs_raining_on_road_p0_VS_IN i
 {
     vs_raining_on_road_p0_VS_OUT o;
 
-    float2 t0 = 0.5 * step(-0.25 * i.position.xy, 0.25 * i.position.xy) - 0.25;
-    float4 t1 = mul(i.position, WorldViewProj);
-    float2 t3 = 1 - (saturate((cvFogValue.x - t1.z) * cvFogValue.y));
-    float2 t5 = t0 * frac(i.position.xy / t0) + 3;
-    float t6 = frac(exp2(2.83257604 * t5.y) * exp2(3.20367098 * t5.x));
-    o.color = float4(2, 2, 2, 3) * float4(lit(i.color.x, i.color.x, 1.29999995).zzz, t6 * t6);
-    o.fog = (lit(t3.x, t3.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t1;
+    // Snap the surface XY to a 0.5-unit grid and hash the resulting cell.
+    float2 cellSize = 0.5 * step(-0.25 * i.position.xy, 0.25 * i.position.xy) - 0.25;
+    float4 clipPos = mul(i.position, WorldViewProj);
+    // Fog attenuation from view depth.
+    float2 fogAtten = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
+    float2 cellCoord = cellSize * frac(i.position.xy / cellSize) + 3;
+    float noiseValue = frac(exp2(2.83257604 * cellCoord.y) * exp2(3.20367098 * cellCoord.x));
+    o.color = float4(2, 2, 2, 3) * float4(lit(i.color.x, i.color.x, 1.29999995).zzz, noiseValue * noiseValue);
+    o.fog = (lit(fogAtten.x, fogAtten.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = float4(i.texcoord.xy, 0.200000003 * i.position.xy);
-    o.texcoord1 = float4(0.5 * (t1.x + t1.w), 0.5 * (t1.w - t1.y), t1.zw);
+    // Screen-space coordinates for projection lookups.
+    o.texcoord1 = float4(0.5 * (clipPos.x + clipPos.w), 0.5 * (clipPos.w - clipPos.y), clipPos.zw);
     o.texcoord2 = i.tangent;
     o.texcoord3 = i.position;
     o.texcoord4 = i.normal.xyz;
@@ -322,20 +341,29 @@ struct ps_raining_on_road_p0_PS_IN
 // Techniques: raining_on_road (ps_2_0), dryroad (ps_2_0)
 half4 ps_raining_on_road_p0_(ps_raining_on_road_p0_PS_IN i) : COLOR
 {
-    float3 t0 = cavWorldHeadlightPosition[0].xyz + float3(0, 0, 1) - i.texcoord3;
-    float t1 = length(t0);
-    float t2 = saturate(-0.00425531901 * t1 + 1);
-    float3 t3 = t0 / t1;
-    half4 t5 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    half t7 = 1 / i.texcoord1.w;
-    half3 t10 = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
-    half3 t11 = i.texcoord4.yzx * t10.x + (i.texcoord2.yzx * t10.y + ((i.texcoord4.zxy * i.texcoord2.xyz - i.texcoord4 * i.texcoord2.zxy) * i.texcoord2.w) * t10.z);
-    half t12 = abs(t11.y);
-    half4 t16 = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * t11.z + i.texcoord1.x) * t7), (i.texcoord1.y * t7)));
-    half3 t18 = cavWorldHeadlightDirection[0].xyz;
-    half3 t24 = 1.5 * (t16.w * (t5.w + 0.400000006)) + ((pow(t12, 0.200000003)) * (half3)((((half)(7.69999981 * t2 * t2) * (half)pow(saturate(dot(t3, -cavWorldHeadlightDirection[0].xyz)), 3.70000005)) * (saturate(dot(t3, t11.zxy)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(t3, -(half3)(t18.yzx * cavWorldHeadlightUpDirection[0].zxy - (t18.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, t3) + 0.850000024)))).xyz)) + (half3)((t11.x * t12) * (half3)(0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
-    half t25 = dot(float3(0.212500006, 0.715399981, 0.0720999986), t24);
-    return half4((t24 * ((1 / t25) * min(max(t25, 0), 1.79999995))) * t5.xyz + t16.xyz * (t5.w * (half)(i.color.w * cfSurfaceReflection)), 1);
+    // Headlight 0: surface-to-light vector (with a fixed z offset), distance,
+    // distance attenuation and normalized light direction.
+    float3 lightVec = cavWorldHeadlightPosition[0].xyz + float3(0, 0, 1) - i.texcoord3;
+    float lightDist = length(lightVec);
+    float lightAtten = saturate(-0.00425531901 * lightDist + 1);
+    float3 lightDir = lightVec / lightDist;
+    // Diffuse albedo, and the reciprocal of projected w for screen-space lookups.
+    half4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    half invProjW = 1 / i.texcoord1.w;
+    // Tangent-space normal, expanded and mapped onto the interpolated basis.
+    half3 tangentNormal = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
+    half3 worldNormal = i.texcoord4.yzx * tangentNormal.x + (i.texcoord2.yzx * tangentNormal.y + ((i.texcoord4.zxy * i.texcoord2.xyz - i.texcoord4 * i.texcoord2.zxy) * i.texcoord2.w) * tangentNormal.z);
+    half absNormalY = abs(worldNormal.y);
+    // Headlight reflection lookup, screen-space UVs offset by the normal's z,
+    // plus the misc map that carries the wet-road reflection mask.
+    half4 miscSample = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * worldNormal.z + i.texcoord1.x) * invProjW), (i.texcoord1.y * invProjW)));
+    half3 headlightDir = cavWorldHeadlightDirection[0].xyz;
+    // Headlight cone (attenuation, N.L and angular falloff) combined with the
+    // wet-road highlight and a normal-based rim term.
+    half3 litColor = 1.5 * (miscSample.w * (diffuseSample.w + 0.400000006)) + ((pow(absNormalY, 0.200000003)) * (half3)((((half)(7.69999981 * lightAtten * lightAtten) * (half)pow(saturate(dot(lightDir, -cavWorldHeadlightDirection[0].xyz)), 3.70000005)) * (saturate(dot(lightDir, worldNormal.zxy)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir, -(half3)(headlightDir.yzx * cavWorldHeadlightUpDirection[0].zxy - (headlightDir.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, lightDir) + 0.850000024)))).xyz)) + (half3)((worldNormal.x * absNormalY) * (half3)(0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
+    half litLuma = dot(float3(0.212500006, 0.715399981, 0.0720999986), litColor);
+    // Tone-map the lit colour by its luminance, then add the reflection term.
+    return half4((litColor * ((1 / litLuma) * min(max(litLuma, 0), 1.79999995))) * diffuseSample.xyz + miscSample.xyz * (diffuseSample.w * (half)(i.color.w * cfSurfaceReflection)), 1);
 }
 
 struct vs_dryroad_p0_vs_3_0_2_VS_IN
@@ -361,15 +389,17 @@ vs_dryroad_p0_vs_3_0_2_VS_OUT vs_dryroad_p0_vs_3_0_2(vs_dryroad_p0_vs_3_0_2_VS_I
 {
     vs_dryroad_p0_vs_3_0_2_VS_OUT o;
 
-    float4 t0 = mul(i.position, WorldViewProj);
-    float4 t2 = mul(i.position, cmHeadlight1WVP);
-    float2 t3 = 1 - (saturate((cvFogValue.x - t0.z) * cvFogValue.y));
+    // Clip-space position, headlight projection and fog attenuation.
+    float4 clipPos = mul(i.position, WorldViewProj);
+    float4 headlightClipPos = mul(i.position, cmHeadlight1WVP);
+    float2 fogAtten = 1 - (saturate((cvFogValue.x - clipPos.z) * cvFogValue.y));
     o.color = float4(2, 2, 2, 3) * float4(lit(i.color.x, i.color.x, 1.29999995).zzz, i.color.w * i.color.w);
-    o.fog = (lit(t3.x, t3.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
-    o.position = t0;
+    o.fog = (lit(fogAtten.x, fogAtten.y, cvFogValue.w).z * cvFogValue.z) * -cfFogEnable + 1;
+    o.position = clipPos;
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = t2;
-    o.texcoord2 = float4(0.00499999989 * t2.w + 0.5, 0, 1, 1);
+    o.texcoord1 = headlightClipPos;
+    // Depth-based headlight clip coordinate.
+    o.texcoord2 = float4(0.00499999989 * headlightClipPos.w + 0.5, 0, 1, 1);
 
     return o;
 }
@@ -385,8 +415,9 @@ struct ps_dryroad_p0_ps_3_0_2_PS_IN
 // Techniques: lowlod (ps_3_0), dryroad (ps_1_1), raining_on_road (ps_1_1)
 float4 ps_dryroad_p0_ps_3_0_2(ps_dryroad_p0_ps_3_0_2_PS_IN i) : COLOR
 {
-    float4 t0 = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
-    return float4((tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz) * ((tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz) * headlight_colour_scale) + t0.xyz * i.color.xyz, t0.w * i.color.w);
+    // Diffuse albedo, plus the projected headlight colour modulated by the clip mask.
+    float4 diffuseSample = tex2D(DIFFUSEMAP_SAMPLER, i.texcoord);
+    return float4((tex2D(HEADLIGHT_CLIP_SAMPLER, i.texcoord2).xyz) * ((tex2D(HEADLIGHT_SAMPLER_OLD, i.texcoord1).xyz) * headlight_colour_scale) + diffuseSample.xyz * i.color.xyz, diffuseSample.w * i.color.w);
 }
 
 technique dryroad <int shader = 3;>

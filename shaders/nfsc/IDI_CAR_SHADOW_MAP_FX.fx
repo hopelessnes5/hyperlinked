@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_CAR_SHADOW_MAP_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -46,7 +40,9 @@ vs_car_p0_VS_OUT vs_car_p0(vs_car_p0_VS_IN i)
 {
     vs_car_p0_VS_OUT o;
 
+    // Transform vertex to clip space.
     o.position = mul(i.position, WorldViewProj);
+    // Pass through texture coordinates.
     o.texcoord = i.texcoord;
 
     return o;
@@ -55,6 +51,7 @@ vs_car_p0_VS_OUT vs_car_p0(vs_car_p0_VS_IN i)
 // Techniques: car (ps_1_1)
 float4 ps_car_p0() : COLOR
 {
+    // Shadow pass writes depth only; no color output.
     return 0;
 }
 

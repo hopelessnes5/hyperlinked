@@ -4,12 +4,6 @@
 // inlined, shader functions renamed, technique annotations added).
 // This is reconstructed HLSL, not the original source.
 
-// Effect: IDI_GHOSTCAR_FX
-// Decompiled from the RCData resources of NFSC.exe (SHA-256 5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc)
-// with HlslDecompiler, then normalized mechanically (single-use temporaries
-// inlined, shader functions renamed, technique annotations added).
-// This is reconstructed HLSL, not the original source.
-
 shared float4x4 WorldViewProj;
 shared float4x4 cmWorldViewProj : REG_cmWorldViewProj;
 shared int ColorWriteMode;
@@ -88,10 +82,14 @@ vs_ghostcar_p0_vs_2_0_VS_OUT vs_ghostcar_p0_vs_2_0(vs_ghostcar_p0_vs_2_0_VS_IN i
 {
     vs_ghostcar_p0_vs_2_0_VS_OUT o;
 
-    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-    o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    // View direction from the eye to the vertex.
+    float3 viewDir = normalize(cvLocalEyePos - i.position.xyz);
+    // Fresnel-style envmap tint from the clamp and scale terms.
+    o.color = float4((min(saturate(dot(viewDir, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    // Transform to clip space.
     o.position = mul(i.position, WorldViewProj);
-    o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+    // View-space reflection vector and N dot V.
+    o.texcoord = float4(mul(reflect(-viewDir, i.normal.xyz), (float3x3)cmWorldView), dot(viewDir, i.normal.xyz));
 
     return o;
 }
@@ -105,6 +103,7 @@ struct ps_ghostcar_p0_ps_2_0_PS_IN
 // Techniques: ghostcar (ps_2_0)
 half4 ps_ghostcar_p0_ps_2_0(ps_ghostcar_p0_ps_2_0_PS_IN i) : COLOR
 {
+    // Blend the cube-map reflection with the vertex color.
     return half4(0.5 * (half3)((texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color), 1);
 }
 
@@ -127,10 +126,14 @@ vs_ghostcar_p0_vs_1_1_VS_OUT vs_ghostcar_p0_vs_1_1(vs_ghostcar_p0_vs_1_1_VS_IN i
 {
     vs_ghostcar_p0_vs_1_1_VS_OUT o;
 
-    float3 t0 = normalize(cvLocalEyePos - i.position.xyz);
-    o.color = float4((min(saturate(dot(t0, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    // View direction from the eye to the vertex.
+    float3 viewDir = normalize(cvLocalEyePos - i.position.xyz);
+    // Fresnel-style envmap tint from the clamp and scale terms.
+    o.color = float4((min(saturate(dot(viewDir, i.normal.xyz)), cvClampAndScales.y) * cvClampAndScales.w) * cvEnvmapRange.xyz + cvEnvmapMin.xyz, 0);
+    // Transform to clip space.
     o.position = mul(i.position, WorldViewProj);
-    o.texcoord = float4(mul(reflect(-t0, i.normal.xyz), (float3x3)cmWorldView), dot(t0, i.normal.xyz));
+    // View-space reflection vector and N dot V.
+    o.texcoord = float4(mul(reflect(-viewDir, i.normal.xyz), (float3x3)cmWorldView), dot(viewDir, i.normal.xyz));
 
     return o;
 }
@@ -144,6 +147,7 @@ struct ps_ghostcar_p0_ps_1_1_PS_IN
 // Techniques: ghostcar (ps_1_1)
 float4 ps_ghostcar_p0_ps_1_1(ps_ghostcar_p0_ps_1_1_PS_IN i) : COLOR
 {
+    // Blend the cube-map reflection with the vertex color.
     return float4(0.5 * (texCUBE(ENVIROMAP_SAMPLER, i.texcoord).xyz) * i.color.xyz, 1);
 }
 
