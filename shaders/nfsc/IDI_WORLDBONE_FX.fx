@@ -156,6 +156,7 @@ half4 ps_world_p0_ps_3_0(ps_world_p0_ps_3_0_PS_IN i) : COLOR
 {
     // Specular mask (x = intensity, w = secondary) and diffuse albedo.
     half2 specularSample = tex2D(SPECULARMAP_SAMPLER, i.texcoord).xw;
+    // Lerp the secondary specular mask from 0.7 up to 1.0.
     half specularLerp = 0.300000012 * specularSample.y + 0.699999988;
     // Local colour basis rows from the transposed colour matrix.
     half4 colourX = transpose(cmLocalColourMatrix)[0];
@@ -172,12 +173,15 @@ half4 ps_world_p0_ps_3_0(ps_world_p0_ps_3_0_PS_IN i) : COLOR
     half colourDotZ = colourZ.z * localNormal.x + (colourZ.x * localNormal.y + colourZ.y * localNormal.z);
     // Luminance of the 0.1-scaled colour dots, used by the vinyl blend.
     half vinylLuma = 0.212500006 * (0.100000001 * colourDotX) + 0.715399981 * (0.100000001 * colourDotY) + 0.0720999986 * (0.100000001 * colourDotZ);
-    // Two environment specular exponents derived from the direction matrix.
+    // Two environment specular exponents: direction-matrix rows 3 and 0 dotted
+    // with the reflection direction, then raised to cvPowers.y.
     half2 envPowers = pow(float2((saturate(dot(transpose(cmLocalDirectionMatrix)[3].xyz, reflectionDir))), (saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, reflectionDir)))), cvPowers.y);
     // Gamma-corrected diffuse tint scaled by the specular range.
     half3 specularTint = 0.5 * (exp2(2.20000005 * log2(diffuseSample.xyz)) * (half3)((cvSpecularMin.xyz) + cvSpecularRange.xyz));
+    // Offset each colour dot from their shared luminance before the vinyl blend.
+    float3 vinylOffset = 0.100000001 * float3(colourDotX, colourDotY, colourDotZ) - vinylLuma;
     // Vinyl flake highlight.
-    half3 vinylSpecular = 20 * ((specularTint * ((half3)(cvVinylScales.x * (0.100000001 * float3(colourDotX, colourDotY, colourDotZ) - vinylLuma) + vinylLuma) * i.texcoord1.xyz)) * specularSample.x);
+    half3 vinylSpecular = 20 * ((specularTint * ((half3)(cvVinylScales.x * vinylOffset + vinylLuma) * i.texcoord1.xyz)) * specularSample.x);
     // Combine the anisotropic specular terms per channel.
     half3 specularRGB = (specularSample.x * specularTint) * cvPowers.z + (float3((specularSample.y * (envPowers.x * (half)(colourX.w * cvSpecularMin.x))) * specularSample.x + (vinylSpecular.x * specularLerp + specularSample.x * (specularSample.y * ((half)(colourX.x * cvSpecularMin.x) * envPowers.y))), (specularSample.y * (envPowers.x * (half)(colourY.w * cvSpecularMin.y))) * specularSample.x + (vinylSpecular.y * specularLerp + specularSample.x * (specularSample.y * ((half)(colourY.x * cvSpecularMin.y) * envPowers.y))), (specularSample.y * (envPowers.x * (half)(colourZ.w * cvSpecularMin.z))) * specularSample.x + (vinylSpecular.z * specularLerp + specularSample.x * (specularSample.y * ((half)(colourZ.x * cvSpecularMin.z) * envPowers.y)))));
     half specularR = specularRGB.x;

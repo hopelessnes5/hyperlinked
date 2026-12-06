@@ -96,7 +96,8 @@ vs_skinned_p0_VS_OUT vs_skinned_p0(vs_skinned_p0_VS_IN i)
     vs_skinned_p0_VS_OUT o;
 
     // Skin the position with the blended bone matrices, then project to clip space.
-    float4 clipPos = mul((mul(float4(i.position.xyz, 1), camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z)), WorldViewProj);
+    float4x4 skinMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
+    float4 clipPos = mul((mul(float4(i.position.xyz, 1), skinMatrix)), WorldViewProj);
     o.position = clipPos;
     o.texcoord = clipPos;
     o.texcoord1 = 0;

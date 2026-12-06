@@ -175,7 +175,9 @@ half4 ps_car_normalmap_p0(ps_car_normalmap_p0_PS_IN i) : COLOR
     // Tangent-space normal-map offset.
     half2 tangentOffset = 4 * ((tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy) - 0.5);
     // Perturbed normal from the normal map, volume map, and tangent basis.
-    half3 perturbedNormal = normalize((2 * ((tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz) - 0.5) * i.texcoord2.w + (normalDir * (0.5 * (1 / rsqrt((dot(tangentOffset, -tangentOffset) + 1)))) + (tangentDir * tangentOffset.x + tangentOffset.y * ((normalDir.yzx * tangentDir.zxy - normalDir.zxy * tangentDir.yzx) * i.texcoord5.w)))));
+    // Half of the reconstructed unit tangent-space normal Z component (the 0.5 factor is part of the original expression).
+    half normalScale = 0.5 * (1 / rsqrt((dot(tangentOffset, -tangentOffset) + 1)));
+    half3 perturbedNormal = normalize((2 * ((tex3Dbias(VOLUMEMAP_SAMPLER, half4(i.texcoord4, -3)).xyz) - 0.5) * i.texcoord2.w + (normalDir * normalScale + (tangentDir * tangentOffset.x + tangentOffset.y * ((normalDir.yzx * tangentDir.zxy - normalDir.zxy * tangentDir.yzx) * i.texcoord5.w)))));
     // Reflection of the view direction about the perturbed normal.
     half3 reflectionDir = perturbedNormal * -(2 * dot(-viewDir, perturbedNormal)) - viewDir;
     // Half-intensity base colour.
@@ -343,7 +345,9 @@ half4 ps_car_normalmap_p0__ps_2_0(ps_car_normalmap_p0_PS_IN i) : COLOR
     // Tangent-space normal-map offset.
     half2 tangentOffset = 4 * ((tex2Dbias(NORMALMAP_SAMPLER, i.texcoord1).xy) - 0.5);
     // Perturbed normal from the normal map and tangent basis.
-    half3 perturbedNormal = normalDir * (0.5 * (1 / rsqrt((dot(tangentOffset, -tangentOffset) + 1)))) + (tangentDir * tangentOffset.x + tangentOffset.y * ((normalDir.yzx * tangentDir.zxy - normalDir.zxy * tangentDir.yzx) * i.texcoord5.w));
+    // Half of the reconstructed unit tangent-space normal Z component (the 0.5 factor is part of the original expression).
+    half normalScale = 0.5 * (1 / rsqrt((dot(tangentOffset, -tangentOffset) + 1)));
+    half3 perturbedNormal = normalDir * normalScale + (tangentDir * tangentOffset.x + tangentOffset.y * ((normalDir.yzx * tangentDir.zxy - normalDir.zxy * tangentDir.yzx) * i.texcoord5.w));
     // Half-intensity base colour.
     half3 halfColor = 0.5 * i.color.xyz;
     // Environment reflection plus the vinyl blend of the diffuse colour.

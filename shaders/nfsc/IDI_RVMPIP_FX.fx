@@ -136,7 +136,9 @@ half4 ps_rvm_p0_ps_2_0(ps_rvm_p0_ps_2_0_PS_IN i) : COLOR
     // Rear-view mirror composite: the misc map (scaled by the visual treatment
     // parameter) indexes the volumetric colour look-up; opacity is the opacity
     // map's alpha attenuated by the vertex-colour blue channel.
-    return (half4)float4((tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz), (tex2D(OPACITYMAP_SAMPLER, i.texcoord).w) * i.color.z);
+    float3 volumeColour = tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz;
+    float opacityAlpha = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
+    return (half4)float4(volumeColour, opacityAlpha * i.color.z);
 }
 
 struct vs_pip_p0_vs_2_0_VS_IN
@@ -179,7 +181,9 @@ half4 ps_pip_p0_ps_2_0(ps_pip_p0_ps_2_0_PS_IN i) : COLOR
 {
     // Picture-in-picture composite: misc-map colour drives the volume lookup,
     // opacity is taken straight from the opacity map.
-    return half4((tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz), (tex2D(OPACITYMAP_SAMPLER, i.texcoord).w));
+    float3 volumeColour = tex3D(VOLUMEMAP_SAMPLER, (half3)((tex2D(MISCMAP1_SAMPLER, i.texcoord1).xyz) * cvVisualTreatmentParams.x)).xyz;
+    float opacityAlpha = tex2D(OPACITYMAP_SAMPLER, i.texcoord).w;
+    return half4(volumeColour, opacityAlpha);
 }
 
 struct vs_pip_p0_vs_1_1_VS_IN

@@ -114,8 +114,14 @@ half4 ps_sky_p0_ps_3_0(ps_sky_p0_ps_3_0_PS_IN i) : COLOR
     half hazeRemainderSq = hazeRemainder * hazeRemainder;
     half hazeWeight = saturate(0.357142866 * hazeAmount);
     half3 bitangent = normalize((cross(sunDir, tangent.zyx)));
+    // Square the haze remainder for the cloud falloff, and the haze weight for
+    // the horizon glow curve.
+    half hazeFalloff = hazeRemainderSq * hazeRemainderSq;
+    half hazeWeightSq = hazeWeight * hazeWeight;
     // Combine the sun glow, the horizon tint, and the cloud dome, then fog.
-    return float4((half3)lerp((half3)cvFogColour.xyz, (half3)((0.340000004 * (cloudLit * (cloudSample.x * cloudSample.x))) * (hazeRemainderSq * hazeRemainderSq) + (half3)((half3)(((tex2D(MISCMAP1_SAMPLER, 0.000156249997 * (half2(1.21000004 * (half)(tangent.z * rayPoint.x + tangent.y * rayPoint.y + tangent.x * rayPoint.z), (half)(bitangent.x * rayPoint.x + bitangent.y * rayPoint.y + bitangent.z * rayPoint.z)) + 3200)).y) * pow(hazeAmount, 1.70000005)) * float3(0.990000010, 1, 0.920000017) + float3(0.0199999996, 0.0399999991, 0.0700000003) * (-0.000142857141 * i.texcoord1.z + 1)) * cloudClear + (((-2 * hazeWeight + 3) * (hazeWeight * hazeWeight)) * (200 * pow(cloudLit * cloudClear, 3.06999993))))), i.fog) * (0.5 * (half)cvVertexPowerBrightness.y), 1);
+    return float4((half3)lerp((half3)cvFogColour.xyz, (half3)((0.340000004 * (cloudLit * (cloudSample.x * cloudSample.x))) * hazeFalloff
+    + (half3)((half3)(((tex2D(MISCMAP1_SAMPLER, 0.000156249997 * (half2(1.21000004 * (half)(tangent.z * rayPoint.x + tangent.y * rayPoint.y + tangent.x * rayPoint.z), (half)(bitangent.x * rayPoint.x + bitangent.y * rayPoint.y + bitangent.z * rayPoint.z)) + 3200)).y) * pow(hazeAmount, 1.70000005)) * float3(0.990000010, 1, 0.920000017) + float3(0.0199999996, 0.0399999991, 0.0700000003) * (-0.000142857141 * i.texcoord1.z + 1)) * cloudClear
+        + (((-2 * hazeWeight + 3) * hazeWeightSq) * (200 * pow(cloudLit * cloudClear, 3.06999993))))), i.fog) * (0.5 * (half)cvVertexPowerBrightness.y), 1);
 }
 
 struct vs_sky_p0_vs_1_1_VS_IN

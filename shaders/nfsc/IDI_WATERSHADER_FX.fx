@@ -138,14 +138,17 @@ float4 ps_water_p(ps_water_p_PS_IN i) : COLOR
     float4 pcaSample0 = 2 * (tex2D(PCA_COMPONENTS0_SAMPLER, i.texcoord)) - 1;
     float4 pcaSample1 = 2 * (tex2D(PCA_COMPONENTS1_SAMPLER, i.texcoord)) - 1;
     // Blend the PCA weights and expand the packed normal.
-    float3 waveNormal = 0.0078125 * (float3(dot(cavPcaWeightsR[0], pcaSample0) + dot(cavPcaWeightsR[1], pcaSample1), dot(cavPcaWeightsB[0], pcaSample0) + dot(cavPcaWeightsB[1], pcaSample1), dot(cavPcaWeightsG[0], pcaSample0) + dot(cavPcaWeightsG[1], pcaSample1)) + float3(127.550003, 127.540001, 251.830002)) - 1;
+    float3 waveNormal = 0.0078125 * (float3(dot(cavPcaWeightsR[0], pcaSample0) + dot(cavPcaWeightsR[1], pcaSample1), dot(cavPcaWeightsB[0], pcaSample0) + dot(cavPcaWeightsB[1], pcaSample1), dot(cavPcaWeightsG[0], pcaSample0) + dot(cavPcaWeightsG[1], pcaSample1))
+    + float3(127.550003, 127.540001, 251.830002)) - 1;
     float4 perturbedNormal = float4(0.797770023, 0.797770023, 0.797770023, 1.19777000) * waveNormal.xyzx + i.texcoord5.xyzx;
     // Fresnel from the view/normal angle, attenuated with distance.
     float fresnel = saturate(1000 / eyeDistance) * (1 - pow(dot(-eyeDir, normalize(perturbedNormal.xyz)), 0.699999988));
     // Sun reflection lobe.
     float specular = saturate(dot((reflect((normalize(float3(-50000, 60000, 30000) - i.texcoord1)), normalize(float3(perturbedNormal.w, (1.19777000 * waveNormal.yz + i.texcoord5.yz))))), eyeDir));
     float4 projCoord = normalize(i.texcoord2);
-    return float4(i.color * fresnel + (tex2Dproj(MISCMAP1_SAMPLER, (normalize(float4((0.0170000009 * waveNormal.xy + projCoord.xy), projCoord.zw)))).xyz) * fresnel + (0.200000003 * pow(specular, 90) + pow(specular, 770)), 1);
+    // Sharpen the two specular lobes into one additive highlight term.
+    float specularTerm = 0.200000003 * pow(specular, 90) + pow(specular, 770);
+    return float4(i.color * fresnel + (tex2Dproj(MISCMAP1_SAMPLER, (normalize(float4((0.0170000009 * waveNormal.xy + projCoord.xy), projCoord.zw)))).xyz) * fresnel + specularTerm, 1);
 }
 
 // Techniques: water (ps_1_1)

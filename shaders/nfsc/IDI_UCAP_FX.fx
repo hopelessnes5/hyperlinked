@@ -119,13 +119,20 @@ vs_main_p0_vs_3_0_VS_OUT vs_main_p0_vs_3_0(vs_main_p0_vs_3_0_VS_IN i)
 
     // Ucap skinning: reconstruct the blended normal/position from the PCA
     // weight maps, build the 3-bone blend matrix, and compute the view vector.
-    float4 blendedNormal = normalize(float3((dot(cavPcaWeightsNX[0], i.texcoord1) + dot(cavPcaWeightsNX[1], i.texcoord2) + dot(cavPcaWeightsNX[2], i.texcoord3) + dot(cavPcaWeightsNX[3], i.texcoord4) + dot(cavPcaWeightsNX[4], i.texcoord5) + dot(cavPcaWeightsNX[5], i.texcoord6) + dot(cavPcaWeightsNX[6], i.texcoord7) + dot(cavPcaWeightsNX[7], i.texcoord8)), (dot(cavPcaWeightsNY[0], i.texcoord1) + dot(cavPcaWeightsNY[1], i.texcoord2) + dot(cavPcaWeightsNY[2], i.texcoord3) + dot(cavPcaWeightsNY[3], i.texcoord4) + dot(cavPcaWeightsNY[4], i.texcoord5) + dot(cavPcaWeightsNY[5], i.texcoord6) + dot(cavPcaWeightsNY[6], i.texcoord7) + dot(cavPcaWeightsNY[7], i.texcoord8)), (dot(cavPcaWeightsNZ[0], i.texcoord1) + dot(cavPcaWeightsNZ[1], i.texcoord2) + dot(cavPcaWeightsNZ[2], i.texcoord3) + dot(cavPcaWeightsNZ[3], i.texcoord4) + dot(cavPcaWeightsNZ[4], i.texcoord5) + dot(cavPcaWeightsNZ[5], i.texcoord6) + dot(cavPcaWeightsNZ[6], i.texcoord7) + dot(cavPcaWeightsNZ[7], i.texcoord8)))).xyzw;
+    float normalX = dot(cavPcaWeightsNX[0], i.texcoord1) + dot(cavPcaWeightsNX[1], i.texcoord2) + dot(cavPcaWeightsNX[2], i.texcoord3) + dot(cavPcaWeightsNX[3], i.texcoord4) + dot(cavPcaWeightsNX[4], i.texcoord5) + dot(cavPcaWeightsNX[5], i.texcoord6) + dot(cavPcaWeightsNX[6], i.texcoord7) + dot(cavPcaWeightsNX[7], i.texcoord8);
+    float normalY = dot(cavPcaWeightsNY[0], i.texcoord1) + dot(cavPcaWeightsNY[1], i.texcoord2) + dot(cavPcaWeightsNY[2], i.texcoord3) + dot(cavPcaWeightsNY[3], i.texcoord4) + dot(cavPcaWeightsNY[4], i.texcoord5) + dot(cavPcaWeightsNY[5], i.texcoord6) + dot(cavPcaWeightsNY[6], i.texcoord7) + dot(cavPcaWeightsNY[7], i.texcoord8);
+    float normalZ = dot(cavPcaWeightsNZ[0], i.texcoord1) + dot(cavPcaWeightsNZ[1], i.texcoord2) + dot(cavPcaWeightsNZ[2], i.texcoord3) + dot(cavPcaWeightsNZ[3], i.texcoord4) + dot(cavPcaWeightsNZ[4], i.texcoord5) + dot(cavPcaWeightsNZ[5], i.texcoord6) + dot(cavPcaWeightsNZ[6], i.texcoord7) + dot(cavPcaWeightsNZ[7], i.texcoord8);
+    float4 blendedNormal = normalize(float3(normalX, normalY, normalZ)).xyzw;
     float4x4 blendMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
     float3 viewDir = normalize(cvLocalEyePos.xyz - i.position.xyz);
-    o.position = mul(mul(float4((dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4) + dot(cavPcaWeightsX[4], i.texcoord5) + dot(cavPcaWeightsX[5], i.texcoord6) + dot(cavPcaWeightsX[6], i.texcoord7) + dot(cavPcaWeightsX[7], i.texcoord8)), (dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4) + dot(cavPcaWeightsY[4], i.texcoord5) + dot(cavPcaWeightsY[5], i.texcoord6) + dot(cavPcaWeightsY[6], i.texcoord7) + dot(cavPcaWeightsY[7], i.texcoord8)), (dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4) + dot(cavPcaWeightsZ[4], i.texcoord5) + dot(cavPcaWeightsZ[5], i.texcoord6) + dot(cavPcaWeightsZ[6], i.texcoord7) + dot(cavPcaWeightsZ[7], i.texcoord8)), 1), blendMatrix), WorldViewProj);
+    float pcaPositionX = dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4) + dot(cavPcaWeightsX[4], i.texcoord5) + dot(cavPcaWeightsX[5], i.texcoord6) + dot(cavPcaWeightsX[6], i.texcoord7) + dot(cavPcaWeightsX[7], i.texcoord8);
+    float pcaPositionY = dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4) + dot(cavPcaWeightsY[4], i.texcoord5) + dot(cavPcaWeightsY[5], i.texcoord6) + dot(cavPcaWeightsY[6], i.texcoord7) + dot(cavPcaWeightsY[7], i.texcoord8);
+    float pcaPositionZ = dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4) + dot(cavPcaWeightsZ[4], i.texcoord5) + dot(cavPcaWeightsZ[5], i.texcoord6) + dot(cavPcaWeightsZ[6], i.texcoord7) + dot(cavPcaWeightsZ[7], i.texcoord8);
+    o.position = mul(mul(float4(pcaPositionX, pcaPositionY, pcaPositionZ, 1), blendMatrix), WorldViewProj);
     o.texcoord = i.texcoord.xy;
     o.texcoord1 = float4(-(reflect(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), 0);
-    o.texcoord2 = (min(saturate(dot(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), cvClampAndScales.x) * cvClampAndScales.z) * cvDiffuseRange + cvDiffuseMin;
+    float clampedDiffuse = min(saturate(dot(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), cvClampAndScales.x);
+    o.texcoord2 = (clampedDiffuse * cvClampAndScales.z) * cvDiffuseRange + cvDiffuseMin;
     o.texcoord3 = mul(blendedNormal, (float4x3)blendMatrix);
 
     return o;
@@ -189,9 +196,15 @@ half4 ps_main_p0_ps_3_0(ps_main_p0_ps_3_0_PS_IN i) : COLOR
     half2 blobUv = i.texcoord - half2(0.75, 0.0625);
     half2 edgeUv = float2(blobUv.x, i.texcoord.y - 0.625);
     half2 maskUv = float2(shiftedUvX, edgeUv.y);
-    float coverageMask = (maskUv.x >= 0 ? 1 : 0) * (centredUv.x >= 0 ? 1 : 0) * (-0.001953125 * (half)(cavFeatureHeights.x - 256) + i.texcoord.y >= 0 ? 1 : 0) * (0.001953125 * (half)cavFeatureHeights.x - i.texcoord.y >= 0 ? 1 : 0);
+    float maskInX = maskUv.x >= 0 ? 1 : 0;
+    float centreInX = centredUv.x >= 0 ? 1 : 0;
+    float featureInNear = -0.001953125 * (half)(cavFeatureHeights.x - 256) + i.texcoord.y >= 0 ? 1 : 0;
+    float featureInFar = 0.001953125 * (half)cavFeatureHeights.x - i.texcoord.y >= 0 ? 1 : 0;
+    float coverageMask = maskInX * centreInX * featureInNear * featureInFar;
     half2 innerUv = float2(i.texcoord.x - 0.125, maskUv.y);
-    half4 featureSample = 2 * (tex2D(DIFFUSEMAP_SAMPLER, float2((maskUv.x >= 0 ? (edgeUv.x >= 0 ? (0.5 * edgeUv.x + 0.625) : innerUv.x) : halfUv.x), (0.5 * (i.texcoord.y - 0.125 >= 0 ? innerUv.y >= 0 ? (0.5 * innerUv.y + 0.5625) : blobUv.y : halfUv.y) + 0.625)))) - 1;
+    half featureU = maskUv.x >= 0 ? (edgeUv.x >= 0 ? (0.5 * edgeUv.x + 0.625) : innerUv.x) : halfUv.x;
+    half featureV = 0.5 * (i.texcoord.y - 0.125 >= 0 ? innerUv.y >= 0 ? (0.5 * innerUv.y + 0.5625) : blobUv.y : halfUv.y) + 0.625;
+    half4 featureSample = 2 * (tex2D(DIFFUSEMAP_SAMPLER, float2(featureU, featureV))) - 1;
 
     // Decode the PCA feature normal from the base tap, and the fresnel term from
     // the reflection vector.
@@ -250,13 +263,20 @@ vs_main_p0_vs_2_0_VS_OUT vs_main_p0_vs_2_0(vs_main_p0_vs_2_0_VS_IN i)
 
     // Ucap skinning: reconstruct the blended normal/position from the PCA
     // weight maps, build the 3-bone blend matrix, and compute the view vector.
-    float4 blendedNormal = normalize(float3((dot(cavPcaWeightsNX[0], i.texcoord1) + dot(cavPcaWeightsNX[1], i.texcoord2) + dot(cavPcaWeightsNX[2], i.texcoord3) + dot(cavPcaWeightsNX[3], i.texcoord4) + dot(cavPcaWeightsNX[4], i.texcoord5) + dot(cavPcaWeightsNX[5], i.texcoord6) + dot(cavPcaWeightsNX[6], i.texcoord7) + dot(cavPcaWeightsNX[7], i.texcoord8)), (dot(cavPcaWeightsNY[0], i.texcoord1) + dot(cavPcaWeightsNY[1], i.texcoord2) + dot(cavPcaWeightsNY[2], i.texcoord3) + dot(cavPcaWeightsNY[3], i.texcoord4) + dot(cavPcaWeightsNY[4], i.texcoord5) + dot(cavPcaWeightsNY[5], i.texcoord6) + dot(cavPcaWeightsNY[6], i.texcoord7) + dot(cavPcaWeightsNY[7], i.texcoord8)), (dot(cavPcaWeightsNZ[0], i.texcoord1) + dot(cavPcaWeightsNZ[1], i.texcoord2) + dot(cavPcaWeightsNZ[2], i.texcoord3) + dot(cavPcaWeightsNZ[3], i.texcoord4) + dot(cavPcaWeightsNZ[4], i.texcoord5) + dot(cavPcaWeightsNZ[5], i.texcoord6) + dot(cavPcaWeightsNZ[6], i.texcoord7) + dot(cavPcaWeightsNZ[7], i.texcoord8)))).xyzw;
+    float normalX = dot(cavPcaWeightsNX[0], i.texcoord1) + dot(cavPcaWeightsNX[1], i.texcoord2) + dot(cavPcaWeightsNX[2], i.texcoord3) + dot(cavPcaWeightsNX[3], i.texcoord4) + dot(cavPcaWeightsNX[4], i.texcoord5) + dot(cavPcaWeightsNX[5], i.texcoord6) + dot(cavPcaWeightsNX[6], i.texcoord7) + dot(cavPcaWeightsNX[7], i.texcoord8);
+    float normalY = dot(cavPcaWeightsNY[0], i.texcoord1) + dot(cavPcaWeightsNY[1], i.texcoord2) + dot(cavPcaWeightsNY[2], i.texcoord3) + dot(cavPcaWeightsNY[3], i.texcoord4) + dot(cavPcaWeightsNY[4], i.texcoord5) + dot(cavPcaWeightsNY[5], i.texcoord6) + dot(cavPcaWeightsNY[6], i.texcoord7) + dot(cavPcaWeightsNY[7], i.texcoord8);
+    float normalZ = dot(cavPcaWeightsNZ[0], i.texcoord1) + dot(cavPcaWeightsNZ[1], i.texcoord2) + dot(cavPcaWeightsNZ[2], i.texcoord3) + dot(cavPcaWeightsNZ[3], i.texcoord4) + dot(cavPcaWeightsNZ[4], i.texcoord5) + dot(cavPcaWeightsNZ[5], i.texcoord6) + dot(cavPcaWeightsNZ[6], i.texcoord7) + dot(cavPcaWeightsNZ[7], i.texcoord8);
+    float4 blendedNormal = normalize(float3(normalX, normalY, normalZ)).xyzw;
     float4x4 blendMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
     float3 viewDir = normalize(cvLocalEyePos.xyz - i.position.xyz);
-    o.position = mul(mul(float4((dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4) + dot(cavPcaWeightsX[4], i.texcoord5) + dot(cavPcaWeightsX[5], i.texcoord6) + dot(cavPcaWeightsX[6], i.texcoord7) + dot(cavPcaWeightsX[7], i.texcoord8)), (dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4) + dot(cavPcaWeightsY[4], i.texcoord5) + dot(cavPcaWeightsY[5], i.texcoord6) + dot(cavPcaWeightsY[6], i.texcoord7) + dot(cavPcaWeightsY[7], i.texcoord8)), (dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4) + dot(cavPcaWeightsZ[4], i.texcoord5) + dot(cavPcaWeightsZ[5], i.texcoord6) + dot(cavPcaWeightsZ[6], i.texcoord7) + dot(cavPcaWeightsZ[7], i.texcoord8)), 1), blendMatrix), WorldViewProj);
+    float pcaPositionX = dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4) + dot(cavPcaWeightsX[4], i.texcoord5) + dot(cavPcaWeightsX[5], i.texcoord6) + dot(cavPcaWeightsX[6], i.texcoord7) + dot(cavPcaWeightsX[7], i.texcoord8);
+    float pcaPositionY = dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4) + dot(cavPcaWeightsY[4], i.texcoord5) + dot(cavPcaWeightsY[5], i.texcoord6) + dot(cavPcaWeightsY[6], i.texcoord7) + dot(cavPcaWeightsY[7], i.texcoord8);
+    float pcaPositionZ = dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4) + dot(cavPcaWeightsZ[4], i.texcoord5) + dot(cavPcaWeightsZ[5], i.texcoord6) + dot(cavPcaWeightsZ[6], i.texcoord7) + dot(cavPcaWeightsZ[7], i.texcoord8);
+    o.position = mul(mul(float4(pcaPositionX, pcaPositionY, pcaPositionZ, 1), blendMatrix), WorldViewProj);
     o.texcoord = i.texcoord.xy;
     o.texcoord1 = float4(-(reflect(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), 0);
-    o.texcoord2 = (min(saturate(dot(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), cvClampAndScales.x) * cvClampAndScales.z) * cvDiffuseRange + cvDiffuseMin;
+    float clampedDiffuse = min(saturate(dot(viewDir, mul(blendedNormal, (float4x3)blendMatrix))), cvClampAndScales.x);
+    o.texcoord2 = (clampedDiffuse * cvClampAndScales.z) * cvDiffuseRange + cvDiffuseMin;
     o.texcoord3 = mul(blendedNormal, (float4x3)blendMatrix);
 
     return o;
@@ -280,8 +300,8 @@ half4 ps_main_p0_ps_2_0(ps_main_p0_ps_2_0_PS_IN i) : COLOR
     // Light the surface normal in the local basis; lightResponse folds the
     // three directional lobes into one scalar.
     half3 surfaceNormal = normalize(i.texcoord3);
-    half NdotDir1 = saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, surfaceNormal));
-    half lightResponse = (half)saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, surfaceNormal)) + (specularSample.x * (NdotDir1 * NdotDir1) + pow((half)saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, surfaceNormal)), 1.5));
+    half ndotDir1 = saturate(dot(transpose(cmLocalDirectionMatrix)[1].xyz, surfaceNormal));
+    half lightResponse = (half)saturate(dot(transpose(cmLocalDirectionMatrix)[2].xyz, surfaceNormal)) + (specularSample.x * (ndotDir1 * ndotDir1) + pow((half)saturate(dot(transpose(cmLocalDirectionMatrix)[0].xyz, surfaceNormal)), 1.5));
     half litLuma = dot(float3(0.212500006, 0.715399981, 0.0720999986), (float3)(0.100000001 * lightResponse));
 
     // Reflection vector drives the fresnel term; the height map supplies the
@@ -333,10 +353,17 @@ vs_main_1_1_p0_VS_OUT vs_main_1_1_p0(vs_main_1_1_p0_VS_IN i)
     float normalZ = dot(cavPcaWeightsNZ[0], i.texcoord1) + dot(cavPcaWeightsNZ[1], i.texcoord2) + dot(cavPcaWeightsNZ[2], i.texcoord3) + dot(cavPcaWeightsNZ[3], i.texcoord4);
     float4 blendedNormal = float4(normalX, normalY, normalZ, 0) / (length(float3(normalX, normalY, normalZ)));
     float4x4 blendMatrix = camBlendMatrices[i.blendindices.x] * i.blendweight.x + camBlendMatrices[i.blendindices.y] * i.blendweight.y + camBlendMatrices[i.blendindices.z] * i.blendweight.z;
-    float viewDotNormal = viewDir.x * (dot(blendedNormal.xyz, transpose(blendMatrix)[0].xyz) + blendedNormal.w * transpose(blendMatrix)[0].w) + viewDir.y * (dot(blendedNormal.xyz, transpose(blendMatrix)[1].xyz) + blendedNormal.w * transpose(blendMatrix)[1].w) + viewDir.z * (dot(blendedNormal.xyz, transpose(blendMatrix)[2].xyz) + blendedNormal.w * transpose(blendMatrix)[2].w);
-    o.position = mul(mul(float4((dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4)), (dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4)), (dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4)), 1), blendMatrix), WorldViewProj);
+    float blendRow0 = dot(blendedNormal.xyz, transpose(blendMatrix)[0].xyz) + blendedNormal.w * transpose(blendMatrix)[0].w;
+    float blendRow1 = dot(blendedNormal.xyz, transpose(blendMatrix)[1].xyz) + blendedNormal.w * transpose(blendMatrix)[1].w;
+    float blendRow2 = dot(blendedNormal.xyz, transpose(blendMatrix)[2].xyz) + blendedNormal.w * transpose(blendMatrix)[2].w;
+    float viewDotNormal = viewDir.x * blendRow0 + viewDir.y * blendRow1 + viewDir.z * blendRow2;
+    float pcaPositionX = dot(cavPcaWeightsX[0], i.texcoord1) + dot(cavPcaWeightsX[1], i.texcoord2) + dot(cavPcaWeightsX[2], i.texcoord3) + dot(cavPcaWeightsX[3], i.texcoord4);
+    float pcaPositionY = dot(cavPcaWeightsY[0], i.texcoord1) + dot(cavPcaWeightsY[1], i.texcoord2) + dot(cavPcaWeightsY[2], i.texcoord3) + dot(cavPcaWeightsY[3], i.texcoord4);
+    float pcaPositionZ = dot(cavPcaWeightsZ[0], i.texcoord1) + dot(cavPcaWeightsZ[1], i.texcoord2) + dot(cavPcaWeightsZ[2], i.texcoord3) + dot(cavPcaWeightsZ[3], i.texcoord4);
+    o.position = mul(mul(float4(pcaPositionX, pcaPositionY, pcaPositionZ, 1), blendMatrix), WorldViewProj);
     o.texcoord = i.texcoord.xy;
-    o.texcoord1 = float4(-((mul(blendedNormal.xyz, (float3x3)blendMatrix) + blendedNormal.w * blendMatrix[3].xyz) * -(2 * viewDotNormal) + viewDir), 0);
+    float3 reflectedView = (mul(blendedNormal.xyz, (float3x3)blendMatrix) + blendedNormal.w * blendMatrix[3].xyz) * -(2 * viewDotNormal) + viewDir;
+    o.texcoord1 = float4(-reflectedView, 0);
     o.texcoord2 = 10 * (min(saturate(viewDotNormal), cvClampAndScales.x) * cvClampAndScales.z);
     o.texcoord3 = mul(blendedNormal.xyz, (float3x3)blendMatrix) + blendedNormal.w * blendMatrix[3].xyz;
 

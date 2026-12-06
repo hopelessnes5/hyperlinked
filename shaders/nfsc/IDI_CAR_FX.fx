@@ -121,7 +121,8 @@ vs_car_p0_vs_3_0_VS_OUT vs_car_p0_vs_3_0(vs_car_p0_vs_3_0_VS_IN i)
     float eyeLength = length(eyeVec);
     float nDotV = dot(eyeVec / eyeLength, i.normal.xyz);
     // Mirrored eye direction used for the environment reflection.
-    float3 reflectDir = (abs(nDotV) + abs(nDotV)) * -i.normal.xyz + eyeVec / eyeLength;
+    float facingTerm = abs(nDotV) + abs(nDotV);
+    float3 reflectDir = facingTerm * -i.normal.xyz + eyeVec / eyeLength;
     float3 negReflectDir = -reflectDir;
     // Fresnel-style power weights for the diffuse and environment terms.
     float2 powerWeights = min(pow((saturate(nDotV)), cvPowers.xz), cvClampAndScales.xy) * cvClampAndScales.zw;

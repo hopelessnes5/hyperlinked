@@ -192,12 +192,15 @@ half4 ps_dryroad_p0_ps_3_0(ps_dryroad_p0_ps_3_0_PS_IN i) : COLOR
     half2 texcoordDDX = ddx(i.texcoord);
     // Accumulate four normal-map taps; w counts the samples.
     float4 normalAccum = half4(0, 0, 0, 0);
-    for (int i_ = 0; i_ < 4; i_++) {
-        normalAccum = float4((half3)(normalAccum.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((normalAccum.w - 2) * (0.25 * half2(max(abs(texcoordDDY.x), abs(texcoordDDX.x)), max(abs(texcoordDDX.y), abs(texcoordDDY.y)))) + i.texcoord), 0, -2.17000008)).xyz)), normalAccum.w + 1);
+    // Blur width from the larger screen-space derivative on each axis.
+    half2 blurStep = 0.25 * half2(max(abs(texcoordDDY.x), abs(texcoordDDX.x)), max(abs(texcoordDDX.y), abs(texcoordDDY.y)));
+    for (int tap = 0; tap < 4; tap++) {
+        normalAccum = float4((half3)(normalAccum.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((normalAccum.w - 2) * blurStep + i.texcoord), 0, -2.17000008)).xyz)), normalAccum.w + 1);
     }
     // Tangent-space normal and reconstructed world normal.
     half3 tangentNormal = 2 * (half3)(0.25 * normalAccum.zxy - 0.5);
-    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
+    half3 bitangent = (i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w;
+    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * bitangent);
     // View direction.
     float3 viewDir = normalize(i.texcoord5 - i.texcoord3);
     // Headlight 0: light vector, distance, attenuation, direction and spot term.
@@ -246,12 +249,13 @@ half4 ps_raining_on_road_p0(ps_raining_on_road_p0_PS_IN i) : COLOR
     float4 normalAccum = half4(0, 0, 0, 0);
     half3 normalBias = float3(0.25 * max(abs(texcoordDDY.x), abs(texcoordDDX.x)), 0.25 * max(abs(texcoordDDX.y), abs(texcoordDDY.y)), ((tex2D(MISCMAP2_SAMPLER, i.texcoord.zw).x) + (tex2D(MISCMAP2_SAMPLER, 1.5 * i.texcoord.zw).x)) * cfRainIntensity);
     // Four normal-map taps; w counts the samples.
-    for (int i_ = 0; i_ < 4; i_++) {
+    for (int tap = 0; tap < 4; tap++) {
         normalAccum = float4((half3)(normalAccum.xyz + (tex2Dbias(NORMALMAP_SAMPLER, half4((half2)((normalAccum.w - 2) * normalBias.xy + i.texcoord.xy), 0, -2.17000008)).xyz)), normalAccum.w + 1);
     }
     // Tangent-space normal and reconstructed world normal.
     half3 tangentNormal = 2 * (0.25 * (half3)normalAccum.zxy - 0.5);
-    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * ((i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w));
+    half3 bitangent = (i.texcoord4.yzx * i.texcoord2.zxy - i.texcoord4.zxy * i.texcoord2.yzx) * i.texcoord2.w;
+    half3 worldNormal = i.texcoord4 * tangentNormal.x + (i.texcoord2.xyz * tangentNormal.y + tangentNormal.z * bitangent);
     // View direction.
     float3 viewDir = normalize(i.texcoord5 - i.texcoord3);
     // Headlight 0: light vector, distance, attenuation, direction and spot term.
@@ -352,15 +356,17 @@ half4 ps_raining_on_road_p0_(ps_raining_on_road_p0_PS_IN i) : COLOR
     half invProjW = 1 / i.texcoord1.w;
     // Tangent-space normal, expanded and mapped onto the interpolated basis.
     half3 tangentNormal = 2 * ((tex2D(NORMALMAP_SAMPLER, i.texcoord).xyz).zxy - 0.5);
-    half3 worldNormal = i.texcoord4.yzx * tangentNormal.x + (i.texcoord2.yzx * tangentNormal.y + ((i.texcoord4.zxy * i.texcoord2.xyz - i.texcoord4 * i.texcoord2.zxy) * i.texcoord2.w) * tangentNormal.z);
+    half3 bitangent = (i.texcoord4.zxy * i.texcoord2.xyz - i.texcoord4 * i.texcoord2.zxy) * i.texcoord2.w;
+    half3 worldNormal = i.texcoord4.yzx * tangentNormal.x + (i.texcoord2.yzx * tangentNormal.y + bitangent * tangentNormal.z);
     half absNormalY = abs(worldNormal.y);
     // Headlight reflection lookup, screen-space UVs offset by the normal's z,
     // plus the misc map that carries the wet-road reflection mask.
     half4 miscSample = tex2D(MISCMAP1_SAMPLER, float2(((0.5 * worldNormal.z + i.texcoord1.x) * invProjW), (i.texcoord1.y * invProjW)));
     half3 headlightDir = cavWorldHeadlightDirection[0].xyz;
-    // Headlight cone (attenuation, N.L and angular falloff) combined with the
-    // wet-road highlight and a normal-based rim term.
-    half3 litColor = 1.5 * (miscSample.w * (diffuseSample.w + 0.400000006)) + ((pow(absNormalY, 0.200000003)) * (half3)((((half)(7.69999981 * lightAtten * lightAtten) * (half)pow(saturate(dot(lightDir, -cavWorldHeadlightDirection[0].xyz)), 3.70000005)) * (saturate(dot(lightDir, worldNormal.zxy)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir, -(half3)(headlightDir.yzx * cavWorldHeadlightUpDirection[0].zxy - (headlightDir.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, lightDir) + 0.850000024)))).xyz)) + (half3)((worldNormal.x * absNormalY) * (half3)(0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
+    // Headlight cone: squared falloff of the distance attenuation, times the angular falloff.
+    half headlightCone = (half)(7.69999981 * lightAtten * lightAtten) * (half)pow(saturate(dot(lightDir, -cavWorldHeadlightDirection[0].xyz)), 3.70000005);
+    // Combine the cone with N.L, the wet-road highlight and a normal-based rim term.
+    half3 litColor = 1.5 * (miscSample.w * (diffuseSample.w + 0.400000006)) + ((pow(absNormalY, 0.200000003)) * (half3)((headlightCone * (saturate(dot(lightDir, worldNormal.zxy)) + 0.0700000003)) * (tex2D(HEADLIGHT_SAMPLER, float2((0.5 * (dot(lightDir, -(half3)(headlightDir.yzx * cavWorldHeadlightUpDirection[0].zxy - (headlightDir.zxy * cavWorldHeadlightUpDirection[0].yzx))) + 1)), (0.588235319 * (dot(cavWorldHeadlightUpDirection[0].xyz, lightDir) + 0.850000024)))).xyz)) + (half3)((worldNormal.x * absNormalY) * (half3)(0.5 * i.color.xyz + 0.400000006) + i.color.xyz));
     half litLuma = dot(float3(0.212500006, 0.715399981, 0.0720999986), litColor);
     // Tone-map the lit colour by its luminance, then add the reflection term.
     return half4((litColor * ((1 / litLuma) * min(max(litLuma, 0), 1.79999995))) * diffuseSample.xyz + miscSample.xyz * (diffuseSample.w * (half)(i.color.w * cfSurfaceReflection)), 1);

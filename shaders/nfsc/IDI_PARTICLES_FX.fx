@@ -110,6 +110,7 @@ vs_fuzzz_p0_VS_OUT vs_fuzzz_p0(vs_fuzzz_p0_VS_IN i)
     float3 axisScale = (1 - cosAngles.y) * viewAxis;
     float3 rotDiag = axisScale * viewAxis + cosAngles.y;
     float3 rotSkew = axisScale.yzx * viewAxis - cosAngles.x * viewAxis.zxy;
+    // Off-diagonal terms of the rotation matrix used to build the billboard basis.
     float rotTermA = dot(float2(axisScale.z, cosAngles.x), viewAxis.xy);
     float rotTermB = dot(float2(axisScale.x, cosAngles.x), viewAxis.yz);
     float rotTermC = dot(float2(cosAngles.x, axisScale.y), viewAxis.xz);
@@ -125,12 +126,15 @@ vs_fuzzz_p0_VS_OUT vs_fuzzz_p0(vs_fuzzz_p0_VS_IN i)
     float streakFade = min(streakLen, 0.649999976) / streakLen;
     float billboardZ = dot(transpose(WorldViewProj)[2], float4(billboardPos, i.position.w));
     // Light direction expressed in the billboard basis.
-    float3 lightDirBillboard = float3((lightDir.x * axis0.x + lightDir.y * axis0.y) + lightDir.z * axis0.z, (lightDir.x * axis1.x + lightDir.y * axis1.y) + lightDir.z * axis1.z, dot(lightDir, (-transpose(cmWorldView)[2].xyz)));
+    float lightAxis0XY = lightDir.x * axis0.x + lightDir.y * axis0.y;
+    float lightAxis1XY = lightDir.x * axis1.x + lightDir.y * axis1.y;
+    float3 lightDirBillboard = float3(lightAxis0XY + lightDir.z * axis0.z, lightAxis1XY + lightDir.z * axis1.z, dot(lightDir, (-transpose(cmWorldView)[2].xyz)));
     o.color = saturate(2 * i.color);
     o.color1 = (saturate(dot(lightDir, -cavLightDirections[i.texcoord2.x].xyz))) * cavLightColours[i.texcoord2.x].xyz;
     o.position = float4(lerp(clipPos.xy, billboardClip.xy, streakFade), lerp(viewZ, billboardZ, streakFade), lerp(clipPos.z, billboardClip.z, streakFade));
     o.texcoord = i.texcoord.xy + cvTextureOffset.xy;
-    o.texcoord1 = float4(float2(0.5, -0.5) * (lerp(clipPos.xy, billboardClip.xy, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade)) + 0.5, lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade), saturate(-0.0500000007 * (lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade)) + 0.0500000007));
+    float2 screenUv = lerp(clipPos.xy, billboardClip.xy, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade);
+    o.texcoord1 = float4(float2(0.5, -0.5) * screenUv + 0.5, lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade), saturate(-0.0500000007 * (lerp(viewZ, billboardZ, streakFade) / lerp(clipPos.z, billboardClip.z, streakFade)) + 0.0500000007));
     o.texcoord2 = lightDirBillboard;
     o.texcoord4 = 0.5 * (float3(viewDir.x * axis0.x + viewDir.y * axis0.y + viewDir.z * axis0.z, viewDir.x * axis1.x + viewDir.y * axis1.y + viewDir.z * axis1.z, dot(viewDir, -transpose(cmWorldView)[2].xyz)) + lightDirBillboard);
 
@@ -269,8 +273,12 @@ vs_flares_p0_vs_1_1_VS_OUT vs_flares_p0_vs_1_1(vs_flares_p0_vs_1_1_VS_IN i)
     float3 rotSkew = axisScale.yzx * viewAxis - cosAngles.x * viewAxis.zxy;
     // Billboard mask: rotate only when the streak flag is set.
     float billboardMask = (0 < i.texcoord1.z) ? 1 : 0;
+    // Off-diagonal terms of the rotation matrix used to build the billboard basis.
+    float rotTermA = dot(float2(axisScale.z, cosAngles.x), viewAxis.xy);
+    float rotTermB = dot(float2(axisScale.x, cosAngles.x), viewAxis.yz);
+    float rotTermC = dot(float2(cosAngles.x, axisScale.y), viewAxis.xz);
     // Billboarded position projected to clip space.
-    float4 clipPos = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, (dot(float2(axisScale.z, cosAngles.x), viewAxis.xy))), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(axisScale.x, cosAngles.x), viewAxis.yz)), rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, (dot(float2(cosAngles.x, axisScale.y), viewAxis.xz)), rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
+    float4 clipPos = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, rotTermA), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3(rotTermB, rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, rotTermC, rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
     o.color = i.color;
     o.position = clipPos;
     o.texcoord = float4(i.texcoord.xyz, -5);
@@ -329,8 +337,12 @@ vs_flares_p0_vs_1_1_2_VS_OUT vs_flares_p0_vs_1_1_2(vs_flares_p0_vs_1_1_2_VS_IN i
     // Billboard mask: rotate only when the streak flag is set.
     float billboardMask = (0 < i.texcoord1.z) ? 1 : 0;
     o.color = i.color;
+    // Off-diagonal terms of the rotation matrix used to build the billboard basis.
+    float rotTermA = dot(float2(axisScale.z, cosAngles.x), viewAxis.xy);
+    float rotTermB = dot(float2(axisScale.x, cosAngles.x), viewAxis.yz);
+    float rotTermC = dot(float2(cosAngles.x, axisScale.y), viewAxis.xz);
     // Billboarded position projected to clip space.
-    o.position = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, (dot(float2(axisScale.z, cosAngles.x), viewAxis.xy))), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3((dot(float2(axisScale.x, cosAngles.x), viewAxis.yz)), rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, (dot(float2(cosAngles.x, axisScale.y), viewAxis.xz)), rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
+    o.position = mul(float4(((float3(dot(lerp(float2(cmWorldView[0][0], cmWorldView[0][1]), mul(float3(rotDiag.x, rotSkew.x, rotTermA), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[1][0], cmWorldView[1][1]), mul(float3(rotTermB, rotDiag.y, rotSkew.y), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy), dot(lerp(float2(cmWorldView[2][0], cmWorldView[2][1]), mul(float3(rotSkew.z, rotTermC, rotDiag.z), (float3x2)cmWorldView), billboardMask), i.texcoord1.xy))) + i.position.xyz), i.position.w), WorldViewProj);
     o.texcoord = i.texcoord;
 
     return o;
