@@ -9,6 +9,8 @@
 #include <hyperlib/renderer/rain_renderer.hpp>
 #include <hyperlib/renderer/world_renderer.hpp>
 #include <hyperlib/renderer/renderer.hpp>
+#include <hyperlib/gameplay/game_flow.hpp>
+#include <hyperlib/ui/feng_hud.hpp>
 
 namespace hyper
 {
@@ -503,6 +505,101 @@ namespace hyper
 
 	void view::mode::maybe_change()
 	{
-		call_function<void(__cdecl*)()>(0x0071BCA0)();
+		if (view::mode::requested_mode_ == view_mode::none)
+		{
+			view::mode::applied_mode_ = view::mode::current_;
+		}
+		else
+		{
+			view::mode::applied_mode_ = view::mode::requested_mode_;
+		}
+
+		camera_mover* player1_mover = view::instance::views[view_id::player1].get_camera_mover();
+
+		if (view::mode::current_ == view_mode::one)
+		{
+			view::mode::unreferenced_camera_mover_ = player1_mover;
+
+			if (view::instance::views[view_id::player1_rvm].get_camera_mover() != nullptr &&
+				player1_mover != nullptr && player1_mover->outside_pov() == 0u &&
+				feng_hud::should_rvm_be_visible())
+			{
+				view::mode::current_ = view_mode::one_rvm;
+			}
+		}
+		else if (view::mode::current_ == view_mode::one_rvm)
+		{
+			bool keep_rear_view = false;
+
+			if (view::instance::views[view_id::player1_rvm].get_camera_mover() != nullptr &&
+				player1_mover != nullptr && player1_mover->outside_pov() == 0u &&
+				feng_hud::should_rvm_be_visible())
+			{
+				keep_rear_view = true;
+			}
+
+			if (!keep_rear_view)
+			{
+				view::mode::current_ = view_mode::one;
+			}
+		}
+
+		view::instance& player1_view = view::instance::views[view_id::player1];
+		view::instance& rvm_view = view::instance::views[view_id::player1_rvm];
+		view::instance& reflection_view = view::instance::views[view_id::player1_reflection];
+		view::instance& headlight_view = view::instance::views[view_id::player1_headlight];
+
+		if (view::mode::applied_mode_ == view_mode::none)
+		{
+			player1_view.attached_target->active = false;
+			player1_view.active = false;
+			reflection_view.attached_target->active = false;
+			reflection_view.active = false;
+			rvm_view.attached_target->active = false;
+			rvm_view.active = false;
+			headlight_view.active = false;
+		}
+		else if (view::mode::applied_mode_ == view_mode::one || view::mode::applied_mode_ == view_mode::one_rvm)
+		{
+			player1_view.attached_target->resolution_x = directx::resolution_x;
+			player1_view.attached_target->resolution_y = directx::resolution_y;
+			player1_view.attached_target->active = true;
+			player1_view.active = true;
+
+			reflection_view.attached_target->resolution_x = 320u;
+			reflection_view.attached_target->resolution_y = 240u;
+			reflection_view.attached_target->active = true;
+			reflection_view.active = true;
+
+			headlight_view.active = true;
+
+			rvm_view.attached_target->active = true;
+			rvm_view.active = true;
+		}
+
+		void* const mover_list_sentinel = reinterpret_cast<void*>(0x00B77970);
+		void* mover_object = *reinterpret_cast<void**>(0x00B77970);
+
+		if (game_flow::manager::instance.current_state != game_flow::state::racing && mover_object != mover_list_sentinel)
+		{
+			constexpr std::uint32_t enabled_offset = 0xBF8;   // native dword offset 0x2FE
+			constexpr std::uint32_t flag_offset = 0xBFC;      // native dword offset 0x2FF
+			constexpr std::uint32_t visible_offset = 0xE5C;   // native dword offset 0x397
+
+			while (mover_object != mover_list_sentinel)
+			{
+				const auto field = [](void* object, std::uint32_t offset) -> std::uint32_t
+				{
+					return *reinterpret_cast<std::uint32_t*>(static_cast<char*>(object) + offset);
+				};
+
+				if (field(mover_object, visible_offset) == 0u && field(mover_object, flag_offset) == 1u)
+				{
+					headlight_view.active = field(mover_object, enabled_offset) != 0u;
+				}
+
+				mover_object = *reinterpret_cast<void**>(mover_object);
+			}
+		}
 	}
 }

@@ -142,6 +142,10 @@ namespace hyper
 
         private:
             static inline view_mode& current_ = *reinterpret_cast<view_mode*>(0x00AB0A38);
+            static inline view_mode& applied_mode_ = *reinterpret_cast<view_mode*>(0x00AB0A3C);
+            static inline view_mode& requested_mode_ = *reinterpret_cast<view_mode*>(0x00AB0A40);
+            // 0x00AB0A40 and 0x00AB0478 are never read or written elsewhere in the executable (0x00AB0478 is write-only).
+            static inline camera_mover*& unreferenced_camera_mover_ = *reinterpret_cast<camera_mover**>(0x00AB0478);
         };
     };
 
