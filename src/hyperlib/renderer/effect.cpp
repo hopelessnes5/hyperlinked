@@ -545,6 +545,23 @@ namespace hyper
             {
                 ::D3DXTECHNIQUE_DESC tech_desc;
 
+                // Native 0x0072F030: [effect+0x40] is the sign of the "shader"
+                // annotation of the first validated technique, not a flag that
+                // the effect was created. Ghidra evidence: 0x72f332 zeroes the
+                // annotation slot, 0x72f341 passes it to GetInt (vtable +0x6c),
+                // 0x72f367..0x72f373 does TEST/SETG and stores the byte.
+                // A shader=0 (fixed-function) technique therefore takes the
+                // SetTransform path in set_transforms, which is how D3D9
+                // view/projection state becomes available to external tools.
+                std::int32_t shader_detail = 0;
+
+                if (::D3DXHANDLE annotation = this->effect_->GetAnnotationByName(tech, "shader"))
+                {
+                    this->effect_->GetInt(annotation, reinterpret_cast<::INT*>(&shader_detail));
+                }
+
+                this->active_ = shader_detail > 0;
+
                 this->main_technique_number_ = static_cast<std::int32_t>(i);
                 this->main_technique_handle_ = tech;
 
@@ -556,7 +573,6 @@ namespace hyper
             }
         }
 
-        this->active_ = this->effect_ != nullptr;
         this->has_main_technique_ = this->main_technique_handle_ != nullptr;
     }
 
