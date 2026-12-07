@@ -1,0 +1,127 @@
+# Ядро рендерера hyperlib: `anim_scene` … `light_renderer`
+
+Этот документ описывает 25 файлов (`*.cpp`/`*.hpp`) каталога `src/hyperlib/renderer` в диапазоне от `anim_scene` до `light_renderer` включительно. Он опирается только на текущий исходник проекта; всё, что исходник не устанавливает, помечено как unknown. Проект реконструирует игру Need for Speed: Carbon и использует абсолютные адреса 32-битного процесса как опору для глобальных переменных и нативных вызовов; это не публичный API и не доказательство совместимости с конкретной сборкой EXE. Общий контекст камеры, видов, освещения и порядка кадра см. в [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md).
+
+## Назначение
+
+Диапазон охватывает базовые слои рендера: тонкие обёртки над нативными функциями (`anim_scene`, `face_pixelation`), камеру и её производные ключи (`camera`), отсечение статической сцены (`culling`), управление Direct3D-устройством и состоянием (`directx`), систему эффектов/шейдеров (`effect`), depth of field (`depth_of_field`), фронтенд-пулы и вершины (`fe_renderer`), пул и отрисовку бликов (`flare_renderer`), туман (`fog_renderer`), гамму (`gamma`), источники света и irradiance-контекст (`light_renderer`), а также общие перечисления (`enums`).
+
+## Карта файлов
+
+| Файл | Роль | Ключевые типы/функции |
+|---|---|---|
+| [anim_scene.hpp](../src/hyperlib/renderer/anim_scene.hpp) | Объявление обёртки анимационной сцены | `class anim_scene final`, `static void render(const view::instance&, std::uint32_t)` |
+| [anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp) | Вызов нативной функции | `anim_scene::render` → `0x00456070` (`__cdecl`) |
+| [camera.hpp](../src/hyperlib/renderer/camera.hpp) | Камера, якорь и mover | `camera::params`, `camera`, `camera_anchor`, `camera_mover`, `anchor_car_class` |
+| [camera.cpp](../src/hyperlib/renderer/camera.cpp) | Матрица камеры и velocity-ключи | `camera::camera`, `set_camera_matrix`, `get_right_vector`, `get_up_vector`, `get_forward_vector` |
+| [culling.hpp](../src/hyperlib/renderer/culling.hpp) | Инфо-структуры и флаги отсечения | `scenery_draw_info`, `scenery_cull_info`, `prepass_flags`, `grand_scenery_cull_info` |
+| [culling.cpp](../src/hyperlib/renderer/culling.cpp) | Отсечение сцены по видам, LOD и бликам | `setup_world_culling`, `cull_view`, `tree_cull`, `draw_a_scenery`, `commit_scenery`, `commit_flares` |
+| [depth_of_field.hpp](../src/hyperlib/renderer/depth_of_field.hpp) | Синглтон DOF и переопределения | `class depth_of_field`, `instance`, `override_focal_distance`, `override_dof_value` |
+| [depth_of_field.cpp](../src/hyperlib/renderer/depth_of_field.cpp) | Текстура DOF, downscale и blur | `depth_of_field::active`, `update`, `ctor`, `dtor` |
+| [directx.hpp](../src/hyperlib/renderer/directx.hpp) | Статический доступ к D3D-устройству и глобальным параметрам | `class directx`, `device()`, `query()`, `present`, `device_caps`, `resolution_x/y` |
+| [directx.cpp](../src/hyperlib/renderer/directx.cpp) | Фильтры, present-параметры, сброс состояний | `get_mag_filter`, `create_d3d_present_params`, `reset_rendering_states`, `set_alpha_render_state`, `fill_with_color` |
+| [effect.hpp](../src/hyperlib/renderer/effect.hpp) | Система эффектов и шейдеров | `shader_type`, `parameter_type`, `effect`, подклассы `effect_*`, `shader_lib` |
+| [effect.cpp](../src/hyperlib/renderer/effect.cpp) | Загрузка/инициализация эффектов и их жизненный цикл | `effect::initialize`, `set_transforms`, `set_light_context`, `set_current_pass`, `shader_lib::init/close/reinit` |
+| [enums.hpp](../src/hyperlib/renderer/enums.hpp) | Общие перечисления рендера | `model_lod`, `visible_state`, `view_mode`, `render_target_id`, `view_id`, `camera_mover_types`, `draw_flags` |
+| [face_pixelation.hpp](../src/hyperlib/renderer/face_pixelation.hpp) | Состояние пикселизации лица | `class face_pixelation`, `enabled`, `world_pos`, `screen_scale_x/y` |
+| [face_pixelation.cpp](../src/hyperlib/renderer/face_pixelation.cpp) | Экранная позиция и нативная отрисовка | `update`, `render` → `0x00722FC0` |
+| [fe_renderer.hpp](../src/hyperlib/renderer/fe_renderer.hpp) | Фронтенд-вершины и пулы | `prelit_vertex`, `prelit_pool`, `fe_renderer` |
+| [fe_renderer.cpp](../src/hyperlib/renderer/fe_renderer.cpp) | Отрисовка prelit и вершинный буфер | `prelit_pool::render`, `prelit_pool::ctor`, `fe_renderer::fe_renderer` |
+| [flare_renderer.hpp](../src/hyperlib/renderer/flare_renderer.hpp) | Пул бликов и их параметры | `flare_vertex`, `flare_renderer`, статические пулы/маски |
+| [flare_renderer.cpp](../src/hyperlib/renderer/flare_renderer.cpp) | Сбор, выбор и отрисовка бликов | `submit_flare`, `submit_pool_flares`, `submit_world_flares`, `commit`, `render` |
+| [fog_renderer.hpp](../src/hyperlib/renderer/fog_renderer.hpp) | Параметры и запрос тумана | `fog_renderer::params`, `fog_renderer::query` |
+| [fog_renderer.cpp](../src/hyperlib/renderer/fog_renderer.cpp) | Реконструкция расчёта и применение тумана | `query::calculate_fog`, `assign_parameters`, `apply_parameters` |
+| [gamma.hpp](../src/hyperlib/renderer/gamma.hpp) | Гамма-рампа | `class gamma`, `instance`, `sf_gamma` |
+| [gamma.cpp](../src/hyperlib/renderer/gamma.cpp) | Построение и установка рампы | `build_ramp`, `set_brightness`, `set_brightness_level` |
+| [light_renderer.hpp](../src/hyperlib/renderer/light_renderer.hpp) | Запрос источников и irradiance | `light_renderer::query`, `query_helper`, `irradiance`, `setup_lights`, `query_light_database` |
+| [light_renderer.cpp](../src/hyperlib/renderer/light_renderer.cpp) | Реализация светового контекста и гармоник | `setup_light_context`, `setup_envmap`, `setup_lights`, `query_light_database`, `update_irradiance`, `transform_irradiance` |
+
+## Контракты и инварианты
+
+### Размеры и layouts
+
+Проект проверяет размеры через `ASSERT_SIZE`; это статические ожидания компилятора, а не доказательство layout конкретной x86-сборки.
+
+- Камера: `camera::params` = `0xF0`, `camera` = `0x2F0`, `camera_anchor` = `0xF0`, `camera_mover` = `0x8C` ([camera.hpp](../src/hyperlib/renderer/camera.hpp)). `params` содержит `view_matrix`, `position`, `direction`, `target`, шумовые векторы, `fade_color`, `target_distance`, `focal_distance`, `depth_of_field`, `dof_falloff`, `dof_max_intensity`, `near_clip`, `far_clip`, `lb_height`, `sim_time_multiplier` и `std::uint16_t horizontal_fov`. `camera` хранит `current_key`, `previous_key`, `velocity_key`, `clear_velocity`, тайминги, `render_dash` и `noise_intensity`.
+- Отсечение: `scenery_draw_info` = `0x0C`, `scenery_cull_info` = `0x50` ([culling.hpp](../src/hyperlib/renderer/culling.hpp)). `grand_scenery_cull_info` содержит `scenery_cull_infos[12]`, `cull_info_count` и указатели `first_draw_info`/`current_draw_info`/`top_draw_info`.
+- Эффекты: `effect::parameter` = `0x28`, `technique` = `0x18`, `table` = `0x10`, `param_index_pair` = `0x08`, `stream_channel` = `0x08`, `input` = `0x90`, `effect` = `0x1788` ([effect.hpp](../src/hyperlib/renderer/effect.hpp)).
+- Туман: `fog_renderer::params` = `0x2C` ([fog_renderer.hpp](../src/hyperlib/renderer/fog_renderer.hpp)).
+- Гамма: `gamma` = `0x602` ([gamma.hpp](../src/hyperlib/renderer/gamma.hpp)).
+- Свет: `light_renderer::query` = `0xD0`, `query_helper` = `0xD0`, `irradiance` = `0xA0`; отдельно `static_assert(sizeof(irradiance) == sizeof(light::context::dynamic::harmonics))` ([light_renderer.hpp](../src/hyperlib/renderer/light_renderer.hpp)).
+- Фронтенд: `prelit_vertex` = `0x18`, `prelit_pool::poly` = `0x60`, `prelit_pool` = `0x20` ([fe_renderer.hpp](../src/hyperlib/renderer/fe_renderer.hpp)).
+- Блики: `flare_vertex` = `0x2C`, `flare_renderer::poly` = `0xB0`, `flare_renderer` = `0x28` ([flare_renderer.hpp](../src/hyperlib/renderer/flare_renderer.hpp)).
+- В `anim_scene`, `directx`, `depth_of_field`, `enums`, `face_pixelation` нет `ASSERT_SIZE`.
+
+### Камера
+
+`camera::set_camera_matrix` копирует `current_key` в `previous_key` только если `camera::stop_updating` (глобал по `0x00A888D8`) ложен. Матрица берётся либо из аргумента, либо из `trolli::instance.camera_matrix` при `use_matrix` и разрешённой коммуникации; в последнем случае строка переноса масштабируется на `0.01`, а `m44` принудительно равен `1` ([camera.cpp](../src/hyperlib/renderer/camera.cpp)). Позиция вычисляется как отрицательное преобразование строки переноса, направление нормализуется из третьей строки транспонированной матрицы, `target = position + direction * target_distance`. При `clear_velocity` сбрасывается флаг, `elapsed_time` становится `1.0`, и `previous_key` снова приравнивается к `current_key`. `velocity_key` считается как разность `current`/`previous`, делённая на `elapsed_time`, по полям позиции, направления, цели, шумов, `fade_color`, дистанций, DOF, клипов, `lb_height`, `sim_time_multiplier` и `horizontal_fov`. `horizontal_fov` — 16-битная доля оборота; значение по умолчанию `0x36FB` подписано как 77.316 градуса.
+
+`get_right_vector` и `get_up_vector` берут столбцы `view_matrix` и нормализуют их; `get_forward_vector` возвращает `direction` без нормализации.
+
+### Отсечение сцены
+
+`setup_world_culling` сбрасывает `cull_info_count`, проверяет `world_renderer::draw_world` и состояние `game_flow`, затем добавляет виды `player1..player1_rvm`, env-виды, при необходимости отражение и PIP. Для каждого вида `setup_scenery_cull_info` добавляет флаги по `view.id`, режиму двух экранов и состоянию гонки/свободной езды ([culling.cpp](../src/hyperlib/renderer/culling.cpp)).
+
+`do_culling` размещает арену `scenery_draw_info` по фиксированным адресам `0x00B5A4F0` (начало/текущий) и `0x00B68F50` (верх), заполняет позицию/направление/пикселизацию из камеры вида и затем вызывает `cull_view` для каждого инфо. `cull_view` ограничен `0x80` секциями, обходит дерево сцены или плоский список инстансов. `tree_cull` использует стек глубиной `0x200`. `draw_a_scenery` фильтрует по `instance_flags`, проверяет видимость по AABB, вычисляет `pixel_size` и выбирает LOD (`a`..`d`) по порогам и настройкам `options::world_detail`/`shadow_detail`; для мелких объектов блики коммитятся отдельно. `commit_scenery` выделяет матрицу из `frame_pool`, при необходимости применяет ветер, отражение и envmap-смещение, и записывает `scenery_draw_info`. `commit_flares` создаёт блики только для видов, разрешённых `flare_renderer`, с максимальной дистанцией `500` для `player1`/`player2` и `100` для остальных.
+
+`stuff_scenery` читает `view.camera->current_key` без проверки на null и обходит записи `first_draw_info..current_draw_info`; для освещённых моделей ближе `150` единиц он выделяет `light::context::dynamic` из `frame_pool` и вызывает `light_renderer::setup_light_context`, иначе использует `view.world_light_context`. Это контракт: `view.camera` и `view.world_light_context` должны быть валидны в момент вызова.
+
+### Эффекты и шейдеры
+
+`effect` индексирует `params_` значением `parameter_type`; `has_parameter` проверяет ненулевой handle. `set_transforms` кеширует последнюю матрицу, эффект и `view_id`, при изменении выставляет view/projection, `cmWorldMat`, `WorldViewProj` (или `D3DTS_WORLDMATRIX` для неактивного эффекта), локальные eye/light-векторы, transpose-матрицу и WVP фары. `set_light_context` применяет гармоники и матрицы контекста только при `context.type == 0` и смене адреса контекста. `set_texture_maps` сравнивает биты состояния и указатели текстур, после чего выставляет cull mode, diffuse/aux-текстуры, анимацию и `cfFogEnable`. `initialize` строит `D3DVERTEXELEMENT9` из `input->channels`, создаёт vertex declaration, загружает эффект, валидирует техники и заполняет `supported_table_`/`low_lod_technique_number_`; для NVIDIA (`VendorId == 4318`) с PS ниже `3_0` и определёнными `DeviceId` максимум detail понижается до `1`. `reinitialize` обнуляет `params_`, сбрасывает кеши и заново инициализирует эффект. `set_current_pass` делает эффект текущим, вызывает `start()`, `Begin`/`BeginPass`. `shader_lib::init` заполняет `effect_param_list`, сортирует его по ключу и размещает все `effect_*` через `memory::allocate`; `close` уничтожает их через `memory::destroy`.
+
+### Свет
+
+`setup_lights` принимает до 19 вкладов: shaper-слоты с ненулевой alpha плюс результаты `query_light_database` (не более 10 за запрос). Направления нормализуются, первые четыре записываются столбцами `local_direction`, их RGB — строками `local_color`, все вклады накапливаются в `harmonics` через `update_irradiance`. `query_light_database` обходит статические пакеты `light::pack::list`, запрашивает AABB-дерево и обрабатывает включённые `light::dynamic_pack`; ambient-источники агрегируются в `query_helper`, а omni/spot/spot_headlight попадают в `query.lights`. `normalize_irradiance` и `transform_irradiance` работают с 10 коэффициентами по 4 компонентам. `setup_envmap` использует дистанцию `4.0f` и обновляет `envmap_rotation` только когда одновременно ненулевые `camera_trs` и `center`. `setup_lights` разыменовывает `camera_trs` после возможной подмены из `base->camera`; контракт требует ненулевой указатель.
+
+### Порядок внутри кадра и владение
+
+- `flare_renderer::reset` очищает маску видов и счётчик активных бликов; `culling` коммитит блики в пул; `submit_pool_flares`/`submit_world_flares`/`submit_car_flares` отбирают их; `render` отрисовывает через `effect_particles` и опционально streak-проход. Порядок за пределами этих функций (кто и когда их вызывает) в исходниках диапазона не установлен; общий порядок кадра описан в [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md).
+- `depth_of_field::update` выполняется только при `active(view_id::player1)`; параметр `split_screen` не используется в теле функции (наблюдение по исходнику).
+- `culling` и `light_renderer` выделяют объекты из `frame_pool`; такие указатели действительны только до сброса пула. Проектная документация связывает сброс с концом `renderer::render` ([RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md)).
+- D3D-ресурсы создаются в конструкторах и освобождаются в деструкторах (`depth_of_field::texture_`, `fe_renderer::vertex_buffer_`, эффекты `effect_` и `vertex_decl_`). `shader_lib` предоставляет `lose_device`, `reconnect_device`, `release`, `reset`, `reinit` для потери/восстановления устройства.
+
+## Нативные адреса и мосты; что реконструировано
+
+Прямые нативные вызовы в диапазоне:
+
+- `anim_scene::render` вызывает `0x00456070` с сигнатурой `void(__cdecl*)(const view::instance&, std::uint32_t)` ([anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp)).
+- `face_pixelation::render` вызывает `0x00722FC0` с сигнатурой `void(__cdecl*)(view::base*, ::IDirect3DTexture9*)` ([face_pixelation.cpp](../src/hyperlib/renderer/face_pixelation.cpp)).
+- `fog_renderer::query::calculate_fog` реконструирует нативную `FUN_007D1F50`; в комментариях исходника указаны вызовы `0x007C8130` (distance-blend capture с порогом `50.0`), `0x0083F110` (zone/index selector, `__thiscall`) и `0x0087EAC0` (float-to-int для упаковки цвета) ([fog_renderer.cpp](../src/hyperlib/renderer/fog_renderer.cpp)).
+
+Остальные файлы диапазона — C++-реконструкция логики, а не вызовы нативных функций. Глобальные данные привязаны к абсолютным адресам `reinterpret_cast`:
+
+- `camera`: `stop_updating` = `0x00A888D8`.
+- `directx`: устройство `0x00AB0ABC`, query `0x00AB0AC4`, `resolution_x/y` `0x00AB0AC8`/`0x00AB0ACC`, `is_windowed` `0x00AB0AD4`, `window` `0x00AB0AD8`, `window_rect` `0x00AB04C0`, `client_rect` `0x00AAF540`, `present` `0x00AB06FC`, `adapter` `0x00AAFEB0`, `device_caps` `0x00AB0348`, `use_16bit_depth` `0x00AB0A54`, `last_textures_used` `0x00AB0BC8`, `dword_00AB0AEC`.
+- `depth_of_field`: `instance` `0x00AB2140`, `override_focal_distance` `0x00AB0B54`, `override_dof_value` `0x00AB0B58`.
+- `effect`: `current_effect_` `0x00AB0BA4`, `last_submitted_effect_` `0x00B1F2E4`, `last_submitted_matrix_` `0x00B1F2E8`, `last_submitted_view_id_` `0x00A651A4`, `last_submitted_draw_flags_` `0x00AB0B88`, `last_submitted_render_state_` `0x00B1DB70`, карты `0x00B1DB78..0x00B1DB88`; `shader_lib::effect_param_list` `0x00B43150`, `effects_` `0x00B1F660`, `inputs_` `0x00A64008`, `effect_pool` `0x00AB0B84`; синглтоны `effect_*` от `0x00B42FB8` до `0x00B43028`.
+- `face_pixelation`: `enabled` `0x00B74D94`, `world_pos` `0x00B779A0`, `screen_scale_x` `0x009E9B68`, `screen_scale_y` `0x009E8F84`.
+- `fe_renderer`: `prelit_pool::instance` `0x00B437A8`, `fe_renderer::instance` `0x00B43044`.
+- `flare_renderer`: `instance` `0x00B4CF28`, `flare_pool_off` `0x00B42F1C`, `draw_light_flares` `0x00A6C088`, `flare_params_` `0x00A6BF88`.
+- `fog_renderer`: `params::instance` `0x00B4295C`, `query::instance` `0x00B74210`; внутри `calculate_fog` также `0x00A99BBC`, `0x00B74D64`, `0x00BBAA8C`, `0x00A72C58..0x00A72C88`, `0x00B69C48`, `0x00A798E4..0x00A79AF4`, `0x00B74D68`.
+- `gamma`: `instance` `0x00B42F2C`, `sf_gamma` `0x00B43078`.
+- `light_renderer`: флаги `0x00B42EE0`, `0x00B42EE4`, `0x00B42EC0`, `0x00A6B918`, масштабы `0x00A6B914`, `0x00A6B91C`, `default_spec_power` `0x00A6C224`, `default_ingame_light_y` `0x00A650E0`, `default_ingame_light_w` `0x007497CE`, `ingame_envmap_pull_amount` `0x00A6C228`, `frontend_envmap_pull_amount` `0x00B43030`, `ingame_light_params` `0x00A6C204`, `frontend_light_params` `0x00A6C214`.
+
+Многие имена глобальных переменных в исходнике не установлены и заменены адресом или именем вида `dword_00AB0AEC`; это следует считать unknown, а не семантическим именем.
+
+## Владение, время жизни и потоки
+
+- Все `instance`-ссылки указывают в память игры; это локальные C++-обёртки, сконструированные на адресах, а не доказанные экспорты DLL. Их `ctor`/`dtor`-хелперы (`depth_of_field`, `fe_renderer`, `prelit_pool`, `flare_renderer`) выполняют placement-new/явный вызов деструктора.
+- `shader_lib::init` размещает эффекты через `memory::allocate`, `shader_lib::close` освобождает их через `memory::destroy`. Эффекты владеют `ID3DXEffect` и `IDirect3DVertexDeclaration9`, освобождаемыми в `effect::~effect`.
+- `depth_of_field::texture_` и `fe_renderer::vertex_buffer_` создаются через устройство и освобождаются в деструкторах. `gamma` хранит `D3DGAMMARAMP` внутри объекта размером `0x602`.
+- `flare_renderer` хранит статические массивы `flare_pool_[1000]`, `flare_bits_[1000]`, маски `bitset<view_id::count>`, параметры `flare_params_` и счётчики; `init` инициализирует пул один раз по флагу `flare_pool_inited_`. `ctor` создаёт `poly_manager` с `0x80` бликами, тогда как пул `flare_pool_` содержит 1000 элементов; причина расхождения в исходнике не объяснена (unknown).
+- `culling` использует фиксированную арену `scenery_draw_info` по адресам `0x00B5A4F0`/`0x00B68F50` и `frame_pool` для матриц и световых контекстов; после сброса пула или нового прохода сырые указатели недействительны.
+- Ни один файл диапазона не устанавливает потокобезопасность. Все глобальные состояния изменяемы, кеши (`last_submitted_*`, `last_used_*`) общие для всех эффектов, а `frame_pool` предполагает последовательный доступ. Реальная привязка к потоку и допустимые точки синхронизации остаются unknown.
+
+## Нерешённое
+
+- Точная версия EXE, базовый адрес и применимость абсолютных адресов к конкретной сборке; в исходнике это не доказывается.
+- Семантика нативных функций `0x00456070` (`anim_scene::render`) и `0x00722FC0` (`face_pixelation::render`) за пределами их сигнатур.
+- Точное поведение `calculate_fog` для параметра `bool unknown` и полное соответствие реконструкции нативной `FUN_007D1F50`.
+- Значение и владельцы глобалов, названных только адресами, особенно в `fog_renderer` и `directx`.
+- Соответствие layout структур (`camera`, `effect`, `light_renderer::query`, `gamma` и др.) фактической x86-сборке; `ASSERT_SIZE` проверяет только ожидания компилятора.
+- Порядок вызова модулей в кадре, точки синхронизации и потоковая модель; см. также [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md).
+- Время жизни указателей из `frame_pool` после сброса пула и допустимость их сохранения между проходами.
+- Расхождение ёмкости пула бликов (`0x80` в `poly_manager` против 1000 в `flare_pool_`).
+- Использование `split_screen` в `depth_of_field::update` (параметр присутствует, но не читается).
+- Семантика отдельных битов `draw_flags`, `prepass_flags`, `instance_flags` и `flare::flags` за пределами того, что видно по условиям в коде.

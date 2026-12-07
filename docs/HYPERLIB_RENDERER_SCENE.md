@@ -1,0 +1,151 @@
+# Рендерер сцены hyperlib: от model_renderer до world_renderer
+
+## Назначение
+
+Документ описывает подсистему рендера сцены в `src/hyperlib/renderer`: модули от [model_renderer.hpp](../src/hyperlib/renderer/model_renderer.hpp) до [world_renderer.hpp](../src/hyperlib/renderer/world_renderer.hpp) и все файлы каталога [per_view](../src/hyperlib/renderer/per_view). Это обзор по исходникам Hyperlinked для Need for Speed: Carbon: какие сущности определены, какие контракты и инварианты видны в коде, какие данные привязаны к адресам игры и что в проекте реализовано на C++ заново. Общая карта видов, камер и освещения находится в [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md); здесь она не повторяется полностью, а используется как контекст.
+
+Документ не устанавливает поддержку публичного API, потокобезопасность или поведение в игре. Там, где исходники не дают ответа, явно указано **unknown**.
+
+## Карта файлов
+
+| Файл | Роль | Ключевые типы/функции |
+|---|---|---|
+| [model_renderer.hpp](../src/hyperlib/renderer/model_renderer.hpp) | Интерфейс отрисовки моделей для вида | `model_renderer::render(const view::instance&, instance_flags)` |
+| [model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp) | Мост к нативной отрисовке моделей | вызов `0x007D1C40` (`__cdecl`) |
+| [particle_renderer.hpp](../src/hyperlib/renderer/particle_renderer.hpp) | Интерфейс отрисовки частиц | `particle_renderer::render(const view::instance&)` |
+| [particle_renderer.cpp](../src/hyperlib/renderer/particle_renderer.cpp) | Мост к системе эмиттеров | вызов `0x0075AA10` (`__thiscall`) с `&emitter::system::instance` |
+| [poly_manager.hpp](../src/hyperlib/renderer/poly_manager.hpp) | Шаблонный менеджер полигонов (квадов) с D3D-буферами | `e_poly_flags`, `e_poly`, `poly_manager<Vertex>` (`lock`, `unlock`, `allocate`, `render`) |
+| [poly_manager.cpp](../src/hyperlib/renderer/poly_manager.cpp) | Пустая единица трансляции шаблона | только включение заголовка |
+| [post_process.hpp](../src/hyperlib/renderer/post_process.hpp) | Двойной буфер постобработки | `post_process`, `target_count = 2`, `instance`, `inited`, `current_index_` |
+| [post_process.cpp](../src/hyperlib/renderer/post_process.cpp) | Реализация постобработки | `ctor`, `dtor`, `apply`, `do_motion_blur`, `do_uves_over_cliff`, `do_uves_over_cliff_darken`, `get_current_texture/surface`, `get_next_texture/surface`, `rotate_current_surface`, `can_do_noise` |
+| [rain_renderer.hpp](../src/hyperlib/renderer/rain_renderer.hpp) | Состояние дождя и его рендерер | `curtain_status`, `rain_wind_type`, `on_screen_rain_entry`, `on_screen_rain`, `rain`, `rain_renderer` |
+| [rain_renderer.cpp](../src/hyperlib/renderer/rain_renderer.cpp) | Буферы дождя и мосты | `rain::update_and_render` (мост `0x007D8240`), конструктор/деструктор буферов, `rain_renderer::render` (мост `0x00722CB0`), `ctor`, `dtor` |
+| [renderer.hpp](../src/hyperlib/renderer/renderer.hpp) | Интерфейс кадрового рендерера и глобальные флаги | `renderer` (`set_render_target`, `reset`, `render`), множество `static inline` ссылок на адреса |
+| [renderer.cpp](../src/hyperlib/renderer/renderer.cpp) | Оркестрация кадра, целей рендера, мира и фронтенда | `reinit_window_params`, `init/open/close_render_targets`, `update_view_instances`, `update_render_views`, `update_headlight_views`, `update_world_lights`, `update_sun_moon`, `render_world`, `render_fe`, `wait_render`, `reset`, `render` |
+| [screen_effect.hpp](../src/hyperlib/renderer/screen_effect.hpp) | Эффекты экрана и наборы текстур уменьшенного разрешения | `screen_effect` (`downscale`, `control`, `type`, `inf`, `def`, `db`), `acquire_texture_1/2/3`, `acquire_surface_1/2/3` |
+| [screen_effect.cpp](../src/hyperlib/renderer/screen_effect.cpp) | Создание текстур и гауссовых ядер | конструктор/деструктор, `clear`, `get_downscale_2x2_offsets`, `get_downscale_4x4_offsets`, `get_gauss_blur_kernal_5x5`, `get_bloom_kernal_params`, `set_gaussian_kernals`, `downsample_2x2_texture`, `downsample_4x4_texture`, `gauss_blur_5x5_texture`, `multipass_gauss_blur`, `blend_textures` |
+| [skid_renderer.hpp](../src/hyperlib/renderer/skid_renderer.hpp) | Интерфейс отрисовки следов | `skid_renderer::render(const view::instance&)` |
+| [skid_renderer.cpp](../src/hyperlib/renderer/skid_renderer.cpp) | Отрисовка следов через `effect_world_prelit` | `set_current_pass(0u)`, мост `0x0079D6A0`, `finalize` |
+| [sky_renderer.hpp](../src/hyperlib/renderer/sky_renderer.hpp) | Скайдоум и таблица включения по типам видов | `sky_renderer` (`view_type`, `draw_skydome`, `render`), `skydome` |
+| [sky_renderer.cpp](../src/hyperlib/renderer/sky_renderer.cpp) | Отрисовка скайдоума с масштабом и вращением | `draw_skydome`, `render` |
+| [streak_renderer.hpp](../src/hyperlib/renderer/streak_renderer.hpp) | Световые «полосы» и их список | `light_streak` (`state`), `streak_renderer` |
+| [streak_renderer.cpp](../src/hyperlib/renderer/streak_renderer.cpp) | Обход списка полос и нативный рендер | `streak_renderer::render(light_streak&, const view::instance&)` (`0x0074E540`), `render(const view::instance&)` |
+| [targets.hpp](../src/hyperlib/renderer/targets.hpp) | Цели рендера и `render_view` | `render_target`, `player_render_target`, `vt_render_target`, `reflection_render_target`, `flailer_render_target`, `rvm_render_target`, `shadowmap_render_target`, `pip_render_target`, `motion_blur_render_target`, `env_map_render_target`, `env_*_render_target`, `render_view` |
+| [targets.cpp](../src/hyperlib/renderer/targets.cpp) | Создание/освобождение поверхностей и обновление `render_view` | `render_target::ctor`, `open`/`close` целей, `render_view::update` и геттеры |
+| [time_of_day.hpp](../src/hyperlib/renderer/time_of_day.hpp) | Модель времени суток и параметров освещения | `time_of_day` (`type`, `params`), `instance` |
+| [time_of_day.cpp](../src/hyperlib/renderer/time_of_day.cpp) | Расчёт времени, направления солнца и смешивания освещения | `time_of_day::time_of_day`, `update_time`, `update`, `init`; локальные `sin_radians`, `sample_lighting`, `apply_lighting` |
+| [vehicle_render_conn.hpp](../src/hyperlib/renderer/vehicle_render_conn.hpp) | Интерфейс отрисовки транспорта | `vehicle_render_conn::render_fe`, `render_world`, `render_flares` |
+| [vehicle_render_conn.cpp](../src/hyperlib/renderer/vehicle_render_conn.cpp) | Мосты к нативной отрисовке транспорта | вызовы `0x007E0F00`, `0x007CCA20`, `0x007CCAD0` |
+| [view.hpp](../src/hyperlib/renderer/view.hpp) | Вид, его платформенные данные и режим вида | `clipping_plane_type`, `clipping_planes`, `view::platform_info`, `view::platform_interface`, `view::base`, `view::instance`, `view::mode` |
+| [view.cpp](../src/hyperlib/renderer/view.cpp) | Отсечение, матрицы, световой контекст, рендер модели, режимы | `get_visible_state_sb`, `get_screen_position`, `shadow_map_cull`, `calculate_pixelation`, `calculate_view_matrices`, `get_flare_intensity`, `is_in_a_tunnel`, `get_camera_mover`, `get_screen_depth`, `setup_world_light_context`, `view::instance::render`, `view::mode::current/update/maybe_change` |
+| [visual_treatment.hpp](../src/hyperlib/renderer/visual_treatment.hpp) | Состояние визуальной обработки | `visual_treatment` (`look`, `look_effect`, `look_effect_target`), `instance` |
+| [visual_treatment.cpp](../src/hyperlib/renderer/visual_treatment.cpp) | Мосты к нативной визуальной обработке | `motion_blur` (`0x00726430`), `uves_over_cliff` (`0x007268E0`), `uves_over_cliff_darken` (`0x00726A00`), `final_render` (`0x00726AF0`), `update` (`0x007D2470`) |
+| [window.hpp](../src/hyperlib/renderer/window.hpp) | Окно и пресет разрешения гонки | `window::get_resolution`, `instance`, `racing_resolution` |
+| [window.cpp](../src/hyperlib/renderer/window.cpp) | Таблица разрешений | `window::get_resolution` |
+| [world_renderer.hpp](../src/hyperlib/renderer/world_renderer.hpp) | Очередь моделей мира, strip'ы и порядок отрисовки | `strip`, `rendering_model`, `rendering_order`, `world_renderer` |
+| [world_renderer.cpp](../src/hyperlib/renderer/world_renderer.cpp) | Сортировка, отрисовка, теневой prepass | `render_internal`, `draw_indexed_primitive`, `create_rendering_model`, `create_rendering_strip`, `compute_sort_key`, `reset`, `render`, `depth_prepass` |
+| [env_map_renderer.hpp](../src/hyperlib/renderer/per_view/env_map_renderer.hpp) | Интерфейс рендера envmap-вида | `env_map_renderer::render` |
+| [env_map_renderer.cpp](../src/hyperlib/renderer/per_view/env_map_renderer.cpp) | Рендер грани envmap | `env_map_renderer::render` |
+| [main_view_renderer.hpp](../src/hyperlib/renderer/per_view/main_view_renderer.hpp) | Интерфейс основного вида | `main_view_renderer::render` |
+| [main_view_renderer.cpp](../src/hyperlib/renderer/per_view/main_view_renderer.cpp) | Основной проход вида: небо, мир, транспорт, эффекты, частицы | `main_view_renderer::render` |
+| [pip_renderer.hpp](../src/hyperlib/renderer/per_view/pip_renderer.hpp) | Интерфейс PIP-вида | `pip_renderer::render` |
+| [pip_renderer.cpp](../src/hyperlib/renderer/per_view/pip_renderer.cpp) | Рендер picture-in-picture | `pip_renderer::render` |
+| [reflection_renderer.hpp](../src/hyperlib/renderer/per_view/reflection_renderer.hpp) | Интерфейс отражения дороги | `reflection_renderer::render` |
+| [reflection_renderer.cpp](../src/hyperlib/renderer/per_view/reflection_renderer.cpp) | Рендер отражения и размытие бликов | `reflection_renderer::render` |
+| [rvm_renderer.hpp](../src/hyperlib/renderer/per_view/rvm_renderer.hpp) | Интерфейс заднего вида | `rvm_renderer::render` |
+| [rvm_renderer.cpp](../src/hyperlib/renderer/per_view/rvm_renderer.cpp) | Рендер rear-view mirror | `rvm_renderer::render` |
+
+## Контракты и инварианты
+
+### Размеры и раскладка (`ASSERT_SIZE`)
+
+Проект фиксирует размеры статическими проверками:
+
+- `e_poly` = `0xA0`, `poly_manager<char>` = `0x20` ([poly_manager.hpp](../src/hyperlib/renderer/poly_manager.hpp)).
+- `on_screen_rain_entry` = `0x1C`, `on_screen_rain` = `0x234`, `rain` = `0x5180`, `rain_renderer` = `0x44` ([rain_renderer.hpp](../src/hyperlib/renderer/rain_renderer.hpp)).
+- `screen_effect::inf` = `0x0C`, `screen_effect::def` = `0x50`, `screen_effect::db` = `0x1E8` ([screen_effect.hpp](../src/hyperlib/renderer/screen_effect.hpp)).
+- `light_streak` = `0x50` ([streak_renderer.hpp](../src/hyperlib/renderer/streak_renderer.hpp)).
+- `render_target` = `0x1C`, `render_view` = `0x1E0` ([targets.hpp](../src/hyperlib/renderer/targets.hpp)).
+- `time_of_day::params` = `0x90`, `time_of_day` = `0x170` ([time_of_day.hpp](../src/hyperlib/renderer/time_of_day.hpp)); локальный `lighting_params` в `.cpp` = `0xA0` ([time_of_day.cpp](../src/hyperlib/renderer/time_of_day.cpp)).
+- `visual_treatment::look_effect` = `0x10`, `visual_treatment::look_effect_target` = `0x10`, `visual_treatment` = `0xD0` ([visual_treatment.hpp](../src/hyperlib/renderer/visual_treatment.hpp)).
+- `strip::vertex` = `0x18`, `strip` = `0x604`, `rendering_model` = `0x68` ([world_renderer.hpp](../src/hyperlib/renderer/world_renderer.hpp)).
+- `clipping_planes` = `0x60`, `view::platform_info` = `0x1A0`, `view::base` = `0x60`, `view::instance` = `0x80` ([view.hpp](../src/hyperlib/renderer/view.hpp)).
+
+`e_poly` выровнен на `0x10`, `render_view` и `view::instance` также имеют явное выравнивание (`__declspec(align(0x10))`). Точное соответствие выравнивания конкретной x86-сборке отдельно не подтверждено.
+
+### Порядок кадра
+
+`renderer::render` ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp)) задаёт наблюдаемый порядок:
+
+1. `shader_lib::reset`, сброс текущего эффекта, инициализация `time_of_day` при флаге.
+2. При `reinit_renderer` — освобождение и пересоздание библиотеки шейдеров, пересоздание параметров present, `renderer::reset`.
+3. `view::mode::maybe_change`, настройка `texture::mipmap_strip_count`, при необходимости `setup_car_env_map`.
+4. `update_headlight_views`, `update_view_instances`, `update_render_views`, `shader_lib::set_headlights`, `reset_renderer_state`.
+5. Проверка `wants_renderer_reset`; при необходимости `reset` и ожидание до 50 мс.
+6. Иначе: `begin_scene`, установка player-цели, обновление мировых источников света (если не проигрывается фильм), `render_world`, `world_renderer::render`, фото, `render_fe`, `end_scene`.
+7. Скриншот, `wait_render`, `update_animations`, сброс буферов и пула кадра, инкремент `global::frame_counter`, `world_renderer::reset`, курсор, гамма.
+
+`renderer::render_world` выполняет: `pre_display`, `time_of_day::update_time`, `update_sun_moon`, настройку куллера, отражения дороги, envmap-виды, `world_renderer::render`, `rvm_renderer`, `main_view_renderer` для player1 и player2, `pip_renderer`, `post_process::apply`.
+
+`renderer::set_render_target` сначала вызывает `world_renderer::render()`, то есть очередь моделей сбрасывается перед сменой цели; затем ставятся target и depth-stencil, выполняется очистка, viewport и обновляется `render_target::current`. Это важный инвариант: смена цели не изолирована от очереди мира.
+
+### Владени�� очередью мира
+
+`world_renderer::rendering_models_` — статический `array<rendering_model, 0x1000>` по адресу `0x00AB2780`, а `rendering_orders_` — указатель по `0x00B1DB90`. Записи создаются только при `rendering_model_count_ < rendering_models_.length()` ([world_renderer.cpp](../src/hyperlib/renderer/world_renderer.cpp)). `render_internal` и `depth_prepass` в конце обнуляют счётчик. Модель хранит сырые указатели на `geometry::mesh_entry`, `geometry::solid`, `effect`, световой контекст, матрицы и текстуры; это временная очередь прохода, а не устойчивый список объектов сцены.
+
+### Буферы и индексы
+
+- `poly_manager` создаёт динамический vertex buffer и managed index buffer; шаблон индексов `0,1,2,0,2,3` на каждый квад. `allocate` возвращает `nullptr`, если менедже�� не заблокирован или достигнут `max_polies_`; `lock` использует `D3DLOCK_DISCARD` и обнуляет `poly_count_`.
+- `rain_renderer` держит два vertex buffer (двойная буферизация) и один index buffer; шаблон индексов `3,0,1,1,2,3`. Размер vertex buffer — `vertex_size_ * (max_vertices_[i] + 10u)`.
+- `post_process` держит `target_count = 2` текстур и поверхностей; переход к следующему индексу выполняется по маске при степени двойки или по модулю.
+
+### Отсечение и матрицы
+
+`view::instance::calculate_view_matrices` при наличии камеры копирует view-матрицу, строит projection и non-jittered projection (со смещением near/far на `0.005`), пересчитывает `view_projection` и, только при `calculate_frustum = true`, строит плоскости отсечения и non-jittered произведение. При отсутствии камеры только `view_matrix` и `projection_matrix` становятся identity; остальные поля не очищаются ([view.cpp](../src/hyperlib/renderer/view.cpp)). `render_view::update` аналогично обновляет матрицы только при `pinfo != nullptr`, а `has_camera` сбрасывается отдельно при отсутствии камеры ([targets.cpp](../src/hyperlib/renderer/targets.cpp)). Подробнее о видах и камерах — [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md).
+
+### Скайдоум
+
+`sky_renderer::draw_skydome` использует таблицу `view_type_to_sky_enabled_table_` и масштабы: player `1.0`, reflection `0.06` с отражением знака `m33`, поворотом и смещением Z `130.0`; для `player1_rvm`/`player1_pip` масштаб `0.015`, для envmap-видов `0.02`. Для player1/player2/player1_rvm дополнительно проверяется `draw_sky_in_main_views_` и применяется `sky_additive_scale_`. Вращение неба обновляется от `global::world_time_elapsed * 300.0f`. В [sky_renderer.hpp](../src/hyperlib/renderer/sky_renderer.hpp) `rotate_skydome_` и `draw_sky_in_main_views_` объявлены по одному адресу `0x00A7335C`; то есть это два имени одного хранилища, а не два независимых флага.
+
+## Нативные адреса и мосты; что реконструировано
+
+Часть модулей в проекте реализована на C++ заново, часть является тонкой обёрткой над функциями исполняемого файла.
+
+**Мосты к нативным функциям (реконструкция вызова, а не логики):**
+
+- `model_renderer::render` → `0x007D1C40` ([model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp)).
+- `particle_renderer::render` → `0x0075AA10` с `emitter::system::instance` ([particle_renderer.cpp](../src/hyperlib/renderer/particle_renderer.cpp)).
+- `rain::update_and_render` → `0x007D8240`; `rain_renderer::render` → `0x00722CB0` ([rain_renderer.cpp](../src/hyperlib/renderer/rain_renderer.cpp)).
+- `renderer::setup_car_env_map` → `0x007D5C60`; `update_headlight_views` → `0x0074A4E0`; `update_animations` → `0x007A1330`; `pre_display` → `0x0074E350`; `render_fe` → `0x00730CB0`; `make_screenshot` → `0x00710750`; `handle_cursor` → `0x007316A0`; `reset` → `0x0072B370` (если не задан `HYPER_USE_CUSTOM_RENDERER_RESET`) ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp)).
+- `skid_renderer::render` → `0x0079D6A0` вокруг `effect_world_prelit` ([skid_renderer.cpp](../src/hyperlib/renderer/skid_renderer.cpp)).
+- `streak_renderer::render(light_streak&, ...)` → `0x0074E540` ([streak_renderer.cpp](../src/hyperlib/renderer/streak_renderer.cpp)).
+- `vehicle_render_conn::render_fe/render_world/render_flares` → `0x007E0F00`, `0x007CCA20`, `0x007CCAD0` ([vehicle_render_conn.cpp](../src/hyperlib/renderer/vehicle_render_conn.cpp)).
+- `visual_treatment` методы → `0x00726430`, `0x007268E0`, `0x00726A00`, `0x00726AF0`, `0x007D2470` ([visual_treatment.cpp](../src/hyperlib/renderer/visual_treatment.cpp)).
+- Вспомогательные функции времени суток: `sample_lighting` → `0x007F0C00`, `apply_lighting` → `0x007F0EB0`; `sin_radians` повторяет нативный helper `0x0046DCD0` ([time_of_day.cpp](../src/hyperlib/renderer/time_of_day.cpp)).
+- `view::platform_interface::shadow_map_cull` реконструирует нативную функцию `0x0071EF30` с вызовами `0x00716060`, `0x00714FD0`, `0x00715F50`; многочисленные глобальные адреса помечены в коде как наблюдаемые ([view.cpp](../src/hyperlib/renderer/view.cpp)).
+
+**Реконструировано на C++ по исходникам:** оркестрация кадра и целей рендера в `renderer.cpp`; создание и освобождение D3D-ресурсов в `targets.cpp`, `post_process.cpp`, `screen_effect.cpp`, `rain_renderer.cpp`; математика времени суток и смешивания освещения; очередь, ключ сортировки и отрисовка мира в `world_renderer.cpp`; проходы per-view; расчёт матриц вида и плоскостей отсечения; гауссовы ядра `screen_effect`.
+
+**Адресные глобальные переменные** (`static inline ... = *reinterpret_cast<...>(адрес)`) являются обёртками над памятью игры, а не доказанными экспортами DLL: `view::instance::views` (`0x00B4AF10`), `view::platform_info::infos` (`0x00B1A780`), `render_view::views` (`0x00B47A90`), `render_target::targets` (`0x00AB04D0`), `post_process::instance` (`0x00AB0678`), `screen_effect::instance` (`0x00B42F3C`), `rain_renderer::instance` (`0x00AAF558`), `time_of_day::instance` (`0x00B77F34`), `visual_treatment::instance` (`0x00AB0B80`), `window::instance` (`0x00B1DBF4`), `light_streak::list` (`0x00B4BF60`), `sky_renderer::skydome` (`0x00B77910`).
+
+## Владение, время жизни и потоки
+
+- **D3D-ресурсы.** Владельцы — соответствующие объекты: `render_target` и производные, `post_process`, `screen_effect`, `poly_manager`, `rain_renderer`. Освобождение выполняется в `close()`/деструкторах; при потере устройства `renderer::reset` закрывает цели, уничтожает объекты и создаёт их заново ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp), [targets.cpp](../src/hyperlib/renderer/targets.cpp)). Порядок close/open в reset задан кодом, но корректность на всех путях ошибок не доказана.
+- **Куча кадра.** Матрица неба и световой контекст выделяются из `frame_pool`; пул сбрасывается в конце `renderer::render`. Указатель может остаться ненулевым, но после сброса его нельзя считать действительным ([sky_renderer.cpp](../src/hyperlib/renderer/sky_renderer.cpp), [view.cpp](../src/hyperlib/renderer/view.cpp)).
+- **Очередь мира.** Сырые указатели на геометрию, эффекты и текстуры живут только в пределах прохода; после `render`/`depth_prepass` счётчик обнуляется. Владение исходными объектами остаётся у сцены/стриминга, а не у `world_renderer`.
+- **Списки и цели.** `light_streak::list` и `render_target::targets` адресованы в памяти игры; проект не создаёт для них независимое хранилище.
+- **Потоки.** В исходниках нет примитивов синхронизации; `global::frame_counter` инкрементируется обычным `++`. Модель «один поток рендера» выглядит вероятной по структуре, но потокобезопасность и допустимость внешнего доступа к этим данным **unknown**.
+
+## Нерешённое
+
+- Точное соответствие адресов и раскладок конкретной сборке `NFSC.exe`, её базовому адресу и модификациям; идентификатор исследованного файла приведён в [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md).
+- Семантика многих полей и констант: `some_value_00AB0BE8`, `some_value_00AB0BEC`, `some_value_00A65240`, `unknown_[2]` в `rain_renderer`, `data_0x10` в `post_process`, поля `rain` после `data_0x3828`.
+- Почему `shadowmap_render_target::resolution_x` и `resolution_y` оба указывают на `0x00715091` (адрес в кодовой секции) и что это означает на практике.
+- Совпадение адреса у `rotate_skydome_` и `draw_sky_in_main_views_`: какое имя отражает ��сходный смысл.
+- Владелец `frame_delta` (`0x00A99A5C`) и `render_state_flag` (`0x00B74DF9`); в коде это прямо помечено как неизвестное.
+- Точные хеши/имена `attrib::gen::timeofdaylighting` и значения четырёх «безымянных» записей.
+- Полная эквивалентность per-view проходов оригиналу: код содержит `#TODO` и `#FORCARBON`-вопросы (например, число стадий текстур `8`, несоответствие downscale в отражении, необходимость `world_renderer::render` внутри отражения).
+- Потокобезопасность, синхронизация с стримингом и актуальность снимков данных между фазами кадра.
+- Поведение при ошибках создания D3D-ресурсов за пределами явно обработанных ветвей.
+
+Сборка и игровые проверки при подготовке этого документа не выполнялись.

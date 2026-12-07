@@ -1,0 +1,129 @@
+# Память и стример Hyperlib
+
+## Назначение
+
+Документ описывает файлы `src/hyperlib/memory` и `src/hyperlib/streamer` проекта Hyperlinked: собственные аллокаторы, пулы и подсистему потоковой загрузки секций. Это описание по исходникам, а не публичный API. Все утверждения ниже взяты из кода; где поведение, конфигурация или соответствие конкретному исполняемому файлу не установлены, это помечено как неизвестное. Документ не подтверждает работу в игре, потокобезопасность или точные адреса в конкретной сборке `NFSC.exe`.
+
+## Карта файлов
+
+| Файл | Роль | Ключевые типы/функции |
+|---|---|---|
+| [memory.hpp](../src/hyperlib/memory/memory.hpp) | Фасад кучи: типы пулов, упаковка параметров аллокации, шаблоны `allocate`/`destroy` | `memory`, `pool_type`, `memory_pool_info`, `create_allocation_params` |
+| [memory.cpp](../src/hyperlib/memory/memory.cpp) | Реализация фасада и диспетчеризация аллокации по пулам | `memory::initialize`, `ware_malloc`, `largest_malloc`, `memory::free` |
+| [memory_pool.hpp](../src/hyperlib/memory/memory_pool.hpp) | Базовый пул со списками свободных/занятых блоков и override-интерфейсом | `memory_pool`, `override_info`, `alloc_block`, `free_block`, `buffer_block` |
+| [memory_pool.cpp](../src/hyperlib/memory/memory_pool.cpp) | Алгоритмы выделения и освобождения, слияние блоков, best fit, диагностика | `allocate_memory_internal`, `add_free_memory`, `release_memory`, `verify_pool_integrity_internal` |
+| [fast_mem.hpp](../src/hyperlib/memory/fast_mem.hpp) | Быстрый аллокатор малых блоков со списками по `0x10` | `fast_mem`, `free_block`, `block_desc`, `alloc_desc` |
+| [fast_mem.cpp](../src/hyperlib/memory/fast_mem.cpp) | Инициализация, расширение, раздача из списков, `core_alloc`/`core_free` | `malloc`, `free`, `create_block`, `split_or_expand` |
+| [ea_allocator.hpp](../src/hyperlib/memory/ea_allocator.hpp) | Интерфейс внешнего аллокатора EA и теги запросов | `ea_allocator`, `tag_type`, `tag_value_pair`, `i_allocator` |
+| [ea_allocator.cpp](../src/hyperlib/memory/ea_allocator.cpp) | Пустой файл; реализаций в исходниках нет | — |
+| [frame_pool.hpp](../src/hyperlib/memory/frame_pool.hpp) | Линейный пул кадровых буферов | `frame_pool`, `frame_buffer`, `instance` |
+| [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) | Реализация линейного пула и мосты к нативным буферным функциям | `init`, `malloc`, `reset`, `allocate_buffers`, `malloc_matrix` |
+| [slot_pool.hpp](../src/hyperlib/memory/slot_pool.hpp) | Пул слотов с расширением цепочкой и менеджер пулов | `slot_pool`, `instance_pool<T>`, `slot_pool_manager`, `flags` |
+| [slot_pool.cpp](../src/hyperlib/memory/slot_pool.cpp) | Цепочки слотов, расширение, `trim`, менеджер | `flush`, `malloc_array`, `expand`, `get_slot_number`, `get_allocated_slot` |
+| [ts_memory_pool.hpp](../src/hyperlib/memory/ts_memory_pool.hpp) | Расширяемый пул стримера, подключаемый через `override_info` | `ts_memory_pool`, `heap_buffer`, `heap_header` |
+| [ts_memory_pool.cpp](../src/hyperlib/memory/ts_memory_pool.cpp) | Куча с выравниванием `0x80` и дополнительными буферами | `allocate_memory`, `release_memory`, `get_override_info` |
+| [streamer.hpp](../src/hyperlib/streamer/streamer.hpp) | Состояние стримера, секции, диски, позиции игроков | `streamer`, `section`, `disc_bundle`, `position_entry`, `loading_phase` |
+| [streamer.cpp](../src/hyperlib/streamer/streamer.cpp) | Фазы загрузки и выгрузки, приоритеты, переключение зон | `handle_loading`, `allocate_section_memory`, `switch_zones`, `wait_for_current_loading_to_complete` |
+| [sections.hpp](../src/hyperlib/streamer/sections.hpp) | Провайдер номеров секций и менеджер видимости | `game_provider`, `visible_section`, `boundary`, `drivable`, `manager` |
+| [sections.cpp](../src/hyperlib/streamer/sections.cpp) | Разбор чанков видимости, границы, загрузки, `user_info` | `loader`, `find_closest_boundary`, `get_distance_outside` |
+| [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) | Карта параметров, слои и аксессоры | `parameter_map`, `accessor`, `layer`, `manager` |
+| [parameter_map.cpp](../src/hyperlib/streamer/parameter_map.cpp) | Пустой файл; реализаций в исходниках нет | — |
+| [track_path.hpp](../src/hyperlib/streamer/track_path.hpp) | Зоны и барьеры трассы | `track_path`, `zone`, `barrier`, `zone_info`, `manager` |
+| [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) | Реализация сброса барьеров и мосты к нативным функциям | `disable_all_barriers`, `enable_barriers`, `find_zone` |
+
+## Контракты и инварианты
+
+### Аллокаторы и заголовки блоков
+
+`memory` в [memory.hpp](../src/hyperlib/memory/memory.hpp) задаёт `pool_type`: `main = 0x00`, `streamer = 0x07`, `online = 0x08`, `count = 0x10`. В 32-битной сборке `memory_alignment` равна `0x04`, при `TARGET_64BIT` — `0x08`.
+
+Параметры аллокации упакованы в `std::uint32_t`:
+
+- номер пула — младшие 4 бита (`params & 0x0F`);
+- `start_from_top` — бит 6;
+- `use_best_fit` — бит 7;
+- выравнивание читается как `(params >> 6) & 0x1FFC`, записывается как `(alignment >> 2) << 8`;
+- смещение читается как `(params >> 17) & 0x1FFC`, записывается как `(offset >> 2) << 19`.
+
+`memory::create_allocation_params` собирает эти поля, а `overwrite_pool`, `overwrite_alignment` и `toggle_top_start` меняют отдельные части без пересборки целого. `memory::initialize_pool` по умолчанию задаёт `top_means_larger_address = false`, `overflow_pool_number = -1` и `default_alignment = 0x10`.
+
+`memory_pool` в [memory_pool.hpp](../src/hyperlib/memory/memory_pool.hpp) хранит заголовок `alloc_block` непосредственно перед возвращаемым указателем. `allocation_magic`, `allocation_pool` и `allocation_size` читают его как `(alloc_block*)ptr - 1`. Магии: `free_magic = 0x44443333`, `alloc_magic = 0x22`, `alloc_override_magic = 0x69`; отладочные заполнители — `0xEEEEEEEE` для свободной памяти и `0xAAAAAAAA` для выделенной. `minimum_allocation()` равно `sizeof(alloc_block)`.
+
+`memory::free` в [memory.cpp](../src/hyperlib/memory/memory.cpp) освобождает блок только при совпадении магии: обычная магия возвращает память в `memory_pool`, override-магия вызывает `override_info::release_memory`, иначе `HYPER_FAIL`. Двойное освобождение или чужой указатель не поддерживаются.
+
+`memory_pool::allocate_memory_internal` выравнивает размер по `memory::memory_alignment` и поднимает минимум до `0x10`. Свободные блоки хранятся в списке, отсортированном по адресу, и при освобождении соседние блоки сливаются. Остаток после выделения допускается равным нулю или не меньше `0x10`. При `use_best_fit` выбирается блок с наименьшим остатком, иначе первый подходящий; направление обхода зависит от `start_from_top`. Если подходящего блока нет, пул выделяет через `::malloc` дополнительный буфер не меньше `100 KiB`, добавляет его как свободную память и повторяет попытку. Владение этим буфером остаётся у пула.
+
+`fast_mem` в [fast_mem.hpp](../src/hyperlib/memory/fast_mem.hpp) держит `free_lists_[0x40]` с шагом `0x10`: размеры до `0x400` раздаются из списков, большие — через `core_alloc`. `core_alloc` использует `ea_allocator::i_allocator`, если он задан, иначе `memory::malloc` в пул `main`. `emergency_initialization` задаёт `bytes = 0x232000`, имя `"gFastMem"`, `expansion_size = 0x2000`, `track_max = 0x19C`.
+
+`ea_allocator` в [ea_allocator.hpp](../src/hyperlib/memory/ea_allocator.hpp) описывает интерфейс `i_allocator` с `alloc`, `free`, `add_ref`, `release` и теги `none`, `debug_name`, `alignment`, `offset`, `start_from_bottom`. Это только интерфейс: [ea_allocator.cpp](../src/hyperlib/memory/ea_allocator.cpp) пуст.
+
+### Раскладки и ASSERT_SIZE
+
+Размеры, зафиксированные в исходниках:
+
+- `memory::memory_pool_info` — `0x10` (ветка без `USE_HYPER_MEMORY`);
+- `fast_mem::free_block` — `0x04`, `block_desc` — `0x10`, `alloc_desc` — `0x10`, сам `fast_mem` — `0x334`;
+- `ea_allocator::tag_value_pair` — `0x0C`, `i_allocator` — `0x04`;
+- `memory_pool::override_info` — `0x20`, `memory_pool` — `0x64` (обе только при отсутствии `USE_HYPER_MEMORY`);
+- `slot_pool` — `0x30 + sizeof(slot_pool::entry)`, `slot_pool_manager` — `0x0C`;
+- `streamer::barrier` — `0x10`, `info` — `0x08`, `disc_bundle` — `0x1C`, `disc_bundle::member` — `0x08`, `section` — `0x5C`, `position_entry` — `0x90`, сам `streamer` — `0x780`;
+- `visible_section::pack` — `0x0C`, `boundary` — `0x38`, `drivable` — `0x14`, `loading` — `0x4C`, `elev_poly` — `0x40`, `textures` — `0x450`, `super` — `0x30`, `override_object` — `0x4C`, `used_in_section_info` — `0x634`, `overlay` — `0x3C`, `overlay::entry` — `0x06`, `bit_table` — `0x15E`, `user_info` — `0x1C`, `unallocated_user_info` — `0x08`, `group_info` — `0x08`, `manager` — `0x683C`;
+- `parameter_map::quad8` — `0x04`, `quad16` — `0x08`, `accessor` — `0x1C`, `accessor_blend` — `0x24`, `accessor_blend_by_distance` — `0x34`, `header` — `0x24`, `layer` — `0x28`, `manager` — `0x08`;
+- `track_path::zone` — `0x4C`, `barrier` — `0x18`, `zone_info` — `0x4C`, `manager` — `0x570`.
+
+`memory_pool.hpp` задаёт точные смещения полей `buffer_block`, `free_block` и `alloc_block` для 32- и 64-битной раскладки. В `alloc_block` есть `size`, `requested_size`, `pool_number`, `magic_number`, `prepad`, `postpad`; при `TRACE_HEAP_ALLOCATIONS` вместо `postpad` хранятся `debug_line` и `debug_text`. `streamer::disc_bundle` и `visible_section::boundary`/`drivable`/`overlay` содержат массивы переменной длины (`members[1]`, `points[1]`, `visible_sections[1]`, `entries[1]`), поэтому фактический размер элемента зависит от счётчика и не равен `ASSERT_SIZE`.
+
+### Владение
+
+`memory::allocate<T>` выделяет память в пуле `main` с выравниванием `0x10` и выполняет placement-new; `memory::destroy<T>` вызывает деструктор и затем `memory::free`.
+
+`frame_pool` владеет цепочкой `frame_buffer`, память под которую выделена через `memory::malloc`; `reset` оставляет первый буфер и освобождает остальные, `destroy` освобождает все. `slot_pool` владеет слотами цепочки: головной пул создаётся менеджером, `expand` добавляет новые пулы, `trim` освобождает пустые расширения через `memory::free`, а `delete_slot_pool` освобождает всю цепочку. `ts_memory_pool` владеет дополнительными `heap_buffer` из пула `main`, но не освобождает переданный извне `super_buffer_`; `close` освобождает только `heap_list_`.
+
+`streamer` владеет памятью секций, выделенной из пула `streamer`; `unload_section` и `free_section_memory` возвращают её через `memory::free`. Указатели `sections`, `discs`, `barriers` и `the_info` указывают внутрь загруженных чанков загрузчика, а не являются собственностью стримера; `unloader` обнуляет их. Секция при `status == activated` дополнительно выгружает чанки через `loader::unload_chunks`.
+
+## Нативные адреса и мосты
+
+Адреса ниже записаны в проекте как абсолютные адреса 32-битного процесса. Это ссылки на глобальные объекты или функции игры, поверх которых построены C++-обёртки; применимость к конкретному EXE, его базовому адресу и модификациям не установлена. Где `.cpp` не реализует логику, а вызывает `call_function<...>(address)`, реконструирован только интерфейс вызова, но не тело нативной функции.
+
+| Адрес/мост | Объект или функция | Файл |
+|---|---|---|
+| `0x00A84D00`, `0x00A84B18`, `0x00A84C20` | `memory::pools_`, `pool_infos_`, `pool_ptr_` (ветка без `USE_HYPER_MEMORY`) | [memory.hpp](../src/hyperlib/memory/memory.hpp) |
+| `0x00A853A0`, `0x00A4E298`, `0x00A85374`, `0x00A8539C` | `initialized_`, `free_unused_buffers_`, `auto_verify_pool_integrity_`, `total_allocations_` | [memory.hpp](../src/hyperlib/memory/memory.hpp) |
+| `0x00A99720` | `fast_mem::instance` | [fast_mem.hpp](../src/hyperlib/memory/fast_mem.hpp) |
+| `0x00A87C68` | `slot_pool_manager::instance` | [slot_pool.hpp](../src/hyperlib/memory/slot_pool.hpp) |
+| `0x00557F90`, `0x00557FF0`, `0x00558040`, `0x00557F80`, `0x00402850` | Мосты `frame_pool::allocate_buffers`, `free_buffers`, `reset_buffers`, `current_buffer_size`, `malloc_matrix` | [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) |
+| `0x00B70650` | `streamer::instance` | [streamer.hpp](../src/hyperlib/streamer/streamer.hpp) |
+| `0x00B68F68` | `streamer::section_table_memory_` размером `2800 / CHAR_BIT` | [streamer.hpp](../src/hyperlib/streamer/streamer.hpp) |
+| `0x00B69CD0` | `visible_section::manager::instance` | [sections.hpp](../src/hyperlib/streamer/sections.hpp) |
+| `0x00A72C2C`, `0x00A71C1C`, `0x00B69BE8`, `0x00A72C30` | `section_lod_offset`, `current_zone_number`, `zone_boundary_model`, `group_info_table` | [sections.hpp](../src/hyperlib/streamer/sections.hpp) |
+| `0x00B75078`, `0x00A7AAF0`, `0x00B75058`, `0x00A8E96C`, `0x00A8E5D4`, `0x00A8E80C`, `0x00A7AB58`, `0x00B43130` | Статические ссылки на `accessor` (дождь, ветер, облака, реверберация, речь, эмбиент, туман, вспышки) | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) |
+| `0x00B77A54`, `0x00B70E14`, `0x00B70DE0`, `0x00B437FC`, `0x00B437C8` | Статические ссылки на `accessor_blend_by_distance` | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) |
+| `0x00B77D20`, `0x00B77D18` | `parameter_map::manager::initialized`, `instance` | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) |
+| `0x00B70EA0` | `track_path::manager::instance` | [track_path.hpp](../src/hyperlib/streamer/track_path.hpp) |
+| `0x007A2390` | Мост `track_path::manager::enable_barriers` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
+| `0x0079DC60` | Мост `track_path::manager::find_zone` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
+
+Реконструировано в C++: алгоритмы пулов, списки слотов, кадровый и потоковый пулы, разбор чанков видимости, состояние и фазы стримера, таблица номеров секций. Делегировано нативному коду: буферные функции `frame_pool`, включение барьеров и поиск зоны `track_path`. Тела этих функций и их побочные эффекты в исходниках не восстановлены.
+
+## Владение, время жизни и потоки
+
+`memory_pool` синхронизируется по-разному в зависимости от конфигурации: при `USE_HYPER_MEMORY` и `CONCURRENT_POOL_ACCESS` используется `std::mutex`; без `USE_HYPER_MEMORY` — `bmutex` через `LOCK_MUTEX`. При `USE_HYPER_MEMORY` без `CONCURRENT_POOL_ACCESS` блокировки в `allocate_memory` отсутствуют. `memory::pool_infos_` и выбор пула в `memory.cpp` отдельной блокировкой не защищены.
+
+`fast_mem` содержит поле `locks_`, но в исходниках видно только его чтение в `split_or_expand`; реального захвата блокировки нет. `slot_pool`, `frame_pool`, `ts_memory_pool`, `parameter_map` и `visible_section::manager` собственных блокировок не показывают; `frame_pool::instance` и `slot_pool_manager::instance` глобальны.
+
+`streamer` не содержит мьютексов. `wait_for_current_loading_to_complete` в цикле вызывает `handle_loading`, `loader::service_resource_loading` и `utils::thread_yield(8u)`. Загрузка файлов асинхронна: `load_section` и `load_disc_bundle` ставят файлы в очередь `file::add_queued_file`, а статические callbacks `section_loaded_callback_static` и `disc_bundle_loaded_callback_static` вызывают методы экземпляра. В каком потоке вызываются эти callbacks и безопасно ли параллельное обращение к стримеру, неизвестно.
+
+Время жизни объектов между фазами: секция проходит `unloaded → allocated → loading → loaded → activated` и обратно при выгрузке. `jettison_section` может снять секцию с текущего набора, сохранив её в `jettisoned_sections[64]` до `unjettison_sections`. Указатели в `current_sections[256]` временны и очищаются в `remove_current_streaming_sections`.
+
+## Нерешённое
+
+- Какая комбинация `USE_HYPER_MEMORY`, `USE_HYPER_STREAMER`, `USE_HYPER_VISIBILITY`, `TARGET_64BIT`, `CONCURRENT_POOL_ACCESS`, `TRACE_HEAP_ALLOCATIONS` и `_DEBUG` соответствует конкретной сборке, неизвестно.
+- Соответствие записанных адресов конкретной версии `NFSC.exe` и её базовому адресу не проверялось; в исходниках есть только числовые адреса для 32-битного процесса.
+- [ea_allocator.cpp](../src/hyperlib/memory/ea_allocator.cpp) и [parameter_map.cpp](../src/hyperlib/streamer/parameter_map.cpp) пусты: реализация интерфейсов EA-аллокатора и карты параметров в этих файлах отсутствует.
+- `fast_mem::assign_to_free` объявлена как `bool`, но не возвращает значение в конце выполнения; наблюдаемое поведение и его последствия не установлены.
+- Назначение массивов `track_`, `alloc_`, `avail_` и `track_max_` в `fast_mem` частично не прослеживается: заполнение `track_` в исходниках не показано.
+- Для `ts_memory_pool` при `USE_HYPER_MEMORY` набор аргументов конструктора `override_info` в исходнике не совпадает с объявленной сигнатурой; какая конфигурация реально собирается, неизвестно.
+- Семантика и владение данными в `parameter_map` (слои, `quad_data8`/`quad_data16`, `field_types`/`field_offsets`) не установлены: реализации нет.
+- Поведение `track_path::find_zone` и `enable_barriers` определяется нативными функциями; реконструкция ограничена вызовом.
+- Точное поведение `frame_pool::allocate_buffers`, `free_buffers`, `reset_buffers`, `current_buffer_size` и `malloc_matrix` в нативном коде не установлено.
+- Согласованность данных между 32- и 64-битными раскладками `alloc_block` и `memory_pool` не проверялась сборкой.

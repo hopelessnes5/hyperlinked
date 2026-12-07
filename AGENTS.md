@@ -5,5 +5,6 @@
 - When comparing with the original executable, use REA/Ghidra read-only. Compare evidence with the current source, distinguish observations from assumptions, and preserve uncertainty where types, ownership, or runtime behavior are not established.
 - The latest user instruction prohibits builds and mechanical tests. Do not run them unless the user changes that instruction. Explain what was checked logically and what remains unverified.
 - When committing is authorized, group related work into substantial thematic commits; avoid splitting one direction into small commits. Follow the review requirements of the current task.
+- Start with `docs/README.md`: it indexes the research notes and the subsystem documentation that covers every source file. Use the relevant page before exploring a subsystem, and keep it updated when behavior or structure changes.
 - For render, camera, lighting, and plugin integration context, start with `docs/RENDER_CAMERA_LIGHTS.md` and the current source. `rea-temp/` is ignored local evidence and may not exist in another checkout; do not assume it is distributed or current.
 - Use `.agents/skills/hyperlinked-reconstruction/SKILL.md` for native EXE/source comparisons and `.agents/skills/hyperlinked-render-data/SKILL.md` for renderer, camera, light, and plugin data-flow work.

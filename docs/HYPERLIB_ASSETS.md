@@ -1,0 +1,171 @@
+# hyperlib/assets
+
+## Назначение
+
+Каталог `src/hyperlib/assets` содержит реконструкцию структур данных, перечислений и части функций оригинального исполняемого файла, отвечающих за ассеты: геометрию и модели, текстуры, эмиттеры и вспышк��, источники света, загрузчик чанков, сцену (scenery), пропы, триггеры, сплайны, PCA/UCAP-веса, `udata`/`ugroup` и анимации мира. Большинство заголовков описывают бинарные раскладки, проверяемые через `ASSERT_SIZE`; часть `.cpp`-файлов пуста и содержит только объявления, а часть реализует логику либо напрямую, либо через вызовы по абсолютным адресам (`call_function`).
+
+## Карта файлов
+
+| Файл | Роль | Ключевые типы/функции |
+| --- | --- | --- |
+| [aabb.hpp](../src/hyperlib/assets/aabb.hpp) | Описание узла и дерева AABB | `aabb_node`, `aabb_tree`, `contains`, `query_leaf` |
+| [aabb.cpp](../src/hyperlib/assets/aabb.cpp) | Реализация поиска листа по точке | `aabb_node::contains`, `aabb_tree::query_leaf_internal`, `aabb_tree::query_leaf` |
+| [emitters.hpp](../src/hyperlib/assets/emitters.hpp) | Структуры системы эмиттеров/частиц | `emitter`, `flags`, `library`, `fx_trigger`, `particle`, `acid_particle_cloud`, `acid_effect`, `acid_emitter`, `system` |
+| [emitters.cpp](../src/hyperlib/assets/emitters.cpp) | Пустой файл реализации | — |
+| [flares.hpp](../src/hyperlib/assets/flares.hpp) | Структуры световых вспышек (flares) | `flare`, `type`, `flags`, `reflection`, `render`, `instance`, `pack`, `params` |
+| [flares.cpp](../src/hyperlib/assets/flares.cpp) | Пустой файл реализации | — |
+| [geometry.hpp](../src/hyperlib/assets/geometry.hpp) | Геометрия: материалы, меши, solid-объекты, модели, иерархия | `light_material`, `geometry`, `mesh_entry`, `platform_info`, `solid`, `list_header`, `model`, `hierarchy` |
+| [geometry.cpp](../src/hyperlib/assets/geometry.cpp) | Реализация работы с моделями и поиска solid | `model::init/uninit/connect`, `apply_replacement_texture_table`, `platform_info::create_vertex_buffers`, `geometry::find_solid` |
+| [lights.hpp](../src/hyperlib/assets/lights.hpp) | Описание источников света и их контекстов | `light`, `type`, `attenuation`, `shape`, `instance`, `pack`, `shaper`, `shaper_rigorous`, `dynamic`, `dynamic_pack`, `context` |
+| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Пустой файл реализации | — |
+| [loader.hpp](../src/hyperlib/assets/loader.hpp) | Интерфейс загрузчика чанков и таблицы загрузки | `loader`, `streaming_entry`, `table`, статические методы загрузки |
+| [loader.cpp](../src/hyperlib/assets/loader.cpp) | Обработка чанков, разбиение temp/perm, fixup таблиц | `service_resource_loading`, `load_chunks`, `verify_chunk_integrity`, `split_temp_perm_chunks`, `clobber_perm_chunks`, `load_temp_perm_chunks`, `post_load_fixup`, `fixup_tables_plat` |
+| [pca.hpp](../src/hyperlib/assets/pca.hpp) | Описание PCA/UCAP-весов | `pca`, `channel_info`, `ucap_frame_weights`, `weights`, `blend_data`, `ucap_binder`, `blend_ucap` |
+| [pca.cpp](../src/hyperlib/assets/pca.cpp) | Реализация смешивания UCAP-кадров | `pca::blend_ucap` |
+| [props.hpp](../src/hyperlib/assets/props.hpp) | Спавнеры пропов и их паки | `props`, `spawner`, `spawner_pack`, `sync_overrides` |
+| [props.cpp](../src/hyperlib/assets/props.cpp) | Перенаправление на нативную функцию | `props::sync_overrides` |
+| [scenery.hpp](../src/hyperlib/assets/scenery.hpp) | Описание сцены: флаги, инфо, инстансы, группы, пакеты | `instance_flags`, `scenery`, `info`, `instance`, `tree_node`, `group`, `override_info`, `custom`, `section_box`, `pack` |
+| [scenery.cpp](../src/hyperlib/assets/scenery.cpp) | Загрузка/выгрузка секций сцены, групп и иерархии | `group::enable/disable/find/loader/unloader`, `scenery::loader`, `loader_scenery_section`, `loader_override_infos`, `loader_model_hierarchy` |
+| [spline.hpp](../src/hyperlib/assets/spline.hpp) | Описание быстрого сплайна | `quick_spline`, `basis_type`, `end_point_type` |
+| [spline.cpp](../src/hyperlib/assets/spline.cpp) | Пустой файл реализации | — |
+| [textures.hpp](../src/hyperlib/assets/textures.hpp) | Описание текстур, паков, анимаций и их статических таблиц | `texture`, `render_state`, `compression_type`, `info`, `pack`, `animation`, `page_range` |
+| [textures.cpp](../src/hyperlib/assets/textures.cpp) | Инициализация render state, прокрутка, анимация текстур | `render_state::initialize`, `get_texture_info`, `get_texture_page_range`, `set_e_texture_key`, `get_scroll_s/t`, `get_scroll`, `update_animations` |
+| [track.hpp](../src/hyperlib/assets/track.hpp) | Информация о солнце и треке | `sun_info`, `sun_texture`, `sun_alpha`, `layer`, `track_info` |
+| [track.cpp](../src/hyperlib/assets/track.cpp) | Пустой файл реализации | — |
+| [triggers.hpp](../src/hyperlib/assets/triggers.hpp) | Триггеры track-секций | `trigger`, `event_id`, `parameter_type`, `instance`, `pack` |
+| [triggers.cpp](../src/hyperlib/assets/triggers.cpp) | Пустой файл реализации | — |
+| [udata.hpp](../src/hyperlib/assets/udata.hpp) | Общие заголовки пользовательских данных | `ptr_offset`, `udata`, `ugroup`, `uheader` |
+| [udata.cpp](../src/hyperlib/assets/udata.cpp) | Пустой файл реализации | — |
+| [world_anims.hpp](../src/hyperlib/assets/world_anims.hpp) | Описание анимаций мира | `world_anim`, `rt_flags`, `rt_node`, `tree`, `library`, `instance`, `tree_pool`, `header` |
+| [world_anims.cpp](../src/hyperlib/assets/world_anims.cpp) | Разбор чанков анимаций, слияние библиотечных анимаций | `find_library_tree`, `loader`, `unloader`, методы `instance` и `tree_pool` |
+
+## Контракты и инварианты
+
+### Размеры и раскладка (`ASSERT_SIZE`)
+
+Все структуры проверяются статическими утверждениями размера. Зафиксированы:
+
+- `aabb_node` = `0x30`, `aabb_tree` = `0x10`.
+- `emitter::library` = `0x50`, `library::header` = `0x10`, `fx_trigger` = `0x30`, `effect_attrib_wrapper` = `0x10`, `emitter_attrib_wrapper` = `0x60`, `control` = `0x08`, `particle` = `0x40`, `acid_particle_cloud` = `0xD70`, `acid_effect` = `0xA0`, `acid_emitter` = `0x50`, `system` = `0xF0`.
+- `flare::instance` = `0x30`, `flare::pack` = `0x60`, `flare::params` = `0x2C`.
+- `light_material::instance` = `0xEC`; `geometry::texture_entry` = `0x08`, `light_material_entry` = `0x08`, `position_marker` = `0x50`, `smooth_vertex` = `0x08`, `smooth_vertex_info` = `0x0C`, `normal_smoother` = `0x0C`, `morph_target` = `0x0C`, `edge` = `0x0A`, `edge_list` = `0x08`, `selection_set` = `0x10`, `mesh_entry` = `0x90`, `platform_info` = `0x34`, `solid` = `0xE0`, `list_header` = `0x90`, `model` = `0x18`, `hierarchy` = `0x08 + sizeof(geometry::hierarchy::nodes)`, `hierarchy::map` = `0x1C`, `hierarchy::node` = `0x10`.
+- `light::instance` = `0x60`, `pack` = `0x20`, `shaper` = `0x1C`, `shaper_rigorous` = `0xA0`, `dynamic` = `0x68`, `dynamic_pack` = `0x34`, `context::base` = `0x04`, `context::dynamic` = `0x1D0`, `context::particle` = `0x20`, `context::scenery` = `0x30`.
+- `loader::streaming_entry` = `0x18`, `loader::table` = `0x2004`.
+- `pca::channel_info` = `0x0C`, `ucap_frame_weights` = `0x8C`, `weights` = `0xB0`, `blend_data` = `0x14`.
+- `props::spawner` = `0x40`, `spawner_pack` = `0x10 + sizeof(props::spawner)`.
+- `scenery::info` = `0x48`, `instance` = `0x60`, `tree_node` = `0x30`, `override_info_hookup` = `0x04`, `preculler_info` = `0x80`, `group` = `0x14 + sizeof(group::overrides)`, `override_info` = `0x06`, `pack` = `0x44`.
+- `quick_spline` = `0x2C`.
+- `texture::render_state` = `sizeof(std::uint32_t)`; `page_range` = `0x20` (утверждение продублировано в заголовке дважды), `info` = `0x7C`, `index_entry` = `0x08`, `e_texture` = `0x10`, `pack_header` = `0x7C`, `vram_data_header` = `0x18`, `pack` = `0x28`, `animation` = `0x2C`, `animation::entry` = `0x0C`, `animation::plat` = `0x04`.
+- `sun_info::layer` = `0x24`, `sun_info` = `0x110`.
+- `trigger::instance` = `0x20`, `trigger::pack` = `0x20`.
+- `udata` = `0x10`, `ugroup` = `0x10`, `uheader` = `0x10`.
+- `world_anim::tree_info` = `0x04`, `end` = `0x04`, `rt_node` = `0x74`, `node` = `0x08`, `tree` = `0x44`, `header` = `0x10`, `tree_pool` = `0x504`.
+
+В `geometry.cpp` дополнительно проверяется локальная `replacement_texture_registration` (`ASSERT_SIZE(..., 8)`), а `offsetof(count) == 4` и `offsetof(references) == 6` зафиксированы `static_assert`.
+
+### Форматы данных
+
+- **AABB.** `aabb_node::contains` использует строгое неравенство: `|point - center| < extent` по каждой оси. Лист определяется как узел с `child_count < 0`; внутренний узел перебирает `children[10]` (индексы `int16`). В `query_leaf` под `USE_HYPER_AABB_NONRECURSIVE` используется явный стек на `0x100` элементов, иначе рекурсия от корня, причём при нулевом числе детей корень возвращается как лист.
+- **Эмиттеры.** `flags` — битовая маска (`one_shot`, `delaying`, `start_delay_already_done`, `enabled`, `tracked_emitter`); `particle::variance` упакован в битовое поле (`pad:4`, `rotational_variance:8`, `color_variance:8`, `size_variance:8`, `rotation_axis:3`, `rotation_direction:1`). `library::header` объявлен с `align(0x04)` и при сумме видимых полей `4+4+4+2` имеет утверждённый размер `0x10`, то есть содержит 2 байта выравнивания/неизвестного хвоста.
+- **Текстуры.** `compression_type`, `tileable_type`, `scroll_type`, `alpha_blend_type`, `alpha_usage_type`, `bit_flags` задают числовые коды форматов и режимов. `render_state` — 32-битное битовое поле; `initialize` сначала обнуляет его, затем отображает `blend_type` в константы `D3DBLEND_*`, `tilable_uv` в `D3DTADDRESS_*`, обрезает `bias_level` до 2 бит (`& 3`) и в��ставляет `alpha_test_ref = 11u`. Для `class_key`, равного `0xC509D75C` или `0x754F4DE0`, `sub_sort_key` не ставится; что это за классы, неизвестно (в комментарии источника: «idk what those are»).
+- **Чанки.** Формат чанков подразумевает заголовок `chunk` с `id()`, `size()`, `data()`, `end()`, `is_container()`, `aligned_data(alignment)`, `aligned_size(alignment)`. Глубина рекурсии в `verify_chunk_integrity` и `split_temp_perm_chunks` ограничена `10`, при превышении вызывается `HYPER_FAIL`. Выравнивание при разбиении temp/perm принудительно поднимается до `0x80` через `memory::overwrite_alignment`.
+- **Триггеры.** `parameter_type` хранит уже вычисленные 32-битные хэши имён (`TREE`, `TUNNEL_ENTRY`, `INTERSECTION`, `PILLAR`, `FOUNTAIN`, `TRAFFIC_LIGHT`, `FREEWAY_SIGN`, `LAMPPOST`); `event_id` задаёт числовые идентификаторы событий.
+- **`udata`/`ugroup`.** Битовые поля: у `udata` — `size:24`, `section:5`, `allocated:1`, `embedded:1`, `indexed:1`; у `ugroup` — `group_count:27`, `group_sorted:1`, `data_sorted:1`, `allocated:1`, `embedded:1`, `indexed:1`. `ptr_offset` — объединение `void* pointer` и `uint32 offset`.
+- **PCA/UCAP.** `blend_ucap` берёт `channel_infos[type]`, вычисляет указатели на `vector_buffer`, `ranges`, `min_values` и два массива `short_weights` (для `curr_frame` и `next_frame`), затем для `weight_count` элементов пишет `min + lerp(curr, next, blend) * 0.000015259022f * range`. Константа соответствует `1/65535`.
+- **Анимации мира.** `rt_node::bits` — объединение `frame_count:30`, `is_ping_pong:1`, `is_looping:1`; `tree` содержит до 8 узлов и 8 массивов кадров; `tree_pool` рассчитан на `0x100` инстансов с картой занятости.
+
+### Владение
+
+- Модели сцены создаются и уничтожаются через `geometry::model::pool` (`instance_pool<model>`); отсоединённые модели находятся в `model::unattached_list`.
+- Паки сцены (`scenery::pack`) владеют span-массивами `infos`, `instances`, `tree_nodes`, `preculler_infos`, а также указателями `ngbbs` и `light_tex_list`, которые ссылаются на данные чанков.
+- `acid_particle_cloud`, `acid_effect` и `acid_emitter` размещаются через собственные `instance_pool`; `acid_effect` имеет `ref_count` у облака и `delete_callback`.
+- `loader::load_temp_perm_chunks` выделяет новый блок через `memory::malloc`/`malloc_debug`, освобождает исходный через `memory::free` и возвращает вызывающему новые `memory`/`size`.
+- `world_anim::library_` выделяется вручную через `memory::malloc`/`malloc_debug` для `shared_solid_section` и освобождается в `unloader`; временное дерево `temp_tree_` статическое.
+
+## Нативные адреса и мосты
+
+В заголовках и реализациях сохраняются абсолютные адреса оригинального модуля. Это мосты к реконструкции; фактическая семантика по адресу часто неизвестна и помечена как unknown.
+
+| Файл | Адрес | Что реконструируется/что известно |
+| --- | --- | --- |
+| [aabb.hpp](../src/hyperlib/assets/aabb.hpp), [aabb.cpp](../src/hyperlib/assets/aabb.cpp) | — | Адресов нет; логика реализована в исходнике. |
+| [emitters.hpp](../src/hyperlib/assets/emitters.hpp) | `0x00B42EB8` | `instance_pool<acid_particle_cloud>*&` (пул облаков). |
+| | `0x00B42EB4` | `instance_pool<acid_effect>*&`. |
+| | `0x00B42EB0` | `instance_pool<acid_emitter>*&`. |
+| | `0x00B4BE70` | `emitter::system& instance`. |
+| [flares.hpp](../src/hyperlib/assets/flares.hpp) | — | Адресов нет. |
+| [geometry.hpp](../src/hyperlib/assets/geometry.hpp) | `0x00A6B910` | `light_material::instance*& deafault` (имя с опечаткой в источнике). |
+| | `0x00A6B980` | `float& spec_scale`; `0x009E8FBC` — `float& min_clamp`. |
+| | `0x00A9017C` | `linked_list<list_header>&` (список загруженных solid-наборов). |
+| | `0x00A8FF68` | `instance_pool<model>*&`; `0x00A901A0` — `linked_list<model>& unattached_list`. |
+| | `0x00B70E5C` | `hierarchy::map& instance` (`eastl::map`). |
+| | `0x00A8FFA8` | `float& total_find_time`; `0x00A901A8` — `loader::table& loaded_table`. |
+| [geometry.cpp](../src/hyperlib/assets/geometry.cpp) | `0x00A8EC30` | Массив `replacement_texture_registration[182]`. |
+| | `0x00A8FF6C` | `uint32& active_count` регистраций подмен текстур. |
+| [lights.hpp](../src/hyperlib/assets/lights.hpp) | `0x00B479D4` | `linked_list<pack>& list`. |
+| | `0x00A6C4A0`, `0x00A6CFE0` | `shaper_rigorous& world` и `& scenery`. |
+| | `0x00B4CF20` | `linked_list<dynamic_pack>& list`. |
+| [loader.hpp](../src/hyperlib/assets/loader.hpp) | `0x00A62B74` | `bool& split_vram_data`. |
+| | `0x00A995F8` | `bool& post_load_fixup_disabled`. |
+| | `0x00A995E8` | `size_t& chunk_movement_offset`. |
+| [loader.cpp](../src/hyperlib/assets/loader.cpp) | `0x006B68D0` | `service_resource_loading` вызывает нативную функцию без аргументов. |
+| | `0x006997A0` | `set_delayed_resource_callback(callback, param, non_recursive)`. |
+| | `0x00699320` | Загрузчик отдельного чанка (`CallChunkLoader`) в цикле `load_chunks`. |
+| | `0x006A83A0` | `unload_chunks(memory, size)`. |
+| [pca.hpp](../src/hyperlib/assets/pca.hpp) | `0x00AB0978` | `ucap_binder& ucap_bind` (указатель на функцию-биндер). |
+| [props.hpp](../src/hyperlib/assets/props.hpp) | `0x00B785BC` | `linked_list<spawner_pack>& list`. |
+| [props.cpp](../src/hyperlib/assets/props.cpp) | `0x0080D090` | `sync_overrides()` — вызов нативной функции. |
+| [scenery.hpp](../src/hyperlib/assets/scenery.hpp) | `0x00A99630` | `bool& print_groups`. |
+| | `0x00B71430` | `linked_list<group>& list`. |
+| | `0x00A71C28` | `array<uint8, 0x1000u> enabled_table`. |
+| | `0x00B69BE0` | `span<override_info>& table`. |
+| | `0x00B70640` | `linked_list<pack>& list`. |
+| | `0x00B69BC0`–`0x00B69BCC` | Четыре callback-указателя: model connection/disconnection, section connection/disconnection. |
+| [scenery.cpp](../src/hyperlib/assets/scenery.cpp) | — | Реализовано в исходнике поверх структур; прямых `call_function` нет. |
+| [spline.hpp](../src/hyperlib/assets/spline.hpp) | — | Адресов нет. |
+| [textures.hpp](../src/hyperlib/assets/textures.hpp) | `0x00AB09C8` | `instance_pool<animation::plat>*& pool`. |
+| | `0x00A9006C` | `linked_list<animation>& list`. |
+| | `0x00AB09CC` | `uint32& mipmap_strip_count`. |
+| | `0x00A8FFB0` | `info*& default_texture`. |
+| | `0x00B43040`, `0x00B43038`, `0x00B4303C` | `headlights_texture`, `headlights_clip_texture`, `headlights_xenon_texture`. |
+| | `0x00AB0A44`, `0x00AB0A48`, `0x00AB0A50`, `0x00AB0A4C` | `rvm_texture`, `rvm_mask_texture`, `pip_mask_texture`, `white_16x16_no_alpha_texture`. |
+| | `0x00AB08C0` | `array<info*, 5u> ghost_car_textures`. |
+| | `0x00AB09D0` | `array<IDirect3DCubeTexture9*, 5u> refl_cube_textures`. |
+| | `0x00B42EA8` | `array<uint32, 2u> refl_cube_world_indices`. |
+| | `0x00AB09E4` | `uint32& refl_cube_texture_count`. |
+| | `0x00A921B0` | `loader::table& loaded_table`. |
+| [textures.cpp](../src/hyperlib/assets/textures.cpp) | `0x0055CFD0` | `get_texture_info(key, default_if_not_found, include_unloaded)`. |
+| | `0x0055A100` | `get_texture_page_range(key, bucket)`. |
+| | `0x0055DF50` | `set_e_texture_key(e_texture&, key)`. |
+| [track.hpp](../src/hyperlib/assets/track.hpp) | `0x00A8FFE4` | `span<sun_info>& instances`. |
+| | `0x00A8FFEC` | `sun_info*& current`. |
+| | `0x00A90190`, `0x00A6B950` | `sun_origin` и `sun_origin_normalized`. |
+| [triggers.hpp](../src/hyperlib/assets/triggers.hpp) | — | Адресов нет. |
+| [udata.hpp](../src/hyperlib/assets/udata.hpp) | — | Адресов нет. |
+| [world_anims.hpp](../src/hyperlib/assets/world_anims.hpp) | `0x00A843F8` | `tree_pool& instance`. |
+| | `0x00A9E6A4` | `bool& disable_animations`. |
+| [world_anims.cpp](../src/hyperlib/assets/world_anims.cpp) | `0x00451040` | `instance::add_anim_node(tree&)` (`__thiscall`). |
+| | `0x00459BF0` | `instance::init()` (`__thiscall`). |
+| | `0x0045C740` | `tree_pool::alloc_tree(node_count)` (`__thiscall`). |
+| | `0x0045DC80` | `tree_pool::dealloc_tree(section_number)` (`__thiscall`). |
+
+## Владение, время жизни и потоки
+
+- **Модели.** `geometry::model` связана с `solid` через `model_list`; `connect` сначала отсоединяет от текущего solid, `uninit` освобождает таблицу подмен текстур через счётчик ссылок в регистрациях. `model::init` при ненайденном solid добавляет модель в `unattached_list`.
+- **Счётчик ссылок подмен текстур.** `release_replacement_textures` уменьшает `references`; при нуле запись обнуляется и уменьшается `active_count`. Массив регистраций фиксированного размера `182`.
+- **Сцена.** `scenery::pack` добавляется в `pack::list` (для `shared_scenery_section` — в начало через `add_before`), при выгрузке удаляется. `group::enabled_table` очищается при выгрузке групп, после чего `enabled_table[0] = 1u`. `override_info::table` — span, очищаемый при выгрузке.
+- **Загрузчик.** `load_temp_perm_chunks` меняет владельца буфера: исходный блок освобождается, вызывающий получает новый. `post_load_fixup` сбрасывает глобальные флаги `dirty_solids`, `dirty_textures`, `dirty_animations` после исправления таблиц.
+- **Анимации мира.** `library_` выделяется один раз для `shared_solid_section` и освобождается при выгрузке; для остальных секций используется `tree_pool::dealloc_tree`. Пул рассчитан на `0x100` инстансов.
+- **Потоки.** В исходниках нет примитивов синхронизации, мьютексов или атомарных операций; сведения о потокобезопасности этих структур отсутствуют (unknown). `BENCHMARK()` присутствует в `aabb_tree::query_leaf` и `texture::update_animations`, но его реализация находится вне этого каталога.
+
+## Нерешённое
+
+- Точная семантика многих полей неизвестна и помечена в источнике как unknown: `particle::force_field_data`, `acid_particle_cloud::unknown`, `acid_effect::unk`, `unk0`, `unk1`, `unk_float`, `system::unknown_0`, `data_18`, `data_14`, `mesh_entry::unknown_4`–`unknown_8`, `idk_yet`, `context::dynamic::idk_vector4`, `weights::average`, `texture::info::unknown`, `rt_node::unknown0x6E`.
+- `geometry::mesh_entry::chunk_data` помечен `#TODO`; тип и формат данных чанка не установлены.
+- `track_info` объявлен с `// #TODO` и не содержит полей.
+- `geometry::hierarchy` имеет утверждение `ASSERT_SIZE(geometry::hierarchy, 0x08 + sizeof(geometry::hierarchy::nodes))`; `nodes` — массив `node[1]`, поэтому точная интерпретация выражения зависит от контекста `sizeof` и остаётся неизвестной.
+- `texture::render_state::initialize` содержит магические `class_key` `0xC509D75C` и `0x754F4DE0` с комментарием «idk what those are»; их происхождение неизвестно.
+- `flare::reflection` (`none`, `topo`, `fast`) и `flare::render` (`norm`, `env`, `refl`, `cat_p1`, `cat_p2`) описаны перечислениями, но их влияние на рендер в этом каталоге не реализовано.
+- Часть функций представлена только объявлениями: `texture` (кроме перечисленных в `textures.cpp`), `light_material`, `geometry::hierarchy` и другие; их тела находятся в нативном модуле и не реконструированы здесь.
+- 7 `.cpp`-файлов пусты (`emitters`, `flares`, `lights`, `spline`, `track`, `triggers`, `udata`); файлы содержат только структуры из соответствующих заголовков.
+- Потокобезопасность и межпоточное владение указателями `instance_pool`, `linked_list` и span-массивами не документированы в исходниках (unknown).
