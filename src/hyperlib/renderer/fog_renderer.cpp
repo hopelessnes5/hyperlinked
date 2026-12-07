@@ -1,4 +1,8 @@
+#include <cstring>
+
 #include <hyperlib/renderer/fog_renderer.hpp>
+#include <hyperlib/renderer/camera.hpp>
+#include <hyperlib/streamer/parameter_map.hpp>
 
 namespace hyper
 {
@@ -8,7 +12,125 @@ namespace hyper
 
     auto fog_renderer::query::calculate_fog(const view::base& view, bool unknown) -> std::uint32_t
     {
-        return call_function<std::uint32_t(__thiscall*)(fog_renderer::query*, const view::base&, bool)>(0x007D1F50)(this, view, unknown);
+        // Evidence (NFSC.exe, Ghidra): FUN_007D1F50 (0x007D1F50)
+        // - call shape: __thiscall(query* ECX, view*, bool), returns 1 when fog was written, else 0
+        // - callees: 0x007C8130 distance-blend capture on fog accessor (3-arg, includes 50.0 threshold)
+        //           0x0083F110 zone/index selector (thiscall; native passes ECX=[0x00BBAA8C])
+        //           0x0087EAC0 float-to-int conversion used for packed color bytes
+        // Globals below are address-backed because no project name was identified in src/.
+        auto& fog_state = *reinterpret_cast<std::uint32_t*>(0x00A99BBC);          // observed gate: == 6
+        auto& fog_override_enabled = *reinterpret_cast<std::int32_t*>(0x00B74D64);
+        auto* fog_alt_source = *reinterpret_cast<void**>(0x00BBAA8C);             // pointer object used as gate + ECX for 0x0083F110
+
+        if (fog_state == 6u || fog_override_enabled != 0)
+        {
+            const std::int32_t view_index = static_cast<std::int32_t>(view.id) - 1;
+            auto* fog_accessor = reinterpret_cast<parameter_map::accessor_blend_by_distance*>(
+                reinterpret_cast<std::uintptr_t>(&parameter_map::accessor::normal_fog_accessor) + static_cast<std::uintptr_t>(view_index) * sizeof(parameter_map::accessor_blend_by_distance));
+
+            if (fog_accessor->layer != nullptr)
+            {
+                // 0x007C8130: updates blend distance against last position, then captures/blends fog data.
+                call_function<void(__thiscall*)(parameter_map::accessor_blend_by_distance*, float, float, float)>(0x007C8130)(
+                    fog_accessor,
+                    view.camera->current_key.position.x,
+                    view.camera->current_key.position.y,
+                    50.0f);
+
+                auto read_fog_param = [&](std::uint32_t field_index) -> float
+                {
+                    // Mirrors inlined accessor field read: requires layer+current_data.
+                    if (fog_accessor->layer == nullptr || fog_accessor->current_data == nullptr)
+                    {
+                        return 0.0f;
+                    }
+
+                    const std::int32_t field_offset = fog_accessor->layer->field_offsets[field_index];
+                    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(fog_accessor->current_data) + static_cast<std::int32_t>(field_offset);
+
+                    return address != 0u ? *reinterpret_cast<const float*>(address) : 0.0f;
+                };
+
+                // Field_offsets indices 1..13 are read; index 1 is computed but never dereferenced (dead read).
+                (void)(reinterpret_cast<std::uintptr_t>(fog_accessor->current_data) + static_cast<std::int32_t>(fog_accessor->layer->field_offsets[1]));
+
+                const float color_b = read_fog_param(2u);   // field_offsets[2] (+0x08)
+                const float color_g = read_fog_param(3u);   // field_offsets[3] (+0x0C)
+                const float color_r = read_fog_param(4u);   // field_offsets[4] (+0x10)
+
+                this->falloff = read_fog_param(5u);         // +0x14
+                this->falloff_x = read_fog_param(6u);       // +0x18
+                this->falloff_y = read_fog_param(7u);       // +0x1C
+                this->start = read_fog_param(8u);           // +0x20
+                this->end = read_fog_param(9u);             // +0x24
+                this->power = read_fog_param(10u);          // +0x28
+                this->exponent = read_fog_param(11u);       // +0x2C
+                this->sky_falloff = read_fog_param(12u);    // +0x30
+                this->sky_offset = read_fog_param(13u);     // +0x34
+
+                // Binary packs color as ((R|0xFFFF8000)<<8 | G)<<8 | B using float-to-int conversions (0x0087EAC0).
+                // Color source is field_offsets[4]/[3]/[2] (not the query fields that may hold similar values).
+                const std::uint32_t r = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_r)) | 0xFFFF8000u;
+                const std::uint32_t g = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_g));
+                const std::uint32_t b = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_b));
+                const std::uint32_t packed_color = ((r << 8) | g) << 8 | b;
+                std::memcpy(&this->color, &packed_color, sizeof(packed_color));
+
+                if (fog_override_enabled != 0)
+                {
+                    // Override globals (addresses observed; names unknown).
+                    this->falloff = *reinterpret_cast<float*>(0x00A72C58);
+                    this->falloff_x = *reinterpret_cast<float*>(0x00A72C5C);
+                    this->falloff_y = *reinterpret_cast<float*>(0x00A72C60);
+                    this->start = *reinterpret_cast<float*>(0x00B69C48);
+                    this->end = *reinterpret_cast<float*>(0x00A72C6C);
+                    this->power = *reinterpret_cast<float*>(0x00A72C70);
+                    this->exponent = *reinterpret_cast<float*>(0x00A72C74);
+                    this->sky_falloff = *reinterpret_cast<float*>(0x00A72C84);
+                    this->sky_offset = *reinterpret_cast<float*>(0x00A72C88);
+
+                    const std::uint32_t orv = static_cast<std::uint32_t>(*reinterpret_cast<std::int32_t*>(0x00A72C80));
+                    const std::uint32_t ogv = static_cast<std::uint32_t>(*reinterpret_cast<std::int32_t*>(0x00A72C7C));
+                    const std::uint32_t obv = static_cast<std::uint32_t>(*reinterpret_cast<std::int32_t*>(0x00A72C78));
+                    const std::uint32_t packed_override = ((((orv << 8) | ogv) << 8) | obv) & 0x00FFFFFFu | 0x80000000u;
+                    std::memcpy(&this->color, &packed_override, sizeof(packed_override));
+                }
+
+                return 1u;
+            }
+        }
+        else if (fog_alt_source != nullptr)
+        {
+            // Alternate path: zone-indexed global tables (names/ownership unknown).
+            // Native: MOV ECX,[0x00BBAA8C]; CALL 0x0083F110; result used as dword index (ESI).
+            const std::uint32_t index = call_function<std::uint32_t(__thiscall*)(void*)>(0x0083F110)(fog_alt_source);
+
+            auto& fog_color_b = *reinterpret_cast<float(*)[11]>(0x00A798E4);
+            auto& fog_color_g = *reinterpret_cast<float(*)[11]>(0x00A79910);
+            auto& fog_color_r = *reinterpret_cast<float(*)[11]>(0x00A7993C);
+
+            this->falloff = (*reinterpret_cast<float(*)[11]>(0x00A799C0))[index];
+            this->falloff_x = (*reinterpret_cast<float(*)[11]>(0x00A79A70))[index];
+            this->falloff_y = (*reinterpret_cast<float(*)[11]>(0x00A79A9C))[index];
+            this->start = (*reinterpret_cast<float(*)[11]>(0x00B74D68))[index];
+            this->end = (*reinterpret_cast<float(*)[11]>(0x00A79968))[index];
+            this->power = (*reinterpret_cast<float(*)[11]>(0x00A79A18))[index];
+            this->exponent = (*reinterpret_cast<float(*)[11]>(0x00A79994))[index];
+            this->sky_falloff = (*reinterpret_cast<float(*)[11]>(0x00A79AF4))[index];
+            this->sky_offset = (*reinterpret_cast<float(*)[11]>(0x00A799EC))[index];
+
+            const std::uint32_t r = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_r[index])) | 0xFFFF8000u;
+            const std::uint32_t g = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_g[index]));
+            const std::uint32_t b = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_b[index]));
+            const std::uint32_t packed_color = ((r << 8) | g) << 8 | b;
+            std::memcpy(&this->color, &packed_color, sizeof(packed_color));
+
+            (void)unknown;
+            return 1u;
+        }
+
+        (void)unknown;
+        return 0u;
     }
 
     void fog_renderer::initialize()

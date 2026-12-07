@@ -152,7 +152,80 @@ namespace hyper
 
 	auto view::platform_interface::shadow_map_cull(const vector3& bbox_min, const vector3& bbox_max) const -> visible_state
 	{
-		return call_function<visible_state(__cdecl*)(const vector3&, const vector3&)>(0x0071EF30)(bbox_min, bbox_max);
+		// Native 0x0071EF30. Shadow-map cull/visibility gate against global frustum object 0x00B1E998.
+		// Evidence (REA/Ghidra): pseudo ev_67bf9939387a5f3c4dce520dae28510611c4d90be529e693c077b36b800a3de7,
+		// asm ev_7f8c161af0cc5acb4b1da86519f23dfa8e0e528bd31d499c81345bf45d2c57cb.
+		// Callees followed to establish their contracts: 0x00716060 ev_0db5fea1271906851ede7e503c2d07de0604b6a02a272f7023ae0eb2e27eda17,
+		// 0x00714FD0 ev_e176bb644eae4ac2e110390a45304206a4affd19a03277e2cd8da409097d1f5f,
+		// 0x00715F50 ev_1d92106a47887582a9dfb48cfddc02cbd25913d8368e9f10553b5da9cf895b08.
+		BENCHMARK();
+
+		// OBSERVED address-backed globals (no existing project name found).
+		auto& g_shadow_map_cull_enabled = *reinterpret_cast<std::uint32_t*>(0x00A652D8); // gate flag; only observed xref in 0x71EF30
+		auto& g_shadow_cull_direction = *reinterpret_cast<vector3*>(0x00B1D500); // scaled by -1.0f (0x009C2914) before 0x715F50
+		auto& g_shadow_cull_visible_counter = *reinterpret_cast<std::uint32_t*>(0x00AB0C1C); // incremented on detailed-hit path; adjacent to renderer::shadow_map_trs (0x00AB0C18)
+
+		if (g_shadow_map_cull_enabled == 0u)
+		{
+			return visible_state::partial;
+		}
+
+		struct shadow_bbox
+		{
+			vector3 min;
+			vector3 max;
+		};
+
+		shadow_bbox bbox {};
+		bbox.min = bbox_min;
+
+		// OBSERVED: asm copies only bbox_max.x into all three max components (0x71EF5C..0x71EF78).
+		// Preserved for behavior parity; whether y/z were intentionally ignored is unknown.
+		bbox.max.x = bbox_max.x;
+		bbox.max.y = bbox_max.x;
+		bbox.max.z = bbox_max.x;
+
+		auto* const shadow_frustum = reinterpret_cast<void*>(0x00B1E998); // OBSERVED global frustum/cull object (type/layout unknown)
+
+		const auto frustum_test_bbox = call_function<char(__thiscall*)(void*, const shadow_bbox*)>(0x00716060);
+		// 0x00716060 returns 0 (outside), 1 (intersect) or 2 (inside).
+		const visible_state frustum_state = static_cast<visible_state>(frustum_test_bbox(shadow_frustum, &bbox));
+
+		if (frustum_state == visible_state::outside)
+		{
+			struct shadow_sphere
+			{
+				vector3 center;
+				float radius;
+			};
+
+			shadow_sphere sphere {};
+
+			// 0x00714FD0: bounding sphere from bbox (center = (min+max)*0.5, radius = distance(max,center)).
+			sphere.center = (bbox.min + bbox.max) * 0.5f;
+
+			const vector3 diff = bbox.max - sphere.center;
+			sphere.radius = ::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+
+			vector3 scaled_direction {};
+			scaled_direction.x = g_shadow_cull_direction.x * -1.0f; // 0x009C2914 observed constant -1.0f
+			scaled_direction.y = g_shadow_cull_direction.y * -1.0f;
+			scaled_direction.z = g_shadow_cull_direction.z * -1.0f;
+
+			const auto frustum_test_sphere_dir = call_function<std::uint8_t(__thiscall*)(void*, const shadow_sphere*, const vector3*)>(0x00715F50);
+			const std::uint8_t hit = frustum_test_sphere_dir(shadow_frustum, &sphere, &scaled_direction);
+
+			if (hit == 0u)
+			{
+				return visible_state::outside;
+			}
+
+			++g_shadow_cull_visible_counter;
+			return static_cast<visible_state>(hit);
+		}
+
+		// Native returns 1 for both partial and inside frustum-box results.
+		return visible_state::partial;
 	}
 
 	auto view::instance::calculate_pixelation(std::uint16_t horizontal_fov) -> float
