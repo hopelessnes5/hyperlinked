@@ -15,7 +15,10 @@ namespace hyper
         matrix4x4 camera_matrix;
 
     public:
-        static inline bool& disable_communication = *reinterpret_cast<bool*>(0x00A9E6BC);
+        static inline std::uint32_t& disable_communication = *reinterpret_cast<std::uint32_t*>(0x00A9E6BC);
+
+        // The camera setter updates this word when choosing its matrix source; other uses are unknown.
+        static inline std::uint32_t& camera_matrix_state = *reinterpret_cast<std::uint32_t*>(0x00A8ABB4);
 
         static inline trolli& instance = *reinterpret_cast<trolli*>(0x00A8AB10);
     };

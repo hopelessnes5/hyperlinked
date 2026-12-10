@@ -27,8 +27,10 @@ The files then went through a mechanical pass (`rea-temp/shader_tools/normalize_
 local tooling): shader function names lost the decompiler's trailing underscore,
 single-use temporaries were inlined, every shader function got a
 `// Techniques: ...` annotation with the profiles that use it, and tabs became
-four spaces. A semantic rewrite of the priority shaders (world, car) is the
-next step; the remaining bodies are still the decompiler's structure.
+four spaces. Selected shader bodies, including world and car variants, have
+also been rewritten with descriptive names and expressions. Other bodies
+retain more of the decompiler's structure; these edits are research aids and
+do not establish full equivalence with the original bytecode.
 
 ## Caveats
 

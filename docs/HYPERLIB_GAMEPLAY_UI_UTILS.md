@@ -80,7 +80,7 @@
 
 ### `trolli`
 
-`trolli` содержит четыре `volatile std::uint32_t`: `use_matrix`, `Pad1`, `Pad2`, `Pad3`, затем `matrix4x4 camera_matrix`. Назначение `Pad1..Pad3` unknown. `disable_communication` — `bool` по `0x00A9E6BC`; `instance` — объект по `0x00A8AB10`. `volatile` указывает на возможный доступ из нескольких потоков, но фактическая синхронизация в файлах не показана (unknown).
+`trolli` содержит четыре `volatile std::uint32_t`: `use_matrix`, `Pad1`, `Pad2`, `Pad3`, затем `matrix4x4 camera_matrix`. Назначение `Pad1..Pad3` unknown. `instance` — объект по `0x00A8AB10`. В нативном setter камеры значение по `0x00A9E6BC` читается как 32-битное; проект представляет его как `disable_communication`. Отдельное 32-битное значение `0x00A8ABB4` setter условно переводит в 1 при использовании внешней матрицы и в 0 при использовании переданной матрицы; его владелец и другие потребители неизвестны. `volatile` указывает на возможный доступ из нескольких потоков, но фактическая синхронизация в файлах не показана (unknown).
 
 ### `feng_hud`
 

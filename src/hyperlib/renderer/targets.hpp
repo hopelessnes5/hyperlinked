@@ -631,9 +631,11 @@ namespace hyper
         float camera_depth_of_field;
         float camera_dof_falloff;
         float camera_dof_max_intensity;
-        std::uint32_t has_camera_mover;
+        std::uint8_t has_camera_mover;
+        std::uint8_t unknown_0xB1[3];
         camera_mover_types camera_mover_type;
-        std::uint32_t outside_view_type;
+        std::uint8_t outside_view_type;
+        std::uint8_t unknown_0xB9[3];
         std::uint32_t something_0xBC;
         matrix4x4 projection_matrix;
         matrix4x4 view_matrix;

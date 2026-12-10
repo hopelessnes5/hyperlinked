@@ -121,7 +121,7 @@ namespace hyper
         virtual void set_pov_type() = 0;
         virtual void get_pov_type() const = 0;
         virtual bool is_hood_camera() const = 0;
-        virtual auto outside_pov() const->std::uint32_t = 0;
+        virtual auto outside_pov() const -> std::uint8_t = 0;
         virtual void render_car_pov() = 0;
         virtual auto min_dist_to_wall() -> float = 0;
         virtual auto get_lookback_angle() -> float = 0;

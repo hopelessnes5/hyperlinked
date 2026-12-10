@@ -5,6 +5,9 @@
 namespace hyper
 {
     camera::camera() : 
+        current_key{},
+        previous_key{},
+        velocity_key{},
         clear_velocity(false), 
         last_update_time(0.0f), 
         elapsed_time(1.0f), 
@@ -92,15 +95,27 @@ namespace hyper
 
             if (!trolli::instance.use_matrix || trolli::disable_communication)
             {
+                if (trolli::camera_matrix_state != 0u)
+                {
+                    trolli::camera_matrix_state = 0u;
+                }
+
                 this->current_key.view_matrix = world_to_camera;
             }
             else
             {
-                this->current_key.view_matrix = trolli::instance.camera_matrix;
+                if (trolli::camera_matrix_state == 0u)
+                {
+                    trolli::camera_matrix_state = 1u;
+                }
 
-                this->current_key.view_matrix.row(3u).as_vector3() *= 0.01f;
+                matrix4x4 external_matrix = trolli::instance.camera_matrix;
+                external_matrix.m41 *= 0.01f;
+                external_matrix.m42 *= 0.01f;
+                external_matrix.m43 *= 0.01f;
+                external_matrix.m44 = 1.0f;
 
-                this->current_key.view_matrix.m44 = 1.0f;
+                this->current_key.view_matrix = external_matrix;
             }
 
             matrix4x4 rotation;
@@ -155,11 +170,18 @@ namespace hyper
             {
                 float inverse_lapsed = 1.0f / this->elapsed_time;
 
-                this->velocity_key.position = vector4::scale(vector4::subtract(this->current_key.position, this->previous_key.position), inverse_lapsed);
+                // The native setter updates xyz only, retaining each velocity vector's w.
+                this->velocity_key.position.x = (this->current_key.position.x - this->previous_key.position.x) * inverse_lapsed;
+                this->velocity_key.position.y = (this->current_key.position.y - this->previous_key.position.y) * inverse_lapsed;
+                this->velocity_key.position.z = (this->current_key.position.z - this->previous_key.position.z) * inverse_lapsed;
 
-                this->velocity_key.direction = vector4::scale(vector4::subtract(this->current_key.direction, this->previous_key.direction), inverse_lapsed);
+                this->velocity_key.direction.x = (this->current_key.direction.x - this->previous_key.direction.x) * inverse_lapsed;
+                this->velocity_key.direction.y = (this->current_key.direction.y - this->previous_key.direction.y) * inverse_lapsed;
+                this->velocity_key.direction.z = (this->current_key.direction.z - this->previous_key.direction.z) * inverse_lapsed;
 
-                this->velocity_key.target = vector4::scale(vector4::subtract(this->current_key.target, this->previous_key.target), inverse_lapsed);
+                this->velocity_key.target.x = (this->current_key.target.x - this->previous_key.target.x) * inverse_lapsed;
+                this->velocity_key.target.y = (this->current_key.target.y - this->previous_key.target.y) * inverse_lapsed;
+                this->velocity_key.target.z = (this->current_key.target.z - this->previous_key.target.z) * inverse_lapsed;
 
                 this->velocity_key.noise_frequency_1 = (this->current_key.noise_frequency_1 - this->previous_key.noise_frequency_1) * inverse_lapsed;
 
@@ -189,7 +211,13 @@ namespace hyper
 
                 this->velocity_key.sim_time_multiplier = (this->current_key.sim_time_multiplier - this->previous_key.sim_time_multiplier) * inverse_lapsed;
 
-                this->velocity_key.horizontal_fov = static_cast<std::uint16_t>(static_cast<std::int32_t>(this->current_key.horizontal_fov - this->previous_key.horizontal_fov) * inverse_lapsed);
+                // The game subtracts the angle as a 16-bit value before scaling it.
+                const auto fov_delta = static_cast<std::uint16_t>(this->current_key.horizontal_fov - this->previous_key.horizontal_fov);
+                const double fov_rate = static_cast<double>(fov_delta) / static_cast<double>(this->elapsed_time);
+                constexpr double signed_64_limit = 9223372036854775808.0; // 2^63
+                this->velocity_key.horizontal_fov = fov_rate < signed_64_limit
+                    ? static_cast<std::uint16_t>(static_cast<std::int64_t>(fov_rate))
+                    : 0u;
             }
         }
     }
