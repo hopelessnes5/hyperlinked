@@ -3,7 +3,7 @@
 
 namespace hyper
 {
-    std::int32_t __cdecl detour_el_setup_lights(light::context::dynamic* context, const light::shaper_rigorous* shaper, const vector3* inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base)
+    std::int32_t __cdecl detour_el_setup_lights(light::context::dynamic* context, light::shaper_rigorous* shaper, const vector3* inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base)
     {
         if (context == nullptr)
         {
@@ -24,7 +24,7 @@ namespace hyper
         light_renderer::reset_light_context(*context);
     }
 
-    std::int32_t __cdecl detour_el_setup_light_context(light::context::dynamic* context, const light::shaper_rigorous* shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base)
+    std::int32_t __cdecl detour_el_setup_light_context(light::context::dynamic* context, light::shaper_rigorous* shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base)
     {
         if (context == nullptr || shaper == nullptr)
         {

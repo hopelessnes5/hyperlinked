@@ -323,6 +323,20 @@ namespace hyper
                 }
             }
         }
+        else if (this->active_ && this->has_parameter(parameter_type::WorldViewProj))
+        {
+            // The texture bias can change the selected view-projection while
+            // the reconstruction's effect/matrix/view cache key stays the same.
+            const matrix4x4& view_proj_matrix = use_nonjittered
+                ? view.non_jittered_view_projection_matrix
+                : view.view_projection_matrix;
+
+            matrix4x4 world_view_proj;
+
+            math::multiply_matrix(local_to_world, view_proj_matrix, world_view_proj);
+
+            this->set_matrix(parameter_type::WorldViewProj, world_view_proj);
+        }
     }
 
     void effect::draw_full_screen_quad(::IDirect3DTexture9* texture, bool invert)

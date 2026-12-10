@@ -1,5 +1,4 @@
 #include <hyperlib/renderer/camera.hpp>
-#include <hyperlib/renderer/time_of_day.hpp>
 #include <hyperlib/renderer/light_renderer.hpp>
 
 #pragma warning (disable : 6001)
@@ -11,7 +10,7 @@ namespace hyper
         ::memset(&context, 0, sizeof(light::context::dynamic));
     }
 
-    bool light_renderer::setup_light_context(light::context::dynamic& context, const light::shaper_rigorous& shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base)
+    bool light_renderer::setup_light_context(light::context::dynamic& context, light::shaper_rigorous& shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base)
     {
         light_renderer::reset_light_context(context);
 
@@ -123,7 +122,7 @@ namespace hyper
         return true;
     }
 
-    void light_renderer::setup_lights(light::context::dynamic& context, const light::shaper_rigorous& shaper, const vector3& inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base)
+    void light_renderer::setup_lights(light::context::dynamic& context, light::shaper_rigorous& shaper, const vector3& inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base)
     {
         if (base != nullptr && base->camera != nullptr)
         {
@@ -141,14 +140,13 @@ namespace hyper
 
         std::uint32_t light_count = 0u;
 
-        for (const light::shaper& light : shaper.lights)
+        for (light::shaper& light : shaper.lights)
         {
             float scale = light.color.a;
 
             if (scale != 0.0f)
             {
                 std::uint32_t i = light_count++;
-                bool has_color = true;
 
                 switch (light.mode)
                 {
@@ -161,17 +159,8 @@ namespace hyper
                     break;
 
                 case light::shaper::light_mode::sun_direction:
-                    if (time_of_day::instance != nullptr)
-                        light_renderer::make_sun_direction_light_direction(truest_directions[i], light);
-                    else
-                        has_color = false;
-                    break;
-
                 case light::shaper::light_mode::inverse_sun_direction:
-                    if (time_of_day::instance != nullptr)
-                        light_renderer::make_inverse_sun_direction_light_direction(truest_directions[i], light);
-                    else
-                        has_color = false;
+                    light.color.a = 0.0f;
                     break;
 
                 case light::shaper::light_mode::world_position:
@@ -182,12 +171,12 @@ namespace hyper
                     break;
                 }
 
-                if (has_color)
-                {
-                    colors[i].r = light.color.r * scale * 255.0f;
-                    colors[i].g = light.color.g * scale * 255.0f;
-                    colors[i].b = light.color.b * scale * 255.0f;
-                }
+                // The native routine rereads alpha after its sun-mode store,
+                // then scales each channel alpha-first, even when alpha is zero.
+                scale = light.color.a;
+                colors[i].r = scale * light.color.r * 255.0f;
+                colors[i].g = scale * light.color.g * 255.0f;
+                colors[i].b = scale * light.color.b * 255.0f;
             }
         }
 
@@ -376,28 +365,6 @@ namespace hyper
         math::transform_vector(rotation, direction);
     }
 
-    void light_renderer::make_sun_direction_light_direction(vector3& direction, const light::shaper& light)
-    {
-        light_renderer::make_light_direction_from_sun(direction, time_of_day::instance->sun_direction.as_vector3());
-
-        direction.x = direction.x * 0.0054931641f + light.theta;
-        direction.y = direction.y * 0.0054931641f + light.phi + 90.0f;
-
-        light_renderer::make_light_direction_from_angles(direction, 180.0f + direction.x, 90.0f - direction.y, 1.0f);
-    }
-
-    void light_renderer::make_inverse_sun_direction_light_direction(vector3& direction, const light::shaper& light)
-    {
-        vector3 inverse = -time_of_day::instance->sun_direction.as_vector3();
-
-        light_renderer::make_light_direction_from_sun(direction, inverse);
-
-        direction.x = direction.x * 0.0054931641f + light.theta;
-        direction.y = direction.y * 0.0054931641f + light.phi + 90.0f;
-
-        light_renderer::make_light_direction_from_angles(direction, 180.0f + direction.x, 90.0f - direction.y, 1.0f);
-    }
-
     void light_renderer::make_world_position_light_direction(vector3& direction, const light::shaper_rigorous& shaper, const vector3& inst_pos)
     {
         direction = shaper.position - inst_pos;
@@ -414,13 +381,6 @@ namespace hyper
         direction.x = phi_sin * scale * theta_cos;
         direction.y = phi_sin * scale * theta_sin;
         direction.z = phi_cos * scale;
-    }
-
-    void light_renderer::make_light_direction_from_sun(vector3& direction, const vector3& sun)
-    {
-        direction.z = sun.magnitude();
-        direction.x = math::arc_tan(sun.x, sun.y);
-        direction.y = static_cast<std::uint16_t>(0x4000 - math::arc_sin(sun.z / direction.z));
     }
 
     void light_renderer::query_light_internal(light_renderer::query& query, light_renderer::query_helper& helper, const light::instance& light, const vector3& position)

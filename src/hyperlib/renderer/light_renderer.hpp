@@ -39,15 +39,9 @@ namespace hyper
 
         static void make_camera_space_light_direction(vector3& direction, const light::shaper& light, const matrix4x4& rotation);
 
-        static void make_sun_direction_light_direction(vector3& direction, const light::shaper& light);
-
-        static void make_inverse_sun_direction_light_direction(vector3& direction, const light::shaper& light);
-
         static void make_world_position_light_direction(vector3& direction, const light::shaper_rigorous& shaper, const vector3& inst_pos);
 
         static void make_light_direction_from_angles(vector3& direction, float theta, float phi, float scale);
-
-        static void make_light_direction_from_sun(vector3& direction, const vector3& sun);
 
         static void query_light_internal(query& query, query_helper& helper, const light::instance& light, const vector3& position);
 
@@ -62,7 +56,7 @@ namespace hyper
     public:
         static void reset_light_context(light::context::dynamic& context);
 
-        static bool setup_light_context(light::context::dynamic& context, const light::shaper_rigorous& shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base);
+        static bool setup_light_context(light::context::dynamic& context, light::shaper_rigorous& shaper, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base);
 
         static bool clone_light_context(light::context::dynamic& dst, const matrix4x4& inst_trs, const matrix4x4* camera_trs, const vector3* center, const view::base* base, const light::context::dynamic& src);
 
@@ -70,7 +64,7 @@ namespace hyper
 
         static bool setup_envmap(light::context::dynamic& context, const matrix4x4& inst_trs, const matrix4x4* camera_trs, const vector3* center);
 
-        static void setup_lights(light::context::dynamic& context, const light::shaper_rigorous& shaper, const vector3& inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base);
+        static void setup_lights(light::context::dynamic& context, light::shaper_rigorous& shaper, const vector3& inst_pos, const matrix4x4* inst_trs, const matrix4x4* camera_trs, const view::base* base);
 
         static auto query_light_database(query& query, const vector3& position) -> std::uint32_t;
 
