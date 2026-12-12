@@ -17,7 +17,7 @@
 | [geometry.hpp](../src/hyperlib/assets/geometry.hpp) | Геометрия: материалы, меши, solid-объекты, модели, иерархия | `light_material`, `geometry`, `mesh_entry`, `platform_info`, `solid`, `list_header`, `model`, `hierarchy` |
 | [geometry.cpp](../src/hyperlib/assets/geometry.cpp) | Реализация работы с моделями и поиска solid | `model::init/uninit/connect`, `apply_replacement_texture_table`, `platform_info::create_vertex_buffers`, `geometry::find_solid` |
 | [lights.hpp](../src/hyperlib/assets/lights.hpp) | Описание источников света и их контекстов | `light`, `type`, `attenuation`, `shape`, `instance`, `pack`, `shaper`, `shaper_rigorous`, `dynamic`, `dynamic_pack`, `context` |
-| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Пустой файл реализации | — |
+| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Подготовка, регистрация и отсоединение пакета автомобильного света | `light::prepare_car_lights`, `light::detach_car_lights` |
 | [loader.hpp](../src/hyperlib/assets/loader.hpp) | Интерфейс загрузчика чанков и таблицы загрузки | `loader`, `streaming_entry`, `table`, статические методы загрузки |
 | [loader.cpp](../src/hyperlib/assets/loader.cpp) | Обработка чанков, разбиение temp/perm, fixup таблиц | `service_resource_loading`, `load_chunks`, `verify_chunk_integrity`, `split_temp_perm_chunks`, `clobber_perm_chunks`, `load_temp_perm_chunks`, `post_load_fixup`, `fixup_tables_plat` |
 | [pca.hpp](../src/hyperlib/assets/pca.hpp) | Описание PCA/UCAP-весов | `pca`, `channel_info`, `ucap_frame_weights`, `weights`, `blend_data`, `ucap_binder`, `blend_ucap` |
@@ -167,5 +167,5 @@
 - `texture::render_state::initialize` содержит магические `class_key` `0xC509D75C` и `0x754F4DE0` с комментарием «idk what those are»; их происхождение неизвестно.
 - `flare::reflection` (`none`, `topo`, `fast`) и `flare::render` (`norm`, `env`, `refl`, `cat_p1`, `cat_p2`) описаны перечислениями, но их влияние на рендер в этом каталоге не реализовано.
 - Часть функций представлена только объявлениями: `texture` (кроме перечисленных в `textures.cpp`), `light_material`, `geometry::hierarchy` и другие; их тела находятся в нативном модуле и не реконструированы здесь.
-- 7 `.cpp`-файлов пусты (`emitters`, `flares`, `lights`, `spline`, `track`, `triggers`, `udata`); файлы содержат только структуры из соответствующих заголовков.
+- В шести `.cpp` нет реализации (`emitters`, `flares`, `spline`, `track`, `triggers`, `udata`). Описание типов находится в соответствующих заголовках.
 - Потокобезопасность и межпоточное владение указателями `instance_pool`, `linked_list` и span-массивами не документированы в исходниках (unknown).

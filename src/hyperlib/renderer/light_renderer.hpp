@@ -69,7 +69,13 @@ namespace hyper
         static auto query_light_database(query& query, const vector3& position) -> std::uint32_t;
 
     private:
-        static inline bool& light_query_ignore_distance = *reinterpret_cast<bool*>(0x00B42EE0);
+        static inline std::uint32_t& light_query_ignore_distance = *reinterpret_cast<std::uint32_t*>(0x00B42EE0);
+
+        static inline std::uint32_t& dropped_omni_lights = *reinterpret_cast<std::uint32_t*>(0x00B4CF90);
+
+        static inline std::uint32_t& dropped_spot_lights = *reinterpret_cast<std::uint32_t*>(0x00B4CF8C);
+
+        static inline const float& ambient_influence_threshold = *reinterpret_cast<const float*>(0x009C248C);
 
         static inline bool& enable_echo_irradiance = *reinterpret_cast<bool*>(0x00B42EE4);
 

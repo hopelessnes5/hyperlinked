@@ -281,7 +281,7 @@ namespace hyper
 
     auto light_renderer::query_light_database(light_renderer::query& query, const vector3& position) -> std::uint32_t
     {
-        constexpr std::uint32_t max_lights_allowed = 10u;
+        constexpr std::uint32_t max_static_lights = 10u;
 
         light_renderer::query_helper helper;
 
@@ -293,39 +293,37 @@ namespace hyper
         helper.current_ambient_colour = &helper.ambient_colors[1];
         helper.ambient_sentinel = std::end(helper.ambient_colors);
         helper.total_ambient_influence = 0.0f;
-        helper.smallest_root_ambient_distance = std::numeric_limits<float>::infinity();
+        helper.smallest_root_ambient_distance = std::numeric_limits<float>::max();
         helper.total_light_influence = 0.0f;
         helper.light_hits = 0u;
         helper.ambient_colors[0] = color::black();
 
         for (const light::pack* pack = light::pack::list.begin(); pack != light::pack::list.end(); pack = pack->next())
         {
-            if (helper.light_hits < max_lights_allowed && helper.current_ambient_colour < helper.ambient_sentinel)
+            if (helper.light_hits >= max_static_lights || helper.current_ambient_colour >= helper.ambient_sentinel)
             {
-                const aabb_node* node = pack->tree->query_leaf(position);
+                break;
+            }
 
-                if (node != nullptr)
-                {
-                    std::uint32_t count = static_cast<std::uint32_t>(-node->child_count);
+            const aabb_node* node = pack->tree->query_leaf(position);
+            if (node == nullptr)
+            {
+                continue;
+            }
 
-                    for (std::uint32_t i = 0u; i < count; ++i)
-                    {
-                        light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], position);
-
-                        if (helper.light_hits >= max_lights_allowed)
-                        {
-                            break;
-                        }
-                    }
-                }
+            // Leaf counts are negative. A non-leaf must not become a large unsigned count.
+            const int count = -node->child_count;
+            for (int i = 0; i < count && helper.light_hits < max_static_lights; ++i)
+            {
+                light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], position);
             }
         }
 
         for (const light::dynamic_pack* pack = light::dynamic_pack::list.begin(); pack != light::dynamic_pack::list.end(); pack = pack->next())
         {
-            if (pack->enabled)
+            if (pack->enabled != 0u)
             {
-                for (const light::dynamic* light = pack->lights.begin(); light != pack->lights.end(); light = light->next())
+                for (const light::dynamic* light = pack->lights.begin(); light != nullptr && light != pack->lights.end(); light = light->next())
                 {
                     light_renderer::query_light_internal(query, helper, *light, position);
                 }
@@ -387,42 +385,43 @@ namespace hyper
     {
         if (light.state == light::state::on)
         {
-            float distance = (position - light.position).sqr_magnitude();
-            float radiisqr = light.radius * light.radius;
+            const float distance_squared = (position - light.position).sqr_magnitude();
+            const float radius_squared = light.radius * light.radius;
 
-            if (distance < radiisqr || light_renderer::light_query_ignore_distance)
+            if (distance_squared < radius_squared || light_renderer::light_query_ignore_distance != 0u)
             {
-                float farstart2 = light.far_start * light.far_start;
+                const float far_start_squared = light.far_start * light.far_start;
                 float influence = 1.0f;
 
-                if (distance > farstart2)
+                if (distance_squared > far_start_squared)
                 {
-                    influence = 1.00f - (distance - farstart2) / (radiisqr - farstart2);
+                    influence = 1.0f - (distance_squared - far_start_squared) / (radius_squared - far_start_squared);
                 }
 
                 if (light.type == light::type::ambient)
                 {
-                    color light_color = color(light.color.r, light.color.g, light.color.b, light.intensity);
-
                     if (light.attenuation == light::attenuation::far)
                     {
-                        if (helper.current_ambient_colour < helper.ambient_sentinel && influence > 0.0f)
+                        if (helper.current_ambient_colour < helper.ambient_sentinel)
                         {
                             helper.current_ambient_colour->r = influence * static_cast<float>(light.color.r);
                             helper.current_ambient_colour->g = influence * static_cast<float>(light.color.g);
                             helper.current_ambient_colour->b = influence * static_cast<float>(light.color.b);
                             helper.current_ambient_colour->a = influence * light.intensity;
-                            helper.total_ambient_influence += influence;
-                            helper.current_ambient_colour++;
+                            if (influence > ambient_influence_threshold)
+                            {
+                                ++helper.current_ambient_colour;
+                                helper.total_ambient_influence += influence;
+                            }
                         }
                     }
-                    else if (distance < helper.smallest_root_ambient_distance)
+                    else if (distance_squared < helper.smallest_root_ambient_distance)
                     {
                         helper.root_ambient_colour->r = static_cast<float>(light.color.r);
                         helper.root_ambient_colour->g = static_cast<float>(light.color.g);
                         helper.root_ambient_colour->b = static_cast<float>(light.color.b);
                         helper.root_ambient_colour->a = light.intensity;
-                        helper.smallest_root_ambient_distance = distance;
+                        helper.smallest_root_ambient_distance = distance_squared;
                     }
                 }
                 else
@@ -436,6 +435,14 @@ namespace hyper
                             query.lights[helper.light_hits] = &light;
                             query.influences[helper.light_hits] = influence;
                             helper.light_hits++;
+                        }
+                        else if (light.type == light::type::omni)
+                        {
+                            ++dropped_omni_lights;
+                        }
+                        else
+                        {
+                            ++dropped_spot_lights;
                         }
                     }
                 }

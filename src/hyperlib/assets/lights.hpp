@@ -120,12 +120,21 @@ namespace hyper
         {
         public:
             char name[0x20];
-            bool enabled;
+            std::uint32_t enabled;
             linked_list<dynamic> lights;
 
         public:
             static inline linked_list<dynamic_pack>& list = *reinterpret_cast<linked_list<dynamic_pack>*>(0x00B4CF20);
         };
+
+        // Requires a fresh, unlinked pack with an empty list. Both pack and records
+        // must remain alive at stable addresses until removed from their lists.
+        static auto prepare_car_lights(dynamic_pack& pack, dynamic* records, std::size_t capacity,
+            const char* car_name, color32 headlight_color) -> bool;
+
+        // Call once per successful prepare, with no foreign records or concurrent list access.
+        // Detaches caller-owned storage for reuse without freeing it.
+        static void detach_car_lights(dynamic_pack& pack);
 
         struct context
         {

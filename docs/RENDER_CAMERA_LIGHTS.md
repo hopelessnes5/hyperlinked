@@ -42,7 +42,7 @@
 
 - До проверки cooperative reset и movie gate (после возможного reinit_renderer reset): renderer::update_render_views вызывает render_view::update для всех view IDs, затем shader_lib::set_headlights проходит по effects. Headlight-массивы записываются только эффектам, у которых есть все три handles; значения берутся из player1/player2 headlight views без проверки has_camera и без гарантии последующего draw. Вызов render_view::update для всех IDs также сам по себе не доказывает актуальность каждой камеры ([renderer.cpp:475](../src/hyperlib/renderer/renderer.cpp#L475), [renderer.cpp:507](../src/hyperlib/renderer/renderer.cpp#L507), [renderer.cpp:509](../src/hyperlib/renderer/renderer.cpp#L509), [renderer.cpp:513](../src/hyperlib/renderer/renderer.cpp#L513), [renderer.cpp:537](../src/hyperlib/renderer/renderer.cpp#L537), [effect.cpp:1071](../src/hyperlib/renderer/effect.cpp#L1071), [effect.cpp:1081](../src/hyperlib/renderer/effect.cpp#L1081)).
 - Если reset gate пропускает рендер и movie не играет, update_world_lights рассматривает только player1, player2 и player1_rvm, пропуская неактивные views. setup_world_light_context обнуляет прежний указатель и сохраняет новый контекст только после успешного выделения из frame pool; при неудаче он остаётся null. Контексты относятся к frame pool и не должны удерживаться после reset_buffers/reset. Эти границы описывают время хранения в коде, но не подтверждают безопасную фазу для чтения, потокобезопасность или согласованность со streaming ([renderer.cpp:152](../src/hyperlib/renderer/renderer.cpp#L152), [renderer.cpp:163](../src/hyperlib/renderer/renderer.cpp#L163), [view.cpp:410](../src/hyperlib/renderer/view.cpp#L410), [renderer.cpp:572](../src/hyperlib/renderer/renderer.cpp#L572), [renderer.cpp:574](../src/hyperlib/renderer/renderer.cpp#L574)).
-- В последующем render_world выполняются time_of_day, reflection/envmap, world, RVM, player и PIP passes; при culling могут создаваться scenery contexts для lit-моделей с матрицей объекта, если squared distance не превышает 150² в координатных единицах сравнения и allocation успешен. Если такая близкая allocation не удалась, общий fallback не устанавливается; для дальнего lit-объекта передаётся уже имеющийся view.world_light_context, который может быть null или не обновлён для этой view. elQueryLightDatabase остаётся фильтрованным запросом для позиции и ограниченным по ёмкости; статические pack не имеют enabled-флага; источники state::on из загруженных static packs и включённых dynamic packs — лишь выбранная политика перечисления, не точный результат query и не полный inventory сцены ([renderer.cpp:249](../src/hyperlib/renderer/renderer.cpp#L249), [renderer.cpp:301](../src/hyperlib/renderer/renderer.cpp#L301), [renderer.cpp:307](../src/hyperlib/renderer/renderer.cpp#L307), [renderer.cpp:311](../src/hyperlib/renderer/renderer.cpp#L311), [culling.cpp:305](../src/hyperlib/renderer/culling.cpp#L305), [culling.cpp:313](../src/hyperlib/renderer/culling.cpp#L313), [culling.cpp:324](../src/hyperlib/renderer/culling.cpp#L324), [lights.hpp:65](../src/hyperlib/assets/lights.hpp#L65), [lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115), [light_renderer.cpp:301](../src/hyperlib/renderer/light_renderer.cpp#L301), [light_renderer.cpp:386](../src/hyperlib/renderer/light_renderer.cpp#L386)).
+- В последующем render_world выполняются time_of_day, reflection/envmap, world, RVM, player и PIP passes; при culling могут создаваться scenery contexts для lit-моделей с матрицей объекта, если squared distance не превышает 150² в координатных единицах сравнения и allocation успешен. Если такая близкая allocation не удалась, общий fallback не устанавливается; для дальнего lit-объекта передаётся уже имеющийся view.world_light_context, который может быть null или не обновлён для этой view. elQueryLightDatabase остаётся фильтрованным запросом для позиции и ограниченным по ёмкости; статические pack не имеют enabled-флага; источники state::on из загруженных static packs и включённых dynamic packs — лишь выбранная политика перечисления, не точный результат query и не полный inventory сцены ([renderer.cpp:249](../src/hyperlib/renderer/renderer.cpp#L249), [renderer.cpp:301](../src/hyperlib/renderer/renderer.cpp#L301), [renderer.cpp:307](../src/hyperlib/renderer/renderer.cpp#L307), [renderer.cpp:311](../src/hyperlib/renderer/renderer.cpp#L311), [culling.cpp:305](../src/hyperlib/renderer/culling.cpp#L305), [culling.cpp:313](../src/hyperlib/renderer/culling.cpp#L313), [culling.cpp:324](../src/hyperlib/renderer/culling.cpp#L324), [lights.hpp:65](../src/hyperlib/assets/lights.hpp#L65), [lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115), [light_renderer.cpp:301](../src/hyperlib/renderer/light_renderer.cpp#L301), [light_renderer.cpp:384](../src/hyperlib/renderer/light_renderer.cpp#L384)).
 
 
 Обновление видов выполняется до проверки cooperative reset через `wants_renderer_reset` и до ветви проигрывания фильма, поэтому само по себе не доказывает последующий рендер мира. Отдельная ветвь `reinit_renderer` может вызвать reset ранее обновления видов ([renderer.cpp:475](../src/hyperlib/renderer/renderer.cpp#L475)). В ветви рендера мира `update_world_lights` предшествует `render_world`, внутри которого вызываются `update_time` и `update_sun_moon` ([renderer.cpp:503](../src/hyperlib/renderer/renderer.cpp#L503), [renderer.cpp:513](../src/hyperlib/renderer/renderer.cpp#L513), [renderer.cpp:537](../src/hyperlib/renderer/renderer.cpp#L537), [renderer.cpp:249](../src/hyperlib/renderer/renderer.cpp#L249)). Снимок на произвольной фазе потенциально объединяет значения, обновлённые на разных этапах; согласованность и связь с представленным кадром не подтверждены.
@@ -75,11 +75,32 @@
 
 В конце `0x007461E0(this + 0x13E0)` добавляет пакет в глобальный список с головным узлом `0x00B4CF20`. При обходе из плагина различайте узел пакета и головной узел его записей по смещению `+0x2C` от пакета. Наблюдаемый счётчик цикла не доказывает вместимость массива. [Источники и ограничения анализа](../.agents/skills/hyperlinked-reconstruction/references/evidence.md).
 
-Сопоставление с текущим layout проекта: `light::dynamic` имеет размер `0x68` и наследует `light::instance`, а `light::dynamic_pack` содержит имя, enabled и список таких записей ([lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115)). Это согласуется с размером шага и наблюдаемой связью вложенного списка, но не доказывает, что носитель по `this + 0x13E0` имеет именно тип `light::dynamic_pack` или что enclosing object владеет памятью по правилам проекта. Статический анализ не устанавливает происхождение/тип носителя, ownership, удаление или время жизни записей, нативную синхронизацию либо поведение в игре. Нельзя считать, что отсутствие найденного remove-вызова доказывает отсутствие удаления. Подробности и границы вывода записаны в [tracked evidence notes](../.agents/skills/hyperlinked-reconstruction/references/evidence.md).
+**Когда читать координаты.** При регистрации все записи получают позицию `(0, 0, 0)`, направление `(0, 0, 1)` и интенсивность `1.0`. Даже при включённых пакете и записи это начальные значения. По факту вставки нельзя определить положение фары в мире. Для привязки к виду нужно установить момент дальнейшего обновления. Нулевые координаты сами по себе не служат признаком недействительной записи.
 
-Динамический intrusive-список пакетов расположен по `0x00B4CF20`; каждый `dynamic_pack` имеет `enabled` и список `dynamic`, наследующих `light::instance` ([lights.hpp:115](../src/hyperlib/assets/lights.hpp#L115)). Dossier `0x7461E0` показывает вставку в хвост для валидного ещё не включённого node и инициализированного списка; сама функция проверяет только null. Это подтверждает pointer-level вставку, но не последующее удаление, владение, срок жизни, синхронизацию или безопасную фазу обхода. Для чтения списка нужно соблюдать layout intrusive list и валидировать счётчики и указатели; безопасная фаза чтения остаётся неизвестной.
+Смещения ниже отсчитываются от начала [light::dynamic](../src/hyperlib/assets/lights.hpp#L115), включая две ссылки списка. Указатель на базовый `light::instance` уже сдвинут на восемь байт. Не применяйте это смещение повторно.
 
-`elQueryLightDatabase` в реализации обходит статическое AABB-дерево и включённые динамические пакеты, фильтрует источники и формирует выборку под объект; статическая выборка ограничена десятью, ambient обрабатывается отдельно, в массив попадают omni, spot и spot_headlight. Общая ёмкость массива — `0x18`, читать следует только число элементов, возвращённое query ([light_renderer.cpp:301](../src/hyperlib/renderer/light_renderer.cpp#L301), [light_renderer.cpp:386](../src/hyperlib/renderer/light_renderer.cpp#L386), [light_renderer.hpp](../src/hyperlib/renderer/light_renderer.hpp)). Результат query не является полным inventory сцены и может повторяться для разных объектов. `light::context::dynamic` — подготовленный набор матриц и harmonics, а не список исходных источников ([lights.hpp:130](../src/hyperlib/assets/lights.hpp#L130)). Шейдерные параметры фар player1/player2 используют `camera_position + camera_forward * offset` и `camera_up` соответствующих render views без проверки `has_camera` в данном участке ([effect.cpp:1090](../src/hyperlib/renderer/effect.cpp#L1090)); полнота фар NPC и их представление не доказаны. Flare и position markers являются отдельными визуальными данными; считать их источниками света можно лишь как явно выбранную политику синтеза, а не установленный факт ([flares.hpp:12](../src/hyperlib/assets/flares.hpp#L12), [culling.cpp:847](../src/hyperlib/renderer/culling.cpp#L847)).
+| Смещение | Поля | Что задаёт `0x007BEE10` |
+| --- | --- | --- |
+| `+0x0C…0x0F` | type, attenuation, shape, state | Для индекса 0 тип `spot_headlight`, для остальных `spot`. У всех `far`, `circle`, `on` |
+| `+0x10`, `+0x14` | exclude_key, color | Ключ исключения 0. Первый цвет берётся из объекта по `+0x14E4`, остальные из таблицы |
+| `+0x18`, `+0x24` | position, radius | Начало координат и радиус из таблицы |
+| `+0x28`, `+0x34` | direction, intensity | Ось +Z и единичная интенсивность |
+| `+0x38`, `+0x3C`, `+0x40` | far_start, far_end, falloff | Табличные параметры. Значение far_end преобразуется из беззнакового 16-битного числа во float |
+| `+0x46…0x67` | name | До 33 байт имени и завершающий ноль |
+
+Функция не записывает `key` по `+0x08` и `section_number` по `+0x44`. Она не гарантирует уникальность ключа или имени. Не сохраняйте адрес узла как постоянный идентификатор между кадрами.
+
+**Отсоединение и срок жизни.** `0x7461E0` проверяет только нулевой указатель и вставляет пакет в хвост. При замене объекта в `0x7E6F20` игра берёт прежний указатель из поля `+0xBF8`, вызывает `0x7D5280`, освобождает объект и обнуляет поле. При необходимости она выделяет `0x3260` байт и вызывает `0x7E55E0` для нового объекта. Даже совпадение адреса после замены не гарантирует, что источник прежний.
+
+В `0x7D5280` сначала вызывается `0x746210` для пакета по смещению `+0x13E0`. Затем игра отсоединяет встроенные записи по счётчику с шагом `0x68`, передаёт массив из двух элементов процедуре разрушения и отдельно отсоединяет и освобождает оставшиеся узлы вложенного списка. Тело обратного вызова `0x74B8A0` не восстановлено. Удаление сшивает соседей и оставляет старые ссылки в узле. Ненулевые ссылки не подтверждают членство в списке. Для плагина сохраняйте значения в пределах согласованной фазы обхода. Безопасная точка синхронизации с удалением пока не установлена.
+
+**Граница реализации C++.** [light::prepare_car_lights](../src/hyperlib/assets/lights.cpp) воспроизводит подготовку и регистрацию. В игровой путь функция пока не подключена. Она меняет глобальный список, поэтому для чтения из плагина её вызывать не следует. Форматирование ограничено размером поля имени. Побайтовое совпадение хвоста строки с игровыми функциями копирования не установлено.
+
+Вызывающий код предоставляет новый пакет, массив новых записей, его ёмкость, имя машины и цвет первого источника. Память должна оставаться по тем же адресам до отсоединения узлов. В C++ добавлены проверки свободных ссылок, пустоты списка, входных указателей и ёмкости до изменения пакета. Даже при большом массиве принимается максимум два профиля — между началом таблицы имён `0x00A73298` и счётчиком `0x00A732A0` помещаются два 32-битных указателя. При нулевом счётчике регистрируется пустой пакет. После `linked_list::remove` старые ссылки в узле сохраняются, поэтому одного удаления недостаточно для повторной подготовки.
+
+Для пакета после успешного `prepare_car_lights` вызывайте `light::detach_car_lights` до освобождения памяти, при исключительном доступе и без сторонних узлов. Она снимает пакет и его записи, обнуляет связи для повторного использования и оставляет память вызывающему коду. В отличие от игрового пути используется фактический список, без повторного чтения глобального счётчика. Функция не предназначена для пакетов, принадлежащих игре.
+
+`elQueryLightDatabase` читает все четыре байта `enabled` по смещению `+0x28` пакета. При ненулевом значении вложенный список обходится до его головного узла или нулевой ссылки. Реализация обходит статическое AABB-дерево и включённые динамические пакеты, фильтрует источники и формирует выборку под объект; статическая выборка ограничена десятью, ambient обрабатывается отдельно, в массив попадают omni, spot и spot_headlight. Общая ёмкость массива — `0x18`, читать следует только число элементов, возвращённое query ([light_renderer.cpp:301](../src/hyperlib/renderer/light_renderer.cpp#L301), [light_renderer.cpp:384](../src/hyperlib/renderer/light_renderer.cpp#L384), [light_renderer.hpp](../src/hyperlib/renderer/light_renderer.hpp)). Результат query не является полным inventory сцены и может повторяться для разных объектов. `light::context::dynamic` — подготовленный набор матриц и harmonics, а не список исходных источников ([lights.hpp:139](../src/hyperlib/assets/lights.hpp#L139)). Шейдерные параметры фар player1/player2 используют `camera_position + camera_forward * offset` и `camera_up` соответствующих render views без проверки `has_camera` в данном участке ([effect.cpp:1090](../src/hyperlib/renderer/effect.cpp#L1090)); полнота фар NPC и их представление не доказаны. Flare и position markers являются отдельными визуальными данными; считать их источниками света можно лишь как явно выбранную политику синтеза, а не установленный факт ([flares.hpp:12](../src/hyperlib/assets/flares.hpp#L12), [culling.cpp:847](../src/hyperlib/renderer/culling.cpp#L847)).
 
 В локальном bundle rea-temp/sentinel-xrefs-2026-12-10T19-25-11.656Z.json для каждого sentinel отмечено по шесть прямых xrefs. В функции 0x746230 видны чтения значений по sentinel-адресам и их сравнения. Инструкции 0x746118 и 0x7461F9 — MOV dword ptr [ESI],0xB479D4 и MOV dword ptr [EAX],0xB4CF20: они сохраняют значения sentinel-адресов по адресам, на которые указывают регистры, но bundle не устанавливает, куда именно указывают ESI/EAX и совпадают ли эти адреса с sentinel. Поэтому эти инструкции сами по себе не подтверждают прямую запись в sentinel и не позволяют исключить её. Xrefs не устанавливают insert/remove, ownership или безопасную фазу обхода; косвенные записи могут не отражаться в прямых xrefs. Сводка приведена в [tracked evidence notes](../.agents/skills/hyperlinked-reconstruction/references/evidence.md).
 
@@ -108,13 +129,27 @@ REA/Ghidra-анализ `rea-temp/shaper-assembly.json` для `0x00746A00` по
 #include <hyperlib/renderer/camera.hpp>
 #include <hyperlib/assets/lights.hpp>
 
+// Выборка включённых записей. Car Lights не инициализирует key и section_number.
+struct DynamicLightSample {
+    hyper::light::type type;
+    hyper::light::attenuation attenuation;
+    hyper::light::shape shape;
+    std::uint32_t exclude_key;
+    hyper::color32 color;
+    hyper::vector3 position;
+    float radius;
+    hyper::vector3 direction;
+    float intensity;
+    float far_start, far_end, falloff;
+};
+
 struct Snapshot {
     hyper::camera::params camera;  // Значение current_key, не camera*.
     hyper::matrix4x4 view;
     hyper::matrix4x4 projection;
     hyper::matrix4x4 view_projection;
     std::vector<hyper::light::instance> static_lights;
-    std::vector<hyper::light::instance> dynamic_lights;
+    std::vector<DynamicLightSample> dynamic_lights;
 };
 
 bool capture_snapshot(Snapshot& out) {
@@ -178,7 +213,11 @@ bool capture_snapshot(Snapshot& out) {
             if (light->state == hyper::light::state::on) {
                 if (tmp.static_lights.size() + tmp.dynamic_lights.size() >= max_total_lights)
                     return false;
-                tmp.dynamic_lights.push_back(static_cast<const hyper::light::instance&>(*light));
+                tmp.dynamic_lights.push_back({
+                    light->type, light->attenuation, light->shape, light->exclude_key,
+                    light->color, light->position, light->radius, light->direction,
+                    light->intensity, light->far_start, light->far_end, light->falloff
+                });
             }
         }
     }
