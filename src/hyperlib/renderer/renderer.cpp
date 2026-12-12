@@ -23,6 +23,7 @@
 #include <hyperlib/renderer/per_view/env_map_renderer.hpp>
 #include <hyperlib/renderer/per_view/main_view_renderer.hpp>
 #include <hyperlib/renderer/per_view/reflection_renderer.hpp>
+#include <cstring>
 
 namespace hyper
 {
@@ -146,7 +147,238 @@ namespace hyper
 
     void renderer::update_headlight_views()
     {
-        call_function<void(__cdecl*)()>(0x0074A4E0)();
+        // The EXE stores a flat array of native candidate pointers. Keep only
+        // the scalar offsets established by REA; this intentionally does not
+        // model the candidate as a C++ object.
+        const auto read_native = [](std::uintptr_t address, auto& value)
+        {
+            std::memcpy(&value, reinterpret_cast<const void*>(address), sizeof(value));
+        };
+
+        constexpr std::uintptr_t candidates_address = 0x00B77DB4;
+        constexpr std::uintptr_t candidate_count_address = 0x00B77DBC;
+        constexpr std::uintptr_t headlight_color_address = 0x00B4BE50;
+        constexpr std::uintptr_t headlight_direction_scale_address = 0x009EA550;
+        constexpr float fallback_distance = 10000.0f;
+        constexpr std::uintptr_t candidate_priority_offset = 0x24u;
+        constexpr std::uintptr_t candidate_rejected_offset = 0x60u;
+        constexpr std::uintptr_t candidate_category_source_offset = 0x3Cu;
+        constexpr std::uintptr_t candidate_owner_offset = 0x40u;
+        constexpr std::uintptr_t candidate_world_matrix_offset = 0x30u;
+        constexpr std::uintptr_t owner_flags_offset = 0x30C0u;
+        constexpr std::uintptr_t owner_color_offset = 0x14E4u;
+        constexpr std::uintptr_t category_value_offset = 0x478u;
+
+        struct queued_candidate
+        {
+            // Category-2 candidates are used after the scan, so this stores no
+            // owner snapshot; their current owner is assumed to remain live.
+            std::uintptr_t address = 0u;
+        };
+
+        const auto view_for_slot = [](std::uint32_t slot) -> view::instance&
+        {
+            const view_id id = slot == 0u ? view_id::player1_headlight : view_id::player2_headlight;
+            return view::instance::views[id];
+        };
+
+        const auto set_candidate_color = [&](std::uint32_t slot, std::uint32_t color)
+        {
+            // Native setter 0x73FA00 stores the low nibble of each byte as a
+            // float. Store the same four values without inventing its ABI.
+            for (std::uint32_t component = 0u; component < 4u; ++component)
+            {
+                const std::uint32_t nibble = (color >> (component * 8u)) & 0x0Fu;
+                const float value = static_cast<float>(nibble);
+                const std::uintptr_t address = headlight_color_address + slot * 0x10u + component * sizeof(float);
+                std::memcpy(reinterpret_cast<void*>(address), &value, sizeof(value));
+            }
+        };
+
+        const auto update_from_candidate = [&](std::uint32_t slot, const queued_candidate& candidate)
+        {
+            view::instance& headlight_view = view_for_slot(slot);
+            camera* const headlight_camera = headlight_view.camera;
+
+            if (headlight_camera != nullptr)
+            {
+                // Candidate +0x30 points to a 4x4 native matrix. Only the three
+                // vectors observed by 0x74A380 are read, as individual scalars.
+                std::uint32_t world_matrix_address = 0u;
+                read_native(candidate.address + candidate_world_matrix_offset, world_matrix_address);
+                vector3 translation;
+                vector3 forward;
+                vector3 up;
+                read_native(world_matrix_address + 0x30u, translation.x);
+                read_native(world_matrix_address + 0x34u, translation.y);
+                read_native(world_matrix_address + 0x38u, translation.z);
+                read_native(world_matrix_address + 0x00u, forward.x);
+                read_native(world_matrix_address + 0x04u, forward.y);
+                read_native(world_matrix_address + 0x08u, forward.z);
+                read_native(world_matrix_address + 0x20u, up.x);
+                read_native(world_matrix_address + 0x24u, up.y);
+                read_native(world_matrix_address + 0x28u, up.z);
+
+                float direction_scale = 0.0f;
+                read_native(headlight_direction_scale_address, direction_scale);
+
+                const float eye_x_offset = static_cast<float>(up.x * direction_scale);
+                const double eye_y_offset = static_cast<double>(up.y) * direction_scale;
+                const double eye_z_offset = static_cast<double>(up.z) * direction_scale;
+                const vector3 eye =
+                {
+                    translation.x + eye_x_offset,
+                    static_cast<float>(translation.y + eye_y_offset),
+                    static_cast<float>(translation.z + eye_z_offset),
+                };
+
+                const vector3 target_base =
+                {
+                    static_cast<float>(translation.x + forward.x),
+                    static_cast<float>(translation.y + forward.y),
+                    static_cast<float>(translation.z + forward.z),
+                };
+                const float target_x_offset = eye_x_offset;
+                const vector3 target =
+                {
+                    target_base.x + target_x_offset,
+                    static_cast<float>(target_base.y + eye_y_offset),
+                    static_cast<float>(target_base.z + static_cast<float>(eye_z_offset)),
+                };
+
+                matrix4x4 world_to_camera;
+                // The original uses x87 intermediates; this C++ path preserves
+                // observed stores but may differ at the last rounded bits.
+                math::create_look_at_matrix(eye, target, up, world_to_camera);
+
+                headlight_camera->set_camera_matrix(world_to_camera, 0.0f);
+                if (!camera::stop_updating)
+                {
+                    std::uint32_t zero = 0u;
+                    // Native code clears the dword at camera+0x2E0, even though
+                    // the project's named field there is narrower.
+                    std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(headlight_camera) + 0x2E0u), &zero, sizeof(zero));
+                    if (!camera::stop_updating)
+                    {
+                        headlight_camera->current_key.focal_distance = 0.0f;
+                    }
+                }
+                headlight_camera->current_key.near_clip = 1.0f;
+                headlight_camera->current_key.far_clip = 100.0f;
+                if (!camera::stop_updating)
+                {
+                    headlight_camera->current_key.horizontal_fov = 0x390Au;
+                }
+            }
+
+            // The owner can change between selection and use. As in the native
+            // path, the caller must keep it alive throughout this operation.
+            std::uint32_t owner = 0u;
+            std::uint32_t color = 0u;
+            read_native(candidate.address + candidate_owner_offset, owner);
+            if (owner != 0u)
+            {
+                read_native(owner + owner_color_offset, color);
+                set_candidate_color(slot, color);
+            }
+        };
+
+        const auto update_fallback = [&](std::uint32_t slot)
+        {
+            camera* const headlight_camera = view_for_slot(slot).camera;
+            if (headlight_camera == nullptr)
+            {
+                return;
+            }
+
+            matrix4x4 invalid_view{};
+            invalid_view.m44 = -fallback_distance;
+            headlight_camera->set_camera_matrix(invalid_view, 0.0f);
+            headlight_camera->current_key.position.x = -fallback_distance;
+            headlight_camera->current_key.position.y = -fallback_distance;
+            headlight_camera->current_key.position.z = -fallback_distance;
+        };
+
+        std::uint32_t candidate_array = 0u;
+        std::uint32_t candidate_count = 0u;
+        // The native loop reloads these globals while walking. This readable
+        // version snapshots them once and assumes the list stays stable here.
+        read_native(candidates_address, candidate_array);
+        read_native(candidate_count_address, candidate_count);
+
+        queued_candidate queued[2]{};
+        std::uint32_t queued_count = 0u;
+        std::uint32_t selected_count = 0u;
+
+        for (std::uint32_t index = 0u; candidate_array != 0u && index < candidate_count; ++index)
+        {
+            std::uint32_t candidate_address = 0u;
+            read_native(candidate_array + index * sizeof(std::uint32_t), candidate_address);
+            if (candidate_address == 0u)
+            {
+                continue;
+            }
+
+            std::int32_t priority = 0;
+            std::uint8_t rejected = 0u;
+            read_native(candidate_address + candidate_priority_offset, priority);
+            read_native(candidate_address + candidate_rejected_offset, rejected);
+            if (priority <= 1 || rejected != 0u)
+            {
+                continue;
+            }
+
+            std::uint32_t owner = 0u;
+            read_native(candidate_address + candidate_owner_offset, owner);
+            if (owner == 0u)
+            {
+                continue;
+            }
+
+            std::uint32_t owner_flags = 0u;
+            read_native(owner + owner_flags_offset, owner_flags);
+            if ((owner_flags & 3u) != 3u)
+            {
+                continue;
+            }
+
+            std::uint32_t category_source = 0u;
+            std::uint32_t category = 8u;
+            read_native(candidate_address + candidate_category_source_offset, category_source);
+            if (category_source != 0u)
+            {
+                read_native(category_source + category_value_offset, category);
+            }
+            if (category == 0u)
+            {
+                update_from_candidate(selected_count, { candidate_address });
+                ++selected_count;
+            }
+            else if (category == 2u && queued_count < 2u)
+            {
+                queued[queued_count++] = { candidate_address };
+            }
+
+            if (selected_count == 2u)
+            {
+                break;
+            }
+        }
+
+        for (std::uint32_t index = 0u; selected_count < 2u && index < queued_count; ++index)
+        {
+            update_from_candidate(selected_count, queued[index]);
+            ++selected_count;
+        }
+
+        // The native fallback views are the two fixed headlight view slots.
+        // Their camera values are only used when no eligible candidate filled
+        // the slot; preserve the corresponding color on this path.
+        while (selected_count < 2u)
+        {
+            update_fallback(selected_count);
+            ++selected_count;
+        }
     }
 
     void renderer::update_world_lights()

@@ -116,7 +116,9 @@
 - `model_renderer::render` → `0x007D1C40` ([model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp)).
 - `particle_renderer::render` → `0x0075AA10` с `emitter::system::instance` ([particle_renderer.cpp](../src/hyperlib/renderer/particle_renderer.cpp)).
 - `rain::update_and_render` → `0x007D8240`; `rain_renderer::render` → `0x00722CB0` ([rain_renderer.cpp](../src/hyperlib/renderer/rain_renderer.cpp)).
-- `renderer::setup_car_env_map` → `0x007D5C60`; `update_headlight_views` → `0x0074A4E0`; `update_animations` → `0x007A1330`; `pre_display` → `0x0074E350`; `render_fe` → `0x00730CB0`; `make_screenshot` → `0x00710750`; `handle_cursor` → `0x007316A0`; `reset` → `0x0072B370` (если не задан `HYPER_USE_CUSTOM_RENDERER_RESET`) ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp)).
+- `renderer::setup_car_env_map` → `0x007D5C60`; `update_animations` → `0x007A1330`; `pre_display` → `0x0074E350`; `render_fe` → `0x00730CB0`; `make_screenshot` → `0x00710750`; `handle_cursor` → `0x007316A0`; `reset` → `0x0072B370` (если не задан `HYPER_USE_CUSTOM_RENDERER_RESET`) ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp)).
+
+- `renderer::update_headlight_views` восстановлена по `0x0074A4E0` и связанным функциям настройки камеры. Детали и ограничения приведены в [документации плагина](RENDER_CAMERA_LIGHTS.md).
 - `skid_renderer::render` → `0x0079D6A0` вокруг `effect_world_prelit` ([skid_renderer.cpp](../src/hyperlib/renderer/skid_renderer.cpp)).
 - `streak_renderer::render(light_streak&, ...)` → `0x0074E540` ([streak_renderer.cpp](../src/hyperlib/renderer/streak_renderer.cpp)).
 - `vehicle_render_conn::render_fe/render_world/render_flares` → `0x007E0F00`, `0x007CCA20`, `0x007CCAD0` ([vehicle_render_conn.cpp](../src/hyperlib/renderer/vehicle_render_conn.cpp)).
