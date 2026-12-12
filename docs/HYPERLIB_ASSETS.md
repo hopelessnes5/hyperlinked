@@ -17,7 +17,7 @@
 | [geometry.hpp](../src/hyperlib/assets/geometry.hpp) | Геометрия: материалы, меши, solid-объекты, модели, иерархия | `light_material`, `geometry`, `mesh_entry`, `platform_info`, `solid`, `list_header`, `model`, `hierarchy` |
 | [geometry.cpp](../src/hyperlib/assets/geometry.cpp) | Реализация работы с моделями и поиска solid | `model::init/uninit/connect`, `apply_replacement_texture_table`, `platform_info::create_vertex_buffers`, `geometry::find_solid` |
 | [lights.hpp](../src/hyperlib/assets/lights.hpp) | Описание источников света и их контекстов | `light`, `type`, `attenuation`, `shape`, `instance`, `pack`, `shaper`, `shaper_rigorous`, `dynamic`, `dynamic_pack`, `context` |
-| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Подготовка, регистрация и отсоединение пакета автомобильного света | `light::prepare_car_lights`, `light::detach_car_lights` |
+| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Подготовка, обновление и отсоединение автомобильного света | `light::prepare_car_lights`, `light::update_car_light`, `light::detach_car_lights` |
 | [loader.hpp](../src/hyperlib/assets/loader.hpp) | Интерфейс загрузчика чанков и таблицы загрузки | `loader`, `streaming_entry`, `table`, статические методы загрузки |
 | [loader.cpp](../src/hyperlib/assets/loader.cpp) | Обработка чанков, разбиение temp/perm, fixup таблиц | `service_resource_loading`, `load_chunks`, `verify_chunk_integrity`, `split_temp_perm_chunks`, `clobber_perm_chunks`, `load_temp_perm_chunks`, `post_load_fixup`, `fixup_tables_plat` |
 | [pca.hpp](../src/hyperlib/assets/pca.hpp) | Описание PCA/UCAP-весов | `pca`, `channel_info`, `ucap_frame_weights`, `weights`, `blend_data`, `ucap_binder`, `blend_ucap` |

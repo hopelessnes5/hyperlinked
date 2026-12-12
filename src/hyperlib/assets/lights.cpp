@@ -5,14 +5,18 @@
 
 namespace hyper
 {
+    namespace
+    {
+        constexpr std::size_t car_light_profile_count = 2u;
+    }
+
     auto light::prepare_car_lights(dynamic_pack& pack, dynamic* records, std::size_t capacity,
         const char* car_name, color32 headlight_color) -> bool
     {
         // 0x007BEE10 uses inline records. Reject insufficient caller storage before linking anything.
         const auto count = *reinterpret_cast<const std::uint32_t*>(0x00A732A0);
         // Two name pointers fit before the count. A larger caller buffer cannot extend that table.
-        constexpr std::size_t profile_count = 2u;
-        if (count > profile_count || count > capacity || (count != 0u && (records == nullptr || car_name == nullptr)))
+        if (count > car_light_profile_count || count > capacity || (count != 0u && (records == nullptr || car_name == nullptr)))
         {
             return false;
         }
@@ -66,6 +70,39 @@ namespace hyper
 
         // 0x007461E0 appends the completed package, including the zero-record case.
         dynamic_pack::list.add(&pack);
+        return true;
+    }
+
+    auto light::update_car_light(dynamic& record, std::size_t index,
+        const matrix4x4& transform, color32 headlight_color) -> bool
+    {
+        // Native 0x007BF810 assumes its game-owned count fits the profile tables.
+        if (index >= car_light_profile_count)
+        {
+            return false;
+        }
+
+        const auto colors = reinterpret_cast<const color32*>(0x00A7328C);
+        const auto radii = reinterpret_cast<const float*>(0x00A73274);
+        const auto headlight_direction_scale = reinterpret_cast<const float*>(0x009C2478);
+        const auto taillight_direction_scale = reinterpret_cast<const float*>(0x009EEC7C);
+        const auto offsets = reinterpret_cast<const float*>(0x00A73284);
+        const auto far_starts = reinterpret_cast<const float*>(0x00B74C80);
+        const auto far_ends = reinterpret_cast<const std::uint16_t*>(0x00A73294);
+        const auto falloffs = reinterpret_cast<const float*>(0x00A7327C);
+
+        record.color = index == 0u ? headlight_color : colors[index];
+        record.radius = radii[index];
+        const float scale = index == 0u ? *headlight_direction_scale : *taillight_direction_scale;
+        record.direction = vector3(scale * transform.m11, scale * transform.m12, scale * transform.m13);
+        const float offset = offsets[index];
+        record.position = vector3(offset * record.direction.x + transform.m41,
+            offset * record.direction.y + transform.m42,
+            offset * record.direction.z + transform.m43);
+        record.far_start = far_starts[index];
+        record.far_end = static_cast<float>(far_ends[index]);
+        record.falloff = falloffs[index];
+        record.section_number = 0u;
         return true;
     }
 

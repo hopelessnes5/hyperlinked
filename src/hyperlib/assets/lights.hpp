@@ -132,6 +132,13 @@ namespace hyper
         static auto prepare_car_lights(dynamic_pack& pack, dynamic* records, std::size_t capacity,
             const char* car_name, color32 headlight_color) -> bool;
 
+        // Update a live record prepared above with its profile index (0 headlight, 1 taillight).
+        // The caller supplies the current headlight color, a valid matrix and exclusive access.
+        // Game profile tables must be available. The caller owns iteration and synchronization.
+        // An unsupported index returns false without writing.
+        static auto update_car_light(dynamic& record, std::size_t index,
+            const matrix4x4& transform, color32 headlight_color) -> bool;
+
         // Call once per successful prepare, with no foreign records or concurrent list access.
         // Detaches caller-owned storage for reuse without freeing it.
         static void detach_car_lights(dynamic_pack& pack);
