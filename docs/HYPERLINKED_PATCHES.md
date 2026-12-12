@@ -10,9 +10,10 @@
 
 `patches::init()` последовательно вызывает группы патчей ([patches.cpp](../src/hyperlinked/patches.cpp)): `generic_patches`, `memory_patches`, затем закомментированный `loader_patches`, `scenery_patches`, `texture_patches`, `world_anim_patches`, `camera_patches`, `culling_patches`, `directx_patches`, `effect_patches`, `flare_renderer_patches`, `light_renderer_patches`, `renderer_patches`, `view_patches`, `world_renderer_patches`, `section_patches`, `streamer_patches`, `collision_patches`, `world_patches`.
 
-Слой использует две разные механики:
+Слой использует несколько механизмов.
 
 - **detour-подмена**: `hook::jump(адрес, &detour)` ставит переход на собственную реализацию. Почти все такие detour'ы объявлены `__declspec(naked)` и написаны на инлайн-ассемблере; они сохраняют регистры, повторно кладут аргументы в стек и делают `retn`/`retn N`, то есть возвращаются сразу вызывающему, а не в оригинальную функцию.
+- **Замена вызова**: `hook::call` устанавливает вызов C++ функции. Патч `0x007CCADF` подключает обновление автомобильного света при совпадении пяти байтов исходной инструкции. Возврат продолжается по `0x007CCAE4`; проверка инструкции сама по себе не устанавливает совместимость EXE.
 - **прямая правка памяти**: `hook::set<T>(адрес, значение)` и `hook::nop(адрес, длина)` меняют конкретные инструкции, константы или указатели в образе игры.
 
 `hyperconsole` не является частью слоя внедрения: это отдельная консольная программа с `main()`, которая разбирает user-mode minidump и печатает содержимое пулов памяти ([main.cpp](../src/hyperconsole/main.cpp)).

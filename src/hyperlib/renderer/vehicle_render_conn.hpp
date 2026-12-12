@@ -13,5 +13,8 @@ namespace hyper
         static void render_world(const view::instance& view, bool reflection);
 
         static void render_flares(const view::instance& view, bool reflection, std::uint32_t reflection_flags);
+
+        // Rebuild the two per-car light records from the live world-object list.
+        static void __cdecl update_world_car_lights();
     };
 }

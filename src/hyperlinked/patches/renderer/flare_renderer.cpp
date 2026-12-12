@@ -1,5 +1,7 @@
 #include <hyperlib/renderer/flare_renderer.hpp>
+#include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlinked/patches/renderer/flare_renderer.hpp>
+#include <cstring>
 
 namespace hyper
 {
@@ -320,6 +322,14 @@ namespace hyper
 
     void flare_renderer_patches::init()
     {
+        // 0x007CCADF is a CALL 0x007BF810 in the examined NFSC.exe.
+        // Refuse the patch if the five-byte instruction differs.
+        const std::uint8_t expected_update_call[5] = { 0xE8, 0x2C, 0x2D, 0xFF, 0xFF };
+        if (std::memcmp(reinterpret_cast<const void*>(0x007CCADF), expected_update_call, sizeof(expected_update_call)) == 0)
+        {
+            hook::call(0x007CCADF, &vehicle_render_conn::update_world_car_lights);
+        }
+
         // eRenderLightFlare
         hook::jump(0x0074D330, &detour_render_light_flare);
 
