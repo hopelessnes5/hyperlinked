@@ -28,14 +28,83 @@ namespace hyper
             return math::sin(static_cast<std::uint16_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(radians * 10430.378f))));
         }
 
-        void sample_lighting(lighting_params& out, float blend, const attrib::gen::timeofdaylighting& a, const attrib::gen::timeofdaylighting& b)
+        using lighting_profile = attrib::gen::timeofdaylighting;
+
+        template <typename T>
+        const T* lighting_attribute(const lighting_profile& profile, std::uint32_t key)
         {
-            call_function<void(__thiscall*)(lighting_params*, float, const attrib::gen::timeofdaylighting*, const attrib::gen::timeofdaylighting*)>(0x007F0C00)(&out, blend, &a, &b);
+            if (const T* value = profile.attribute<T>(key))
+            {
+                return value;
+            }
+
+            return call_function<const T*(__cdecl*)(std::uint32_t)>(0x00678410)(sizeof(T));
         }
 
-        void apply_lighting(lighting_params& out, float blend, const lighting_params& a, const lighting_params& b)
+        // 0x007F0C00 reads the second profile first for attributes outside the fixed layout.
+        void sample_lighting(lighting_params& out, float blend, const lighting_profile& from, const lighting_profile& to)
         {
-            call_function<void(__thiscall*)(lighting_params*, float, const lighting_params*, const lighting_params*)>(0x007F0EB0)(&out, blend, &a, &b);
+            const auto rgb = [blend](color& result, const vector4& a, const vector4& b)
+            {
+                result.r = math::lerp(a.x, b.x, blend);
+                result.g = math::lerp(a.y, b.y, blend);
+                result.b = math::lerp(a.z, b.z, blend);
+            };
+
+            const auto scalar = [&](std::uint32_t key)
+            {
+                const float* b = lighting_attribute<float>(to, key);
+                const float* a = lighting_attribute<float>(from, key);
+                return math::lerp(*a, *b, blend);
+            };
+
+            const auto a = [&from] { return from.as<lighting_profile>(); };
+            const auto b = [&to] { return to.as<lighting_profile>(); };
+            auto& values = out.values;
+            rgb(values.diffuse_color, a()->diffuse_color, b()->diffuse_color);
+            rgb(values.ambient_color, a()->ambient_color, b()->ambient_color);
+            rgb(values.specular_color, a()->specular_color, b()->specular_color);
+            values.car_spec_scale = math::lerp(a()->car_spec_scale, b()->car_spec_scale, blend);
+            values.env_sky_brightness = math::lerp(a()->env_sky_brightness, b()->env_sky_brightness, blend);
+
+            const vector4* sky_to = lighting_attribute<vector4>(to, 0x1D76EA96u);
+            const vector4* sky_from = lighting_attribute<vector4>(from, 0x1D76EA96u);
+            rgb(values.fog_sky_color, *sky_from, *sky_to);
+            rgb(values.fog_haze_color, a()->fog_haze_color, b()->fog_haze_color);
+            values.fog_sky_color_scale = math::lerp(a()->fog_sky_color_scale, b()->fog_sky_color_scale, blend);
+            values.fog_haze_color_scale = math::lerp(a()->fog_haze_color_scale, b()->fog_haze_color_scale, blend);
+            values.fog_in_light_scatter = scalar(0x00756239u);
+            values.fog_sun_falloff = scalar(0x2EF8A8BFu);
+            values.fog_distance_scale = math::lerp(a()->fog_distance_scale, b()->fog_distance_scale, blend);
+            rgb(out.some_color, a()->some_color, b()->some_color);
+        }
+
+        // 0x007F0EB0 never consumes sample alpha, car_shadow_color or padding.
+        void apply_lighting(time_of_day& out, float blend, const lighting_params& from, const lighting_params& to)
+        {
+            const auto rgb = [blend](color& result, const color& a, const color& b)
+            {
+                result.r = math::lerp(a.r, b.r, blend);
+                result.g = math::lerp(a.g, b.g, blend);
+                result.b = math::lerp(a.b, b.b, blend);
+            };
+
+            const auto& a = from.values;
+            const auto& b = to.values;
+            auto& values = out.current;
+            rgb(values.diffuse_color, a.diffuse_color, b.diffuse_color);
+            rgb(values.ambient_color, a.ambient_color, b.ambient_color);
+            rgb(values.specular_color, a.specular_color, b.specular_color);
+            values.car_spec_scale = math::lerp(a.car_spec_scale, b.car_spec_scale, blend);
+            values.env_sky_brightness = math::lerp(a.env_sky_brightness, b.env_sky_brightness, blend);
+            rgb(values.fog_sky_color, a.fog_sky_color, b.fog_sky_color);
+            rgb(values.fog_haze_color, a.fog_haze_color, b.fog_haze_color);
+            values.fog_sky_color_scale = math::lerp(a.fog_sky_color_scale, b.fog_sky_color_scale, blend);
+            values.fog_haze_color_scale = math::lerp(a.fog_haze_color_scale, b.fog_haze_color_scale, blend);
+            values.fog_in_light_scatter = math::lerp(a.fog_in_light_scatter, b.fog_in_light_scatter, blend);
+            values.fog_sun_falloff = math::lerp(a.fog_sun_falloff, b.fog_sun_falloff, blend);
+            values.fog_distance_scale = math::lerp(a.fog_distance_scale, b.fog_distance_scale, blend);
+            rgb(out.some_color, from.some_color, to.some_color);
         }
     }
 
@@ -179,8 +248,7 @@ namespace hyper
             sample_lighting(buffer_b, this->cloud_intensity, this->_0xA01A3942, this->_0x94ABDFF0);
         }
 
-        // The native apply writes params + some_color contiguously (0xA0 bytes) starting at &this->current.
-        apply_lighting(*reinterpret_cast<lighting_params*>(&this->current), this->cloud_desired, buffer_b, buffer_a);
+        apply_lighting(*this, this->cloud_desired, buffer_b, buffer_a);
 
         this->current.ambient_color.a = 4.0f;
     }

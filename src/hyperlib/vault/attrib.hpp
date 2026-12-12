@@ -544,13 +544,13 @@ namespace hyper
                 struct layout
                 {
                     vector4 specular_color;
-                    vector4 fogHaze_color;
-                    vector4 fixed_function_sky_color;
                     vector4 diffuse_color;
                     vector4 ambient_color;
-                    float fog_sky_color_scale;
-                    float fog_haze_color_scale;
+                    vector4 fog_haze_color;
+                    vector4 some_color; // RGB feeds time_of_day::some_color
                     float fog_distance_scale;
+                    float fog_haze_color_scale;
+                    float fog_sky_color_scale;
                     float env_sky_brightness;
                     float car_spec_scale;
                 };
