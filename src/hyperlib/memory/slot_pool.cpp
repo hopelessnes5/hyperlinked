@@ -290,6 +290,13 @@ namespace hyper
 
         for (const slot_pool* pool = this; pool != nullptr; pool = pool->next_)
         {
+            // Empty blocks contain no slots. A zero stride cannot describe a slot.
+            if (pool->slot_count_ == 0u || pool->slot_size_ == 0u)
+            {
+                offset += pool->slot_count_;
+                continue;
+            }
+
             uintptr_t difference = reinterpret_cast<uintptr_t>(ptr) - reinterpret_cast<uintptr_t>(pool->slots_);
 
             alloc_size_t index = static_cast<alloc_size_t>(difference / pool->slot_size_);
@@ -327,7 +334,13 @@ namespace hyper
 
         for (const entry* i = this->free_; i != nullptr; i = i->next)
         {
-            alloc_table[this->get_slot_number(i)] = true;
+            const auto slot = this->get_slot_number(i);
+            if (slot >= this->slot_total_)
+            {
+                memory::free(alloc_table.begin());
+                return nullptr;
+            }
+            alloc_table[slot] = true;
         }
 
         void* result = nullptr;
@@ -430,6 +443,13 @@ namespace hyper
     {
         constexpr alloc_size_t max_size = std::numeric_limits<alloc_size_t>::max();
         constexpr alloc_size_t alignment = sizeof(uintptr_t);
+
+        // flush() writes an entry link into every slot, so a nonempty pool
+        // must reserve storage for at least one aligned link per slot.
+        if (slot_count != 0u && slot_size == 0u)
+        {
+            return nullptr;
+        }
 
         if (slot_size > max_size - (alignment - 1u))
         {

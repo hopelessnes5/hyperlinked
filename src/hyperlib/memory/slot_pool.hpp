@@ -187,7 +187,10 @@ namespace hyper
         {
             if (this->initialized_)
             {
-                for (slot_pool* i = this->pools_.begin(); i != this->pools_.end(); i = i->next())
+                // The manager list uses linked_node links, not the pool's
+                // separate next_ chain of overflow blocks.
+                for (slot_pool* i = this->pools_.begin(); i != this->pools_.end();
+                    i = static_cast<linked_node<slot_pool>*>(i)->next())
                 {
                     i->trim();
                 }
