@@ -1,4 +1,6 @@
 #include <hyperlib/renderer/vehicle_render_conn.hpp>
+#include <hyperlib/assets/lights.hpp>
+#include <cstddef>
 #include <cstring>
 
 namespace hyper
@@ -17,6 +19,9 @@ namespace hyper
         constexpr std::uintptr_t headlight_direction_scale = 0x009C2478;
         constexpr std::uintptr_t taillight_direction_scale = 0x009EEC7C;
         constexpr std::uintptr_t original_update = 0x007BF810;
+        // Native records begin with the two x86 intrusive-list links.
+        constexpr std::uintptr_t car_light_instance_offset = 0x08u;
+        constexpr std::uintptr_t car_light_records_offset = 0x1414u;
 
         template <typename T>
         auto read_game_value(std::uintptr_t address) -> T
@@ -94,7 +99,8 @@ namespace hyper
 
             for (std::uint32_t index = 0; index < profile_count; ++index)
             {
-                const auto record = record_base + 0x1414u + index * 0x68u;
+                const auto record = record_base + car_light_records_offset + index * sizeof(light::dynamic);
+                const auto instance = record + car_light_instance_offset;
                 const auto scale = index == 0u ? head_scale : tail_scale;
                 const float dx = scale * read_game_value<float>(matrix + 0x00u);
                 const float dy = scale * read_game_value<float>(matrix + 0x04u);
@@ -111,18 +117,18 @@ namespace hyper
                 const std::uint32_t far_start_bits = read_game_value<std::uint32_t>(far_start_table + index * sizeof(std::uint32_t));
                 const std::uint32_t falloff_bits = read_game_value<std::uint32_t>(falloff_table + index * sizeof(std::uint32_t));
 
-                write_game_value(record + 0x14u, color);
-                write_game_value(record + 0x24u, radius_bits);
-                write_game_value(record + 0x28u, dx);
-                write_game_value(record + 0x2Cu, dy);
-                write_game_value(record + 0x30u, dz);
-                write_game_value(record + 0x18u, px);
-                write_game_value(record + 0x1Cu, py);
-                write_game_value(record + 0x20u, pz);
-                write_game_value(record + 0x38u, far_start_bits);
-                write_game_value(record + 0x3Cu, far_end);
-                write_game_value(record + 0x40u, falloff_bits);
-                write_game_value(record + 0x44u, std::uint16_t{0});
+                write_game_value(instance + offsetof(light::instance, color), color);
+                write_game_value(instance + offsetof(light::instance, radius), radius_bits);
+                write_game_value(instance + offsetof(light::instance, direction) + offsetof(vector3, x), dx);
+                write_game_value(instance + offsetof(light::instance, direction) + offsetof(vector3, y), dy);
+                write_game_value(instance + offsetof(light::instance, direction) + offsetof(vector3, z), dz);
+                write_game_value(instance + offsetof(light::instance, position) + offsetof(vector3, x), px);
+                write_game_value(instance + offsetof(light::instance, position) + offsetof(vector3, y), py);
+                write_game_value(instance + offsetof(light::instance, position) + offsetof(vector3, z), pz);
+                write_game_value(instance + offsetof(light::instance, far_start), far_start_bits);
+                write_game_value(instance + offsetof(light::instance, far_end), far_end);
+                write_game_value(instance + offsetof(light::instance, falloff), falloff_bits);
+                write_game_value(instance + offsetof(light::instance, section_number), std::uint16_t{0});
             }
         }
     }
