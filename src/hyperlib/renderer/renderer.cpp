@@ -299,70 +299,93 @@ namespace hyper
             headlight_camera->current_key.position.z = -fallback_distance;
         };
 
-        std::uint32_t candidate_array = 0u;
+        std::uint32_t retained_base = 0u;
+        std::uint32_t cursor = 0u;
         std::uint32_t candidate_count = 0u;
-        // The native loop reloads these globals while walking. This readable
-        // version snapshots them once and assumes the list stays stable here.
-        read_native(candidates_address, candidate_array);
+        read_native(candidates_address, retained_base);
+        cursor = retained_base;
         read_native(candidate_count_address, candidate_count);
+        const bool has_candidate_array = retained_base != 0u;
 
         queued_candidate queued[2]{};
         std::uint32_t queued_count = 0u;
         std::uint32_t selected_count = 0u;
 
-        for (std::uint32_t index = 0u; candidate_array != 0u && index < candidate_count; ++index)
+        while (has_candidate_array && cursor != retained_base + 4u * candidate_count)
         {
             std::uint32_t candidate_address = 0u;
-            read_native(candidate_array + index * sizeof(std::uint32_t), candidate_address);
+            read_native(cursor, candidate_address);
             if (candidate_address == 0u)
             {
+                read_native(candidate_count_address, candidate_count);
+                cursor += 4u;
                 continue;
             }
 
             std::int32_t priority = 0;
-            std::uint8_t rejected = 0u;
             read_native(candidate_address + candidate_priority_offset, priority);
-            read_native(candidate_address + candidate_rejected_offset, rejected);
-            if (priority <= 1 || rejected != 0u)
+            if (priority < 2)
             {
+                read_native(candidate_count_address, candidate_count);
+                cursor += 4u;
+                continue;
+            }
+
+            std::uint8_t rejected = 0u;
+            read_native(candidate_address + candidate_rejected_offset, rejected);
+            if (rejected != 0u)
+            {
+                read_native(candidate_count_address, candidate_count);
+                cursor += 4u;
                 continue;
             }
 
             std::uint32_t owner = 0u;
             read_native(candidate_address + candidate_owner_offset, owner);
-            if (owner == 0u)
+            if (owner != 0u)
             {
-                continue;
-            }
-
-            std::uint32_t owner_flags = 0u;
-            read_native(owner + owner_flags_offset, owner_flags);
-            if ((owner_flags & 3u) != 3u)
-            {
-                continue;
-            }
-
-            std::uint32_t category_source = 0u;
-            std::uint32_t category = 8u;
-            read_native(candidate_address + candidate_category_source_offset, category_source);
-            if (category_source != 0u)
-            {
-                read_native(category_source + category_value_offset, category);
-            }
-            if (category == 0u)
-            {
-                update_from_candidate(selected_count, { candidate_address });
-                ++selected_count;
-            }
-            else if (category == 2u && queued_count < 2u)
-            {
-                queued[queued_count++] = { candidate_address };
+                std::uint32_t owner_flags = 0u;
+                read_native(owner + owner_flags_offset, owner_flags);
+                if ((owner_flags & 3u) == 3u)
+                {
+                    std::uint32_t category_source = 0u;
+                    std::uint32_t category = 8u;
+                    read_native(candidate_address + candidate_category_source_offset, category_source);
+                    if (category_source != 0u)
+                    {
+                        read_native(category_source + category_value_offset, category);
+                    }
+                    if (category == 0u)
+                    {
+                        update_from_candidate(selected_count, { candidate_address });
+                        ++selected_count;
+                    }
+                    else
+                    {
+                        // The native path calls the category getter again for
+                        // nonzero categories, even when its queue is full.
+                        category = 8u;
+                        read_native(candidate_address + candidate_category_source_offset, category_source);
+                        if (category_source != 0u)
+                        {
+                            read_native(category_source + category_value_offset, category);
+                        }
+                        if (category == 2u && queued_count < 2u)
+                        {
+                            queued[queued_count++] = { candidate_address };
+                        }
+                    }
+                }
             }
 
             if (selected_count == 2u)
             {
                 break;
             }
+
+            read_native(candidates_address, retained_base);
+            read_native(candidate_count_address, candidate_count);
+            cursor += 4u;
         }
 
         for (std::uint32_t index = 0u; selected_count < 2u && index < queued_count; ++index)
