@@ -7,6 +7,8 @@ description: Reconstruct Hyperlinked native game behavior by comparing current s
 
 Read the current repository instructions and source before acting. Follow the user's current scope and restrictions. Work inside the workspace; inspect the original executable with REA/Ghidra read-only. Where temporary paths are needed, set `TEMP` and `TMP` to workspace directories for the REA process.
 
+For coordinating related work, see the project guidance in `docs/RECONSTRUCTION_WORKFLOW.md`. Its AnyPS5 references are background, not additional project requirements.
+
 Trace the actual call path and data ownership in `src/hyperlib` and the detours in `src/hyperlinked/patches`. Separate native EXE behavior, the project's reconstruction, intentional divergences, and behavior actually observed in game. Do not treat addresses, layouts, timestamps, cached contexts, or non-null pointers as proof of validity or lifetime across frames or streaming. For renderer and plugin data flow, also use `hyperlinked-render-data` when installed.
 
 Use saved evidence under `rea-temp/` when present; it is ignored and local to this checkout. Read [references/evidence.md](references/evidence.md) when investigating the listed camera or lighting paths. Its records describe one examined executable, not necessarily the current binary or source. Check the evidence and the current owner before changing behavior. Pseudocode can hide untouched fields or misidentify types and calling conventions: compare relevant instructions and follow callers when these details affect the change; keep unresolved behavior explicit instead of inventing it.
