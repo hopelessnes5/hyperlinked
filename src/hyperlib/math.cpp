@@ -1,5 +1,6 @@
 #include <hyperlib/math.hpp>
 #include <d3dx9math.h>
+#include <cstring>
 #include <limits>
 
 #if defined(hyper)
@@ -898,31 +899,69 @@ namespace hyper
 
     void math::create_look_at_matrix(const vector3& from, const vector3& to, const vector3& up, matrix4x4& result)
     {
-        vector3 forward = (to - from).normalized();
+        // The game's look-at helper uses its own normalization convention.
+        // Keep it local: vector3::normalized has different callers and fallback.
+        const auto normalize_look_at = [](const vector3& value)
+        {
+            const double x = value.x;
+            const double y = value.y;
+            const double z = value.z;
+            const double length = std::sqrt((x * x + y * y) + z * z);
+            const float zero_length = *reinterpret_cast<const float*>(0x009C248C);
+            if (length == static_cast<double>(zero_length))
+            {
+                return vector3(1.0f, 0.0f, 0.0f);
+            }
+            const double inverse = static_cast<double>(*reinterpret_cast<const float*>(0x009C2478)) / length;
+            return vector3(static_cast<float>(x * inverse), static_cast<float>(y * inverse), static_cast<float>(z * inverse));
+        };
+        const auto cross_look_at = [](const vector3& a, const vector3& b)
+        {
+            return vector3(
+                static_cast<float>(static_cast<double>(a.y) * b.z - static_cast<double>(a.z) * b.y),
+                static_cast<float>(static_cast<double>(a.z) * b.x - static_cast<double>(a.x) * b.z),
+                static_cast<float>(static_cast<double>(a.x) * b.y - static_cast<double>(a.y) * b.x));
+        };
 
-        vector3 right = vector3::cross(forward, up).normalized();
-
-        vector3 true_up = vector3::cross(forward, right).normalized();
+        const vector3 forward = normalize_look_at(to - from);
+        const vector3 negative_up(-up.x, -up.y, -up.z);
+        const vector3 unnormalized_right = cross_look_at(negative_up, forward);
+        const vector3 unnormalized_up = cross_look_at(forward, unnormalized_right);
+        const vector3 right = normalize_look_at(unnormalized_right);
+        const vector3 true_up = normalize_look_at(unnormalized_up);
 
         result.m11 = right.x;
         result.m21 = right.y;
         result.m31 = right.z;
-        result.m41 = -vector3::dot(from, right);
+        result.m41 = 0.0f;
 
         result.m12 = true_up.x;
         result.m22 = true_up.y;
         result.m32 = true_up.z;
-        result.m42 = -vector3::dot(from, true_up);
+        result.m42 = 0.0f;
 
         result.m13 = forward.x;
         result.m23 = forward.y;
         result.m33 = forward.z;
-        result.m43 = -vector3::dot(from, forward);
+        result.m43 = 0.0f;
 
         result.m14 = 0.0f;
         result.m24 = 0.0f;
         result.m34 = 0.0f;
         result.m44 = 1.0f;
+
+        // 0x0071B430 multiplies translation(-from) by the orientation.
+        // Use the examined executable's D3DX import to preserve that call path.
+        D3DXMATRIX translation(
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            -from.x, -from.y, -from.z, 1.0f);
+        D3DXMATRIX orientation;
+        std::memcpy(&orientation, &result, sizeof(orientation));
+        reinterpret_cast<D3DXMATRIX*(__stdcall*)(D3DXMATRIX*, const D3DXMATRIX*, const D3DXMATRIX*)>(0x0086B296)(
+            &orientation, &translation, &orientation);
+        std::memcpy(&result, &orientation, sizeof(result));
     }
 
     void math::create_rotation_x(std::uint16_t angle, matrix4x4& result)
