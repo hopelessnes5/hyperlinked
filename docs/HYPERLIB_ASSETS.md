@@ -17,7 +17,7 @@
 | [geometry.hpp](../src/hyperlib/assets/geometry.hpp) | Геометрия: материалы, меши, solid-объекты, модели, иерархия | `light_material`, `geometry`, `mesh_entry`, `platform_info`, `solid`, `list_header`, `model`, `hierarchy` |
 | [geometry.cpp](../src/hyperlib/assets/geometry.cpp) | Реализация работы с моделями и поиска solid | `model::init/uninit/connect`, `apply_replacement_texture_table`, `platform_info::create_vertex_buffers`, `geometry::find_solid` |
 | [lights.hpp](../src/hyperlib/assets/lights.hpp) | Описание источников света и их контекстов | `light`, `type`, `attenuation`, `shape`, `instance`, `pack`, `shaper`, `shaper_rigorous`, `dynamic`, `dynamic_pack`, `context` |
-| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Подготовка, обновление и отсоединение автомобильного света | `light::prepare_car_lights`, `light::update_car_light`, `light::detach_car_lights` |
+| [lights.cpp](../src/hyperlib/assets/lights.cpp) | Подготовка, обновление и отсоединение автомобильного света | `light::prepare_car_lights`, `light::update_car_light`, `light::update_car_lights`, `light::detach_car_lights` |
 | [loader.hpp](../src/hyperlib/assets/loader.hpp) | Интерфейс загрузчика чанков и таблицы загрузки | `loader`, `streaming_entry`, `table`, статические методы загрузки |
 | [loader.cpp](../src/hyperlib/assets/loader.cpp) | Обработка чанков, разбиение temp/perm, fixup таблиц | `service_resource_loading`, `load_chunks`, `verify_chunk_integrity`, `split_temp_perm_chunks`, `clobber_perm_chunks`, `load_temp_perm_chunks`, `post_load_fixup`, `fixup_tables_plat` |
 | [pca.hpp](../src/hyperlib/assets/pca.hpp) | Описание PCA/UCAP-весов | `pca`, `channel_info`, `ucap_frame_weights`, `weights`, `blend_data`, `ucap_binder`, `blend_ucap` |
@@ -50,6 +50,7 @@
 - `flare::instance` = `0x30`, `flare::pack` = `0x60`, `flare::params` = `0x2C`.
 - `light_material::instance` = `0xEC`; `geometry::texture_entry` = `0x08`, `light_material_entry` = `0x08`, `position_marker` = `0x50`, `smooth_vertex` = `0x08`, `smooth_vertex_info` = `0x0C`, `normal_smoother` = `0x0C`, `morph_target` = `0x0C`, `edge` = `0x0A`, `edge_list` = `0x08`, `selection_set` = `0x10`, `mesh_entry` = `0x90`, `platform_info` = `0x34`, `solid` = `0xE0`, `list_header` = `0x90`, `model` = `0x18`, `hierarchy` = `0x08 + sizeof(geometry::hierarchy::nodes)`, `hierarchy::map` = `0x1C`, `hierarchy::node` = `0x10`.
 - `light::instance` = `0x60`, `pack` = `0x20`, `shaper` = `0x1C`, `shaper_rigorous` = `0xA0`, `dynamic` = `0x68`, `dynamic_pack` = `0x34`, `context::base` = `0x04`, `context::dynamic` = `0x1D0`, `context::particle` = `0x20`, `context::scenery` = `0x30`.
+
 - `loader::streaming_entry` = `0x18`, `loader::table` = `0x2004`.
 - `pca::channel_info` = `0x0C`, `ucap_frame_weights` = `0x8C`, `weights` = `0xB0`, `blend_data` = `0x14`.
 - `props::spawner` = `0x40`, `spawner_pack` = `0x10 + sizeof(props::spawner)`.
@@ -64,6 +65,8 @@
 В `geometry.cpp` дополнительно проверяется локальная `replacement_texture_registration` (`ASSERT_SIZE(..., 8)`), а `offsetof(count) == 4` и `offsetof(references) == 6` зафиксированы `static_assert`.
 
 ### Форматы данных
+
+Проектный API `light::prepare_car_lights` регистрирует пакет, `update_car_light` обновляет одну запись, а `update_car_lights` обновляет фактический список записей пакета в порядке вставки, сопоставляя узлам матрицы по тому же индексу. Пакетное обновление сначала проверяет не более двух узлов и только затем пишет поля; пустой корректный список обрабатывается без изменений. Проверка связей между живыми узлами выполняется до записи, но не проверяет действительность произвольных указателей. Предусловия: пакет успешно подготовлен и остаётся живым, память записей стабильна, вызывающий код имеет исключительный доступ, список не содержит чужих узлов, массив матриц соответствует порядку списка. Обе функции обновления сохраняют `state` записи и `enabled` пакета. Это API не подключено к игровому пути.
 
 - **AABB.** `aabb_node::contains` использует строгое неравенство: `|point - center| < extent` по каждой оси. Лист определяется как узел с `child_count < 0`; внутренний узел перебирает `children[10]` (индексы `int16`). В `query_leaf` под `USE_HYPER_AABB_NONRECURSIVE` используется явный стек на `0x100` элементов, иначе рекурсия от корня, причём при нулевом числе детей корень возвращается как лист.
 - **Эмиттеры.** `flags` — битовая маска (`one_shot`, `delaying`, `start_delay_already_done`, `enabled`, `tracked_emitter`); `particle::variance` упакован в битовое поле (`pad:4`, `rotational_variance:8`, `color_variance:8`, `size_variance:8`, `rotation_axis:3`, `rotation_direction:1`). `library::header` объявлен с `align(0x04)` и при сумме видимых полей `4+4+4+2` имеет утверждённый размер `0x10`, то есть содержит 2 байта выравнивания/неизвестного хвоста.

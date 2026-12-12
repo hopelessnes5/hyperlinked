@@ -52,7 +52,10 @@ namespace hyper
             pack.lights.add(&record);
             std::snprintf(reinterpret_cast<char*>(record.name), sizeof(record.name), "%s:%s", car_name, names[i]);
 
-            // The initializer leaves the key and section number untouched.
+            // Give project-owned records defined values for fields not written by
+            // 0x007BEE10. The native record constructor is not yet understood.
+            record.key = 0u;
+            record.section_number = 0u;
             record.type = i == 0u ? type::spot_headlight : type::spot;
             record.attenuation = attenuation::far;
             record.shape = shape::circle;
@@ -103,6 +106,49 @@ namespace hyper
         record.far_end = static_cast<float>(far_ends[index]);
         record.falloff = falloffs[index];
         record.section_number = 0u;
+        return true;
+    }
+
+    auto light::update_car_lights(dynamic_pack& pack, const matrix4x4* transforms,
+        color32 headlight_color) -> bool
+    {
+        // The caller guarantees this live pack and its records are exclusively accessible.
+        // Check the bounded list before writing any record.
+        const auto* const head = pack.lights.node_end();
+        const auto* node = pack.lights.node_begin();
+        if (node == head)
+        {
+            return *head->prev_ref() == head;
+        }
+
+        if (transforms == nullptr || node == nullptr || *node->prev_ref() != head)
+        {
+            return false;
+        }
+
+        const auto* second = *node->next_ref();
+        if (second == head)
+        {
+            if (*head->prev_ref() != node)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (second == nullptr || *second->prev_ref() != node || *second->next_ref() != head || *head->prev_ref() != second)
+            {
+                return false;
+            }
+        }
+
+        std::size_t index = 0u;
+        for (auto* current = node; current != head; current = *current->next_ref(), ++index)
+        {
+            auto* record = static_cast<dynamic*>(const_cast<linked_node<dynamic>*>(current));
+            update_car_light(*record, index, transforms[index], headlight_color);
+        }
+
         return true;
     }
 

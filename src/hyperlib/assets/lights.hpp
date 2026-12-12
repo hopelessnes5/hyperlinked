@@ -129,6 +129,8 @@ namespace hyper
 
         // Requires a fresh, unlinked pack with an empty list. Both pack and records
         // must remain alive at stable addresses until removed from their lists.
+        // The caller must exclude concurrent access to the package and global list.
+        // Project-owned records get key and section_number zeroed before publication.
         static auto prepare_car_lights(dynamic_pack& pack, dynamic* records, std::size_t capacity,
             const char* car_name, color32 headlight_color) -> bool;
 
@@ -138,6 +140,14 @@ namespace hyper
         // An unsupported index returns false without writing.
         static auto update_car_light(dynamic& record, std::size_t index,
             const matrix4x4& transform, color32 headlight_color) -> bool;
+
+        // Update the actual records in pack.lights insertion order. Requires a live
+        // project-prepared pack, stable storage, exclusive access, and no foreign nodes.
+        // transforms must provide one matrix per list node. An empty list succeeds.
+        // Rejects inconsistent links between live nodes or overlong lists before writing.
+        // Dangling or invalid pointers cannot be validated; flags are unchanged.
+        static auto update_car_lights(dynamic_pack& pack, const matrix4x4* transforms,
+            color32 headlight_color) -> bool;
 
         // Call once per successful prepare, with no foreign records or concurrent list access.
         // Detaches caller-owned storage for reuse without freeing it.
