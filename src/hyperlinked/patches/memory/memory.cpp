@@ -1036,38 +1036,9 @@ namespace hyper
         }
     }
 
-    __declspec(naked) void detour_slot_pool_get_slot_number()
+    alloc_size_t __fastcall detour_slot_pool_get_slot_number(const slot_pool* pool, void*, const void* ptr)
     {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'ptr'
-            // ecx contains pointer to slot pool
-
-            // eax gets overwritten regardless
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push ebx; // 'ptr' is now at [esp + 0x08]
-            push ecx; // 'ptr' is now at [esp + 0x0C]
-            push edx; // 'ptr' is now at [esp + 0x10]
-            push esi; // 'ptr' is now at [esp + 0x14]
-            push edi; // 'ptr' is now at [esp + 0x18]
-
-            push [esp + 0x18]; // repush 'ptr'
-
-            call slot_pool::get_slot_number; // call custom get_slot_number
-
-            // no need to restore esp since 'get_slot_number' is a __thiscall
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-
-            retn 4; // return immediately to caller function, not back to SlotPool::GetSlotNumber; note that this is a __thiscall
-        }
+        return pool != nullptr ? pool->get_slot_number(ptr) : std::numeric_limits<alloc_size_t>::max();
     }
 
     __declspec(naked) void detour_slot_pool_malloc_array()
@@ -1289,41 +1260,10 @@ namespace hyper
         }
     }
 
-    __declspec(naked) void detour_b_free_slot()
+    slot_pool* __cdecl detour_b_free_slot(slot_pool* pool, void* ptr)
     {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'slot_pool'
-            // [esp + 0x08] is 'ptr'
-
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push eax; // 'ptr' is now at [esp + 0x0C]
-            push ebx; // 'ptr' is now at [esp + 0x10]
-            push ecx; // 'ptr' is now at [esp + 0x14]
-            push edx; // 'ptr' is now at [esp + 0x18]
-            push esi; // 'ptr' is now at [esp + 0x1C]
-            push edi; // 'ptr' is now at [esp + 0x20]
-
-            push [esp + 0x20]; // repush 'ptr'
-
-            mov ecx, [esp + 0x20]; // make 'slot_pool' as 'this' pointer
-
-            call slot_pool::free; // call custom free
-
-            // no need to restore esp since 'free' is a __thiscall
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-            pop eax; // restore saved register
-
-            retn; // return immediately to caller function, not back to bFree
-        }
+        pool->free(ptr);
+        return pool;
     }
 
     __declspec(naked) void detour_b_is_slot_pool_full()

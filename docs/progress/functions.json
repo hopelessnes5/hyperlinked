@@ -107,7 +107,7 @@
       "subsystem": "Память",
       "status": "cplusplus",
       "source": "src/hyperlib/memory/slot_pool.cpp",
-      "note": "По исходникам зарегистрирован переход с этого адреса на проектную реализацию C++. Эквивалентность оригиналу и поведение в игре требуют отдельной проверки.",
+      "note": "Адаптер освобождает слот и возвращает адрес пула, как исследованный нативный путь. Порядок записей отличается; поведение в игре не проверено.",
       "evidence": "src/hyperlinked/patches/memory/memory.cpp"
     },
     {
@@ -152,8 +152,8 @@
       "subsystem": "Память",
       "status": "cplusplus",
       "source": "src/hyperlib/memory/slot_pool.cpp",
-      "note": "Активный hook переходит в naked x86-адаптер: он сохраняет регистры, передаёт ptr и this в slot_pool::get_slot_number и возвращается вызывающему коду. Реализация обходит цепочку блоков и вычисляет индекс. Эквивалентность оригиналу и поведение в игре отдельно не подтверждены.",
-      "evidence": "src/hyperlinked/patches/memory/memory.cpp; src/hyperlinked/patches/memory/memory.cpp"
+      "note": "Адаптер учитывает нулевой указатель на пул и иначе передаёт поиск в slot_pool::get_slot_number. Нативный ABI и нулевой случай сверены статически; поведение в игре не проверено.",
+      "evidence": "src/hyperlinked/patches/memory/memory.cpp"
     },
     {
       "address": "0x00470D80",
