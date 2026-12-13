@@ -1110,15 +1110,9 @@ namespace hyper
 
     template <typename T, typename Allocator> inline void eastl::vector<T, Allocator>::swap(vector<T, Allocator>& other)
     {
-        if (this->allocator_ == other.allocator_)
+        if (this != &other)
         {
             this->swap_internal(other);
-        }
-        else
-        {
-            const vector<T, Allocator> temp(*this);
-            *this = other;
-            other = temp;
         }
     }
 
@@ -1488,9 +1482,14 @@ namespace hyper
     {
         this->clear();
 
-        vector<T, Allocator> temp(std::move(*this));
-        
-        this->swap(temp);
+        if (this->begin_ != nullptr)
+        {
+            this->free(this->begin_, this->capacity());
+        }
+
+        this->begin_ = nullptr;
+        this->end_ = nullptr;
+        this->capacity_ = nullptr;
     }
 
     template <typename T, typename Allocator> void eastl::vector<T, Allocator>::grow(size_t size)

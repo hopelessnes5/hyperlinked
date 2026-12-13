@@ -764,7 +764,8 @@ namespace hyper
 
         // The native final insertion pass handles the whole range up to 28
         // entries and puts a new entry before existing equal detail levels.
-        // The larger-range sort is still an unverified fallback.
+        // Its larger-range partition can scan past the live range on equal
+        // keys, so keep a bounded fallback whose tie order may differ.
         if (supported_count <= 28u)
         {
             technique* const first = this->supported_table_.begin();
