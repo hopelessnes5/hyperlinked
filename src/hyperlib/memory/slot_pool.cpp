@@ -86,7 +86,7 @@ namespace hyper
             }
             else
             {
-                HYPER_FAIL("Slot pool \"%s\" ran out of slot entries and is not expandable", this->name_);
+                return nullptr;
             }
         }
 
@@ -116,6 +116,13 @@ namespace hyper
             return nullptr;
         }
 
+        // A linked allocation needs room for its entry pointer. In particular,
+        // avoid subtracting sizeof(entry) from an invalid smaller slot size.
+        if (this->slot_size_ < sizeof(entry))
+        {
+            return nullptr;
+        }
+
         if (this->free_slots() < count)
         {
             if ((this->flags_ & flags::warn_if_overflow) != 0)
@@ -129,7 +136,7 @@ namespace hyper
             }
             else
             {
-                HYPER_FAIL("Slot pool \"%s\" ran out of slot entries and is not expandable", this->name_);
+                return nullptr;
             }
         }
 
