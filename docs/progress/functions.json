@@ -525,6 +525,42 @@
       "evidence": "src/hyperlib/memory/frame_pool.cpp#L161"
     },
     {
+      "address": "0x0060A020",
+      "name": "fast_mem::create_block",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдокод сопоставлен с созданием блока и заполнением перед выравниванием. C++ заранее проверяет ёмкость и повторно выравнивает после расширения; ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
+      "address": "0x0060BA70",
+      "name": "fast_mem::malloc",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдокод Ghidra показывает списки классов до 0x400, вызов 0x0060A020 при пустом списке, снятие головы и обнуление. В C++ добавлены проверки нулевого размера и неудачи выделения; ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
+      "address": "0x00609F50",
+      "name": "fast_mem::assign_to_free",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдокод сопоставлен с продвижением курсора и добавлением блока в свободный список; успех возвращает 1. Точный ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
+      "address": "0x006052F0",
+      "name": "fast_mem::split_or_expand",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдокод REA показывает выделение нового блока расширения, связывание его с прежним и установку used в 0x10. Точное соответствие C++ по всем путям, ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
       "address": "0x007A42E0",
       "name": "TrackStreamer::InitMemoryPool",
       "subsystem": "Память",

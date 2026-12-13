@@ -160,7 +160,7 @@ namespace hyper
     {
         this->init();
 
-        if (!this->inited_ || this->block_ == nullptr)
+        if (!this->inited_ || this->block_ == nullptr || !math::is_aligned(this->used_, 0x10u))
         {
             return false;
         }
@@ -172,41 +172,101 @@ namespace hyper
             return this->assign_to_free(block_size);
         }
 
-        if (list_index == 0u || math::is_aligned(this->used_, 0x20u) || this->assign_to_free(0x10u))
+        std::uint32_t align = 0x10u;
+
+        if (list_index > 0u)
         {
-            if (list_index > 1u)
+            align = 0x20u;
+        }
+
+        if (list_index > 1u)
+        {
+            align = 0x40u;
+        }
+
+        if (list_index > 3u)
+        {
+            align = ((block_size - 1u) & 0x7Fu) + 1u;
+        }
+
+        for (;;)
+        {
+            if (this->block_ == nullptr || this->used_ > this->bytes_)
             {
-                for (std::uint32_t i = 0u; i < 3u && !math::is_aligned(this->used_, 0x40u); ++i)
-                {
-                    if (!this->assign_to_free(0x20u))
-                    {
-                        return false;
-                    }
-                }
+                return false;
             }
 
-            if (list_index > 3u)
+            const std::uint32_t padding = (align - (this->used_ % align)) % align;
+            const std::uint32_t available = this->bytes_ - this->used_;
+
+            if (padding <= available && block_size <= available - padding)
             {
-                std::uint32_t align = ((block_size - 1u) & 0x7Fu) + 1u; // this just works?
-
-                if (!math::is_aligned(this->used_, align))
+                if (align >= 0x20u && !math::is_aligned(this->used_, 0x20u) && !this->assign_to_free(0x10u))
                 {
-                    while (this->assign_to_free(0x40u))
-                    {
-                        if (math::is_aligned(this->used_, align))
-                        {
-                            return this->assign_to_free(block_size);
-                        }
-                    }
+                    return false;
+                }
 
+                if (align >= 0x40u && !math::is_aligned(this->used_, 0x40u) && !this->assign_to_free(0x20u))
+                {
+                    return false;
+                }
+
+                if (align >= 0x80u && !math::is_aligned(this->used_, 0x80u) && !this->assign_to_free(0x40u))
+                {
+                    return false;
+                }
+
+                // The capacity check above guarantees this allocation cannot
+                // switch blocks after the final alignment check.
+                return this->assign_to_free(block_size);
+            }
+
+            // Keep the original padding size classes when they fit before
+            // returning the remaining tail to the smaller free lists.
+            if (align >= 0x20u && !math::is_aligned(this->used_, 0x20u) &&
+                this->bytes_ - this->used_ >= 0x10u && !this->assign_to_free(0x10u))
+            {
+                return false;
+            }
+
+            if (align >= 0x40u && !math::is_aligned(this->used_, 0x40u) &&
+                this->bytes_ - this->used_ >= 0x20u && !this->assign_to_free(0x20u))
+            {
+                return false;
+            }
+
+            if (align >= 0x80u && !math::is_aligned(this->used_, 0x80u) &&
+                this->bytes_ - this->used_ >= 0x40u && !this->assign_to_free(0x40u))
+            {
+                return false;
+            }
+
+            // Salvage the tail without allowing an implicit expansion.
+            while (this->used_ <= this->bytes_ && this->bytes_ - this->used_ >= 0x20u)
+            {
+                if (!this->assign_to_free(0x20u))
+                {
                     return false;
                 }
             }
 
-            return this->assign_to_free(block_size);
-        }
+            if (this->used_ <= this->bytes_ && this->bytes_ - this->used_ >= 0x10u)
+            {
+                if (!this->assign_to_free(0x10u))
+                {
+                    return false;
+                }
+            }
 
-        return false;
+            // Check the fresh block's own alignment padding before expanding.
+            const std::uint32_t fresh_used = sizeof(fast_mem::block_desc);
+            const std::uint32_t fresh_padding = (align - (fresh_used % align)) % align;
+            if (block_size > std::numeric_limits<std::uint32_t>::max() - fresh_padding ||
+                !this->split_or_expand(fresh_padding + block_size))
+            {
+                return false;
+            }
+        }
     }
 
     auto fast_mem::core_alloc(alloc_size_t size, const char* debug_name) -> void*

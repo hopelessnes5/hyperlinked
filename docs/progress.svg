@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 498" width="1000" height="498" role="img">
-<title>Реализации C++ в реестре — 12,0%  (32/267)</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 501" width="1000" height="501" role="img">
+<title>Реализации C++ в реестре — 11,8%  (32/271)</title>
 <style>text{font-family:Arial,sans-serif;font-weight:600;fill:white;stroke:#0d1117;stroke-width:2;paint-order:stroke}rect{stroke:#0d1117;stroke-width:1.5}</style>
 <rect width="100%" height="100%" fill="#0d1117"/>
 <text x="16" y="32" font-size="21" text-anchor="start">Реализации C++ в реестре</text>
 <rect x="410" y="7" width="222" height="36" rx="5" fill="#1b4529"/>
-<text x="521" y="32" font-size="22" text-anchor="middle">12,0%  (32/267)</text>
+<text x="521" y="32" font-size="22" text-anchor="middle">11,8%  (32/271)</text>
 <rect x="665" y="17" width="16" height="16" fill="#2ea043"/>
 <text x="689" y="31" font-size="16" text-anchor="start">C++</text>
 <rect x="758" y="17" width="16" height="16" fill="#6e7681"/>
@@ -205,265 +205,273 @@
 <text x="963" y="177" font-size="11" pointer-events="none" style="stroke-width:3">MD</text>
 </g>
 <text x="16" y="236" font-size="15" text-anchor="start">Память</text>
-<text x="337" y="236" font-size="15" text-anchor="end">18,0%  (9/50)</text>
-<g><title>memory — 2,7%  (1/37)</title>
-<rect x="16" y="245" width="26" height="23" fill="#2ea043"><title>0x00477230  bMalloc — Реализация C++ · src/hyperlib/memory/memory.cpp#L429</title></rect>
-<rect x="42" y="245" width="26" height="23" fill="#6e7681"><title>0x00470D80  bGetFreeMemoryPoolNum — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="68" y="245" width="27" height="23" fill="#6e7681"><title>0x00470DB0  bReserveMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="95" y="245" width="26" height="23" fill="#6e7681"><title>0x00470DC0  bSetMemoryPoolOverrideInfo — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="121" y="245" width="27" height="23" fill="#6e7681"><title>0x00470DE0  bSetMemoryPoolDebugFill — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="148" y="245" width="26" height="23" fill="#6e7681"><title>0x00470E00  bIsInMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="174" y="245" width="27" height="23" fill="#6e7681"><title>0x00470E60  bSetMemoryPoolTopDirection — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="201" y="245" width="26" height="23" fill="#6e7681"><title>0x00470E80  bSetMemoryPoolDefaultAlignment — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="227" y="245" width="27" height="23" fill="#6e7681"><title>0x00470EA0  bSetMemoryPoolOverflowNumber — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="16" y="268" width="26" height="24" fill="#6e7681"><title>0x00470EF0  bGetMallocSize — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="42" y="268" width="26" height="24" fill="#6e7681"><title>0x00470F90  bGetMemoryPoolDebugName — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="68" y="268" width="27" height="24" fill="#6e7681"><title>0x00470FC0  bMemoryGetAllocationNumber — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="95" y="268" width="26" height="24" fill="#6e7681"><title>0x004750C0  bCountFreeMemory — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="121" y="268" width="27" height="24" fill="#6e7681"><title>0x004750F0  bLargestMalloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="148" y="268" width="26" height="24" fill="#6e7681"><title>0x00475160  bGetMemoryPoolNum — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="174" y="268" width="27" height="24" fill="#6e7681"><title>0x00475AC0  bMemoryGetAllocations — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="201" y="268" width="26" height="24" fill="#6e7681"><title>0x00475EA0  bMemoryPrintAllocationsByAddress — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="227" y="268" width="27" height="24" fill="#6e7681"><title>0x00476970  bInitMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="16" y="292" width="26" height="24" fill="#6e7681"><title>0x004769C0  bCloseMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="42" y="292" width="26" height="24" fill="#6e7681"><title>0x004769E0  bMemoryInit — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="68" y="292" width="27" height="24" fill="#6e7681"><title>0x00476A30  bMemoryClose — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="95" y="292" width="26" height="24" fill="#6e7681"><title>0x00476A60  bVerifyPoolIntegrity — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="121" y="292" width="27" height="24" fill="#6e7681"><title>0x00476B20  bWareMalloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="148" y="292" width="26" height="24" fill="#6e7681"><title>0x00476D70  bFree — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="174" y="292" width="27" height="24" fill="#6e7681"><title>0x004770C0  slot_pool::trim — Требует проверки · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<rect x="201" y="292" width="26" height="24" fill="#6e7681"><title>0x00477540  SlotPoolManager::NewSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="227" y="292" width="27" height="24" fill="#6e7681"><title>0x004775B0  SlotPool::ExpandSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="16" y="316" width="23" height="24" fill="#6e7681"><title>0x00477630  SlotPool::GetAllocatedSlot — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="39" y="316" width="24" height="24" fill="#6e7681"><title>0x004777A0  SlotPool::Malloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="63" y="316" width="24" height="24" fill="#6e7681"><title>0x00477860  SlotPoolManager::CreateSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="87" y="316" width="24" height="24" fill="#6e7681"><title>0x004778B0  SlotPoolManager::RemoveSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="111" y="316" width="24" height="24" fill="#6e7681"><title>0x00477900  bSetMemoryPoolDebugTracing — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="135" y="316" width="23" height="24" fill="#6e7681"><title>0x00477AA0  bMemoryCreatePersistentPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="158" y="316" width="24" height="24" fill="#6e7681"><title>0x00477B80  bNewSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="182" y="316" width="24" height="24" fill="#6e7681"><title>0x00477BD0  bDeleteSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="206" y="316" width="24" height="24" fill="#6e7681"><title>0x00477BE0  bOMallocSlot — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="230" y="316" width="24" height="24" fill="#6e7681"><title>0x007A42E0  TrackStreamer::InitMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<path d="M16 245h238v95h-238Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="339" y="236" font-size="15" text-anchor="end">16,7%  (9/54)</text>
+<g><title>memory — 2,8%  (1/36)</title>
+<rect x="16" y="245" width="23" height="24" fill="#2ea043"><title>0x00477230  bMalloc — Реализация C++ · src/hyperlib/memory/memory.cpp#L429</title></rect>
+<rect x="39" y="245" width="24" height="24" fill="#6e7681"><title>0x00470D80  bGetFreeMemoryPoolNum — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="63" y="245" width="24" height="24" fill="#6e7681"><title>0x00470DB0  bReserveMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="87" y="245" width="24" height="24" fill="#6e7681"><title>0x00470DC0  bSetMemoryPoolOverrideInfo — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="111" y="245" width="24" height="24" fill="#6e7681"><title>0x00470DE0  bSetMemoryPoolDebugFill — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="135" y="245" width="24" height="24" fill="#6e7681"><title>0x00470E00  bIsInMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="159" y="245" width="24" height="24" fill="#6e7681"><title>0x00470E60  bSetMemoryPoolTopDirection — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="183" y="245" width="24" height="24" fill="#6e7681"><title>0x00470E80  bSetMemoryPoolDefaultAlignment — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="207" y="245" width="24" height="24" fill="#6e7681"><title>0x00470EA0  bSetMemoryPoolOverflowNumber — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="16" y="269" width="23" height="25" fill="#6e7681"><title>0x00470EF0  bGetMallocSize — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="39" y="269" width="24" height="25" fill="#6e7681"><title>0x00470F90  bGetMemoryPoolDebugName — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="63" y="269" width="24" height="25" fill="#6e7681"><title>0x00470FC0  bMemoryGetAllocationNumber — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="87" y="269" width="24" height="25" fill="#6e7681"><title>0x004750C0  bCountFreeMemory — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="111" y="269" width="24" height="25" fill="#6e7681"><title>0x004750F0  bLargestMalloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="135" y="269" width="24" height="25" fill="#6e7681"><title>0x00475160  bGetMemoryPoolNum — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="159" y="269" width="24" height="25" fill="#6e7681"><title>0x00475AC0  bMemoryGetAllocations — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="183" y="269" width="24" height="25" fill="#6e7681"><title>0x00475EA0  bMemoryPrintAllocationsByAddress — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="207" y="269" width="24" height="25" fill="#6e7681"><title>0x00476970  bInitMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="16" y="294" width="23" height="24" fill="#6e7681"><title>0x004769C0  bCloseMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="39" y="294" width="24" height="24" fill="#6e7681"><title>0x004769E0  bMemoryInit — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="63" y="294" width="24" height="24" fill="#6e7681"><title>0x00476A30  bMemoryClose — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="87" y="294" width="24" height="24" fill="#6e7681"><title>0x00476A60  bVerifyPoolIntegrity — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="111" y="294" width="24" height="24" fill="#6e7681"><title>0x00476B20  bWareMalloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="135" y="294" width="24" height="24" fill="#6e7681"><title>0x00476D70  bFree — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="159" y="294" width="24" height="24" fill="#6e7681"><title>0x00477540  SlotPoolManager::NewSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="183" y="294" width="24" height="24" fill="#6e7681"><title>0x004775B0  SlotPool::ExpandSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="207" y="294" width="24" height="24" fill="#6e7681"><title>0x00477630  SlotPool::GetAllocatedSlot — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="16" y="318" width="23" height="25" fill="#6e7681"><title>0x004777A0  SlotPool::Malloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="39" y="318" width="24" height="25" fill="#6e7681"><title>0x00477860  SlotPoolManager::CreateSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="63" y="318" width="24" height="25" fill="#6e7681"><title>0x004778B0  SlotPoolManager::RemoveSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="87" y="318" width="24" height="25" fill="#6e7681"><title>0x00477900  bSetMemoryPoolDebugTracing — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="111" y="318" width="24" height="25" fill="#6e7681"><title>0x00477AA0  bMemoryCreatePersistentPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="135" y="318" width="24" height="25" fill="#6e7681"><title>0x00477B80  bNewSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="159" y="318" width="24" height="25" fill="#6e7681"><title>0x00477BD0  bDeleteSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="183" y="318" width="24" height="25" fill="#6e7681"><title>0x00477BE0  bOMallocSlot — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="207" y="318" width="24" height="25" fill="#6e7681"><title>0x007A42E0  TrackStreamer::InitMemoryPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<path d="M16 245h215v98h-215Z" fill="none" stroke="#0d1117" stroke-width="3"/>
 <text x="20" y="262" font-size="14" pointer-events="none" style="stroke-width:3">memory</text>
 </g>
-<g><title>slot_pool — 100,0%  (8/8)</title>
-<rect x="254" y="245" width="20" height="29" fill="#2ea043"><title>0x0046F400  bMallocSlot — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<rect x="274" y="245" width="21" height="29" fill="#2ea043"><title>0x0046F420  bFreeSlot — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<rect x="295" y="245" width="21" height="29" fill="#2ea043"><title>0x0046F440  bIsSlotPoolFull — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
-<rect x="316" y="245" width="21" height="29" fill="#2ea043"><title>0x0046F450  bCountFreeSlots — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
-<rect x="254" y="274" width="20" height="29" fill="#2ea043"><title>0x0046F460  bCountTotalSlots — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
-<rect x="274" y="274" width="21" height="29" fill="#2ea043"><title>0x0046F470  SlotPool::FlushSlotPool — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<rect x="295" y="274" width="21" height="29" fill="#2ea043"><title>0x0046F4C0  SlotPool::GetSlotNumber — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<rect x="316" y="274" width="21" height="29" fill="#2ea043"><title>0x00477740  SlotPool::Malloc — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
-<path d="M254 245h83v58h-83Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="258" y="259" font-size="11" pointer-events="none" style="stroke-width:3">slot pool</text>
+<g><title>slot_pool — 88,9%  (8/9)</title>
+<rect x="231" y="245" width="27" height="24" fill="#2ea043"><title>0x0046F400  bMallocSlot — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<rect x="258" y="245" width="27" height="24" fill="#2ea043"><title>0x0046F420  bFreeSlot — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<rect x="231" y="269" width="27" height="25" fill="#2ea043"><title>0x0046F440  bIsSlotPoolFull — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
+<rect x="258" y="269" width="27" height="25" fill="#2ea043"><title>0x0046F450  bCountFreeSlots — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
+<rect x="231" y="294" width="27" height="24" fill="#2ea043"><title>0x0046F460  bCountTotalSlots — Реализация C++ · src/hyperlib/memory/slot_pool.hpp</title></rect>
+<rect x="258" y="294" width="27" height="24" fill="#2ea043"><title>0x0046F470  SlotPool::FlushSlotPool — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<rect x="231" y="318" width="18" height="25" fill="#2ea043"><title>0x0046F4C0  SlotPool::GetSlotNumber — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<rect x="249" y="318" width="18" height="25" fill="#2ea043"><title>0x00477740  SlotPool::Malloc — Реализация C++ · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<rect x="267" y="318" width="18" height="25" fill="#6e7681"><title>0x004770C0  slot_pool::trim — Требует проверки · src/hyperlib/memory/slot_pool.cpp</title></rect>
+<path d="M231 245h54v98h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="235" y="259" font-size="11" pointer-events="none" style="stroke-width:3">slot</text>
 </g>
 <g><title>frame_pool — 0,0%  (0/5)</title>
-<rect x="254" y="303" width="16" height="37" fill="#6e7681"><title>0x00402850  frame_pool::malloc_matrix — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L171</title></rect>
-<rect x="270" y="303" width="17" height="37" fill="#6e7681"><title>0x00557F80  frame_pool::current_buffer_size — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L166</title></rect>
-<rect x="287" y="303" width="16" height="37" fill="#6e7681"><title>0x00557F90  frame_pool::allocate_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L151</title></rect>
-<rect x="303" y="303" width="17" height="37" fill="#6e7681"><title>0x00557FF0  frame_pool::free_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L156</title></rect>
-<rect x="320" y="303" width="17" height="37" fill="#6e7681"><title>0x00558040  frame_pool::reset_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L161</title></rect>
-<path d="M254 303h83v37h-83Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="258" y="317" font-size="11" pointer-events="none" style="stroke-width:3">frame pool</text>
+<rect x="285" y="245" width="27" height="27" fill="#6e7681"><title>0x00402850  frame_pool::malloc_matrix — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L171</title></rect>
+<rect x="312" y="245" width="27" height="27" fill="#6e7681"><title>0x00557F80  frame_pool::current_buffer_size — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L166</title></rect>
+<rect x="285" y="272" width="18" height="27" fill="#6e7681"><title>0x00557F90  frame_pool::allocate_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L151</title></rect>
+<rect x="303" y="272" width="18" height="27" fill="#6e7681"><title>0x00557FF0  frame_pool::free_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L156</title></rect>
+<rect x="321" y="272" width="18" height="27" fill="#6e7681"><title>0x00558040  frame_pool::reset_buffers — Вызов EXE · src/hyperlib/memory/frame_pool.cpp#L161</title></rect>
+<path d="M285 245h54v54h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="289" y="259" font-size="11" pointer-events="none" style="stroke-width:3">frame</text>
 </g>
-<text x="353" y="236" font-size="15" text-anchor="start">Камера и свет</text>
-<text x="668" y="236" font-size="15" text-anchor="end">23,3%  (10/43)</text>
+<g><title>fast_mem — 0,0%  (0/4)</title>
+<rect x="285" y="299" width="27" height="22" fill="#6e7681"><title>0x006052F0  fast_mem::split_or_expand — Требует проверки · src/hyperlib/memory/fast_mem.cpp</title></rect>
+<rect x="312" y="299" width="27" height="22" fill="#6e7681"><title>0x00609F50  fast_mem::assign_to_free — Требует проверки · src/hyperlib/memory/fast_mem.cpp</title></rect>
+<rect x="285" y="321" width="27" height="22" fill="#6e7681"><title>0x0060A020  fast_mem::create_block — Требует проверки · src/hyperlib/memory/fast_mem.cpp</title></rect>
+<rect x="312" y="321" width="27" height="22" fill="#6e7681"><title>0x0060BA70  fast_mem::malloc — Требует проверки · src/hyperlib/memory/fast_mem.cpp</title></rect>
+<path d="M285 299h54v44h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="289" y="313" font-size="11" pointer-events="none" style="stroke-width:3">fast me</text>
+</g>
+<text x="355" y="236" font-size="15" text-anchor="start">Камера и свет</text>
+<text x="669" y="236" font-size="15" text-anchor="end">23,3%  (10/43)</text>
 <g><title>Заметки — 0,0%  (0/10)</title>
-<rect x="353" y="245" width="36" height="23" fill="#6e7681"><title>0x0073FA00  Преобразование младших тетрад цвета в float — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
-<rect x="389" y="245" width="37" height="23" fill="#6e7681"><title>0x007461E0  Добавление пакета в динамический список — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L26</title></rect>
-<rect x="353" y="268" width="24" height="24" fill="#6e7681"><title>0x00746210  Отвязка узла динамического списка — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L23</title></rect>
-<rect x="377" y="268" width="24" height="24" fill="#6e7681"><title>0x0074A380  Настройка камеры фары — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L121</title></rect>
-<rect x="401" y="268" width="25" height="24" fill="#6e7681"><title>0x007AE6F0  Чтение значения выбора камеры фары — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
-<rect x="353" y="292" width="36" height="24" fill="#6e7681"><title>0x007AE710  Чтение флагов выбора камеры фары — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
-<rect x="389" y="292" width="37" height="24" fill="#6e7681"><title>0x007AE740  Чтение байтов цвета объекта — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
-<rect x="353" y="316" width="24" height="24" fill="#6e7681"><title>0x007BEE10  Подготовка пакета Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L99</title></rect>
-<rect x="377" y="316" width="24" height="24" fill="#6e7681"><title>0x007D5280  Очистка объекта с пакетом Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L74</title></rect>
-<rect x="401" y="316" width="25" height="24" fill="#6e7681"><title>0x007E55E0  Инициализация объекта с пакетом Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L74</title></rect>
-<path d="M353 245h73v95h-73Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="357" y="259" font-size="11" pointer-events="none" style="stroke-width:3">Заметки</text>
+<rect x="355" y="245" width="36" height="24" fill="#6e7681"><title>0x0073FA00  Преобразование младших тетрад цвета в float — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
+<rect x="391" y="245" width="37" height="24" fill="#6e7681"><title>0x007461E0  Добавление пакета в динамический список — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L26</title></rect>
+<rect x="355" y="269" width="24" height="25" fill="#6e7681"><title>0x00746210  Отвязка узла динамического списка — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L23</title></rect>
+<rect x="379" y="269" width="24" height="25" fill="#6e7681"><title>0x0074A380  Настройка камеры фары — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L121</title></rect>
+<rect x="403" y="269" width="25" height="25" fill="#6e7681"><title>0x007AE6F0  Чтение значения выбора камеры фары — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
+<rect x="355" y="294" width="36" height="24" fill="#6e7681"><title>0x007AE710  Чтение флагов выбора камеры фары — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
+<rect x="391" y="294" width="37" height="24" fill="#6e7681"><title>0x007AE740  Чтение байтов цвета объекта — Требует проверки · .agents/skills/hyperlinked-reconstruction/references/evidence.md#L7</title></rect>
+<rect x="355" y="318" width="24" height="25" fill="#6e7681"><title>0x007BEE10  Подготовка пакета Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L99</title></rect>
+<rect x="379" y="318" width="24" height="25" fill="#6e7681"><title>0x007D5280  Очистка объекта с пакетом Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L74</title></rect>
+<rect x="403" y="318" width="25" height="25" fill="#6e7681"><title>0x007E55E0  Инициализация объекта с пакетом Car Lights — Требует проверки · docs/RENDER_CAMERA_LIGHTS.md#L74</title></rect>
+<path d="M355 245h73v98h-73Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="359" y="259" font-size="11" pointer-events="none" style="stroke-width:3">Заметки</text>
 </g>
 <g><title>flare_renderer — 0,0%  (0/9)</title>
-<rect x="426" y="245" width="33" height="23" fill="#6e7681"><title>0x0073A170  eInitLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L340</title></rect>
-<rect x="459" y="245" width="33" height="23" fill="#6e7681"><title>0x0073A1F0  eResetLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L343</title></rect>
-<rect x="426" y="268" width="33" height="24" fill="#6e7681"><title>0x00749C10  FlarePool::FlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L346</title></rect>
-<rect x="459" y="268" width="33" height="24" fill="#6e7681"><title>0x00749C80  FlarePool::~FlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L349</title></rect>
-<rect x="426" y="292" width="33" height="24" fill="#6e7681"><title>0x00749CB0  FlarePool::Lock — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L352</title></rect>
-<rect x="459" y="292" width="33" height="24" fill="#6e7681"><title>0x00749E50  FlarePool::Unlock — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L355</title></rect>
-<rect x="426" y="316" width="22" height="24" fill="#6e7681"><title>0x00749E80  FlarePool::Render — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L358</title></rect>
-<rect x="448" y="316" width="22" height="24" fill="#6e7681"><title>0x0074D330  eRenderLightFlare — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L334</title></rect>
-<rect x="470" y="316" width="22" height="24" fill="#6e7681"><title>0x007507D0  eRenderLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L337</title></rect>
-<path d="M426 245h66v95h-66Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="430" y="259" font-size="11" pointer-events="none" style="stroke-width:3">flare</text>
+<rect x="428" y="245" width="33" height="24" fill="#6e7681"><title>0x0073A170  eInitLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L340</title></rect>
+<rect x="461" y="245" width="33" height="24" fill="#6e7681"><title>0x0073A1F0  eResetLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L343</title></rect>
+<rect x="428" y="269" width="33" height="25" fill="#6e7681"><title>0x00749C10  FlarePool::FlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L346</title></rect>
+<rect x="461" y="269" width="33" height="25" fill="#6e7681"><title>0x00749C80  FlarePool::~FlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L349</title></rect>
+<rect x="428" y="294" width="33" height="24" fill="#6e7681"><title>0x00749CB0  FlarePool::Lock — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L352</title></rect>
+<rect x="461" y="294" width="33" height="24" fill="#6e7681"><title>0x00749E50  FlarePool::Unlock — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L355</title></rect>
+<rect x="428" y="318" width="22" height="25" fill="#6e7681"><title>0x00749E80  FlarePool::Render — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L358</title></rect>
+<rect x="450" y="318" width="22" height="25" fill="#6e7681"><title>0x0074D330  eRenderLightFlare — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L334</title></rect>
+<rect x="472" y="318" width="22" height="25" fill="#6e7681"><title>0x007507D0  eRenderLightFlarePool — Требует проверки · src/hyperlinked/patches/renderer/flare_renderer.cpp#L337</title></rect>
+<path d="M428 245h66v98h-66Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="432" y="259" font-size="11" pointer-events="none" style="stroke-width:3">flare</text>
 </g>
 <g><title>light_renderer — 87,5%  (7/8)</title>
-<rect x="492" y="245" width="29" height="23" fill="#2ea043"><title>0x007397B0  elSetupEnvMap — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L86</title></rect>
-<rect x="521" y="245" width="29" height="23" fill="#2ea043"><title>0x00739920  elResetLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L8</title></rect>
-<rect x="492" y="268" width="29" height="24" fill="#2ea043"><title>0x00746230  elQueryLightDatabase — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L282</title></rect>
-<rect x="521" y="268" width="29" height="24" fill="#2ea043"><title>0x00746520  elRotateLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L37</title></rect>
-<rect x="492" y="292" width="29" height="24" fill="#2ea043"><title>0x00746A00  elSetupLights — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L125</title></rect>
-<rect x="521" y="292" width="29" height="24" fill="#2ea043"><title>0x007472D0  elSetupLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L13</title></rect>
-<rect x="492" y="316" width="29" height="24" fill="#2ea043"><title>0x00747340  elCloneLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L28</title></rect>
-<rect x="521" y="316" width="29" height="24" fill="#6e7681"><title>0x007381A0  Внутренний запрос источников света — Требует проверки · src/hyperlib/renderer/light_renderer.cpp#L282</title></rect>
-<path d="M492 245h58v95h-58Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="496" y="259" font-size="11" pointer-events="none" style="stroke-width:3">light</text>
+<rect x="494" y="245" width="23" height="30" fill="#2ea043"><title>0x007397B0  elSetupEnvMap — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L86</title></rect>
+<rect x="517" y="245" width="24" height="30" fill="#2ea043"><title>0x00739920  elResetLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L8</title></rect>
+<rect x="541" y="245" width="24" height="30" fill="#2ea043"><title>0x00746230  elQueryLightDatabase — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L282</title></rect>
+<rect x="565" y="245" width="24" height="30" fill="#2ea043"><title>0x00746520  elRotateLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L37</title></rect>
+<rect x="494" y="275" width="23" height="30" fill="#2ea043"><title>0x00746A00  elSetupLights — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L125</title></rect>
+<rect x="517" y="275" width="24" height="30" fill="#2ea043"><title>0x007472D0  elSetupLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L13</title></rect>
+<rect x="541" y="275" width="24" height="30" fill="#2ea043"><title>0x00747340  elCloneLightContext — Реализация C++ · src/hyperlib/renderer/light_renderer.cpp#L28</title></rect>
+<rect x="565" y="275" width="24" height="30" fill="#6e7681"><title>0x007381A0  Внутренний запрос источников света — Требует проверки · src/hyperlib/renderer/light_renderer.cpp#L282</title></rect>
+<path d="M494 245h95v60h-95Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="498" y="262" font-size="14" pointer-events="none" style="stroke-width:3">light</text>
 </g>
 <g><title>view — 40,0%  (2/5)</title>
-<rect x="550" y="245" width="37" height="23" fill="#2ea043"><title>0x00559DE0  eView::SetupWorldLightContext — Реализация C++ · src/hyperlib/renderer/view.cpp#L410</title></rect>
-<rect x="550" y="268" width="37" height="24" fill="#2ea043"><title>0x0071B780  eViewPlatInfo::CalculateViewMatrices — Реализация C++ · src/hyperlib/renderer/view.cpp#L238</title></rect>
-<rect x="550" y="292" width="37" height="24" fill="#6e7681"><title>0x00715F50  Проверка направленной shadow sphere относительно frustum — Вызов EXE · src/hyperlib/renderer/view.cpp#L215</title></rect>
-<rect x="550" y="316" width="18" height="24" fill="#6e7681"><title>0x00716060  Проверка shadow bbox относительно frustum — Вызов EXE · src/hyperlib/renderer/view.cpp#L190</title></rect>
-<rect x="568" y="316" width="19" height="24" fill="#6e7681"><title>0x00729320  eViewPlatInterface::Render — Требует проверки · src/hyperlinked/patches/renderer/view.cpp#L135</title></rect>
-<path d="M550 245h37v95h-37Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="554" y="259" font-size="11" pointer-events="none" style="stroke-width:3">view</text>
+<rect x="494" y="305" width="19" height="38" fill="#2ea043"><title>0x00559DE0  eView::SetupWorldLightContext — Реализация C++ · src/hyperlib/renderer/view.cpp#L410</title></rect>
+<rect x="513" y="305" width="19" height="38" fill="#2ea043"><title>0x0071B780  eViewPlatInfo::CalculateViewMatrices — Реализация C++ · src/hyperlib/renderer/view.cpp#L238</title></rect>
+<rect x="532" y="305" width="19" height="38" fill="#6e7681"><title>0x00715F50  Проверка направленной shadow sphere относительно frustum — Вызов EXE · src/hyperlib/renderer/view.cpp#L215</title></rect>
+<rect x="551" y="305" width="19" height="38" fill="#6e7681"><title>0x00716060  Проверка shadow bbox относительно frustum — Вызов EXE · src/hyperlib/renderer/view.cpp#L190</title></rect>
+<rect x="570" y="305" width="19" height="38" fill="#6e7681"><title>0x00729320  eViewPlatInterface::Render — Требует проверки · src/hyperlinked/patches/renderer/view.cpp#L135</title></rect>
+<path d="M494 305h95v38h-95Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="498" y="322" font-size="14" pointer-events="none" style="stroke-width:3">view</text>
 </g>
 <g><title>time_of_day — 0,0%  (0/4)</title>
-<rect x="587" y="245" width="20" height="35" fill="#6e7681"><title>0x00678410  Резервные данные атрибута освещения — Вызов EXE · src/hyperlib/renderer/time_of_day.cpp#L41</title></rect>
-<rect x="607" y="245" width="20" height="35" fill="#6e7681"><title>0x007F0C00  Выборка профилей освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L45</title></rect>
-<rect x="627" y="245" width="20" height="35" fill="#6e7681"><title>0x007F0EB0  Смешивание освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L83</title></rect>
-<rect x="647" y="245" width="21" height="35" fill="#6e7681"><title>0x007F12A0  Обновление выборки освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L216</title></rect>
-<path d="M587 245h81v35h-81Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="591" y="259" font-size="11" pointer-events="none" style="stroke-width:3">time of day</text>
+<rect x="589" y="245" width="20" height="36" fill="#6e7681"><title>0x00678410  Резервные данные атрибута освещения — Вызов EXE · src/hyperlib/renderer/time_of_day.cpp#L41</title></rect>
+<rect x="609" y="245" width="20" height="36" fill="#6e7681"><title>0x007F0C00  Выборка профилей освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L45</title></rect>
+<rect x="629" y="245" width="20" height="36" fill="#6e7681"><title>0x007F0EB0  Смешивание освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L83</title></rect>
+<rect x="649" y="245" width="20" height="36" fill="#6e7681"><title>0x007F12A0  Обновление выборки освещения времени суток — Требует проверки · src/hyperlib/renderer/time_of_day.cpp#L216</title></rect>
+<path d="M589 245h80v36h-80Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="593" y="259" font-size="11" pointer-events="none" style="stroke-width:3">time of day</text>
 </g>
 <g><title>vehicle_render_conn — 0,0%  (0/4)</title>
-<rect x="587" y="280" width="23" height="30" fill="#6e7681"><title>0x007BF810  Обновление мировых автомобильных огней — Частичная реализация · src/hyperlib/renderer/vehicle_render_conn.cpp#L56</title></rect>
-<rect x="610" y="280" width="23" height="30" fill="#6e7681"><title>0x007CCA20  vehicle_render_conn::render_world — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L48</title></rect>
-<rect x="587" y="310" width="23" height="30" fill="#6e7681"><title>0x007CCAD0  vehicle_render_conn::render_flares — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L53</title></rect>
-<rect x="610" y="310" width="23" height="30" fill="#6e7681"><title>0x007E0F00  vehicle_render_conn::render_fe — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L43</title></rect>
-<path d="M587 280h46v60h-46Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="591" y="294" font-size="11" pointer-events="none" style="stroke-width:3">cars</text>
+<rect x="589" y="281" width="23" height="31" fill="#6e7681"><title>0x007BF810  Обновление мировых автомобильных огней — Частичная реализация · src/hyperlib/renderer/vehicle_render_conn.cpp#L56</title></rect>
+<rect x="612" y="281" width="23" height="31" fill="#6e7681"><title>0x007CCA20  vehicle_render_conn::render_world — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L48</title></rect>
+<rect x="589" y="312" width="23" height="31" fill="#6e7681"><title>0x007CCAD0  vehicle_render_conn::render_flares — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L53</title></rect>
+<rect x="612" y="312" width="23" height="31" fill="#6e7681"><title>0x007E0F00  vehicle_render_conn::render_fe — Вызов EXE · src/hyperlib/renderer/vehicle_render_conn.cpp#L43</title></rect>
+<path d="M589 281h46v62h-46Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="593" y="295" font-size="11" pointer-events="none" style="stroke-width:3">cars</text>
 </g>
 <g><title>camera — 100,0%  (1/1)</title>
-<rect x="633" y="280" width="35" height="20" fill="#2ea043"><title>0x004822F0  Camera::SetCameraMatrix — Реализация C++ · src/hyperlib/renderer/camera.cpp#L88</title></rect>
-<path d="M633 280h35v20h-35Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="637" y="294" font-size="11" pointer-events="none" style="stroke-width:3">cam</text>
+<rect x="635" y="281" width="34" height="21" fill="#2ea043"><title>0x004822F0  Camera::SetCameraMatrix — Реализация C++ · src/hyperlib/renderer/camera.cpp#L88</title></rect>
+<path d="M635 281h34v21h-34Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="639" y="295" font-size="11" pointer-events="none" style="stroke-width:3">cam</text>
 </g>
 <g><title>renderer — 0,0%  (0/1)</title>
-<rect x="633" y="300" width="35" height="20" fill="#6e7681"><title>0x0074A4E0  Выбор кандидатов для камер фар — Требует проверки · src/hyperlib/renderer/renderer.cpp</title></rect>
-<path d="M633 300h35v20h-35Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="637" y="314" font-size="11" pointer-events="none" style="stroke-width:3">rnd</text>
+<rect x="635" y="302" width="34" height="20" fill="#6e7681"><title>0x0074A4E0  Выбор кандидатов для камер фар — Требует проверки · src/hyperlib/renderer/renderer.cpp</title></rect>
+<path d="M635 302h34v20h-34Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="639" y="316" font-size="11" pointer-events="none" style="stroke-width:3">rnd</text>
 </g>
 <g><title>streak_renderer — 0,0%  (0/1)</title>
-<rect x="633" y="320" width="35" height="20" fill="#6e7681"><title>0x0074E540  streak_renderer::render — Вызов EXE · src/hyperlib/renderer/streak_renderer.cpp#L8</title></rect>
-<path d="M633 320h35v20h-35Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="637" y="334" font-size="11" pointer-events="none" style="stroke-width:3">str</text>
+<rect x="635" y="322" width="34" height="21" fill="#6e7681"><title>0x0074E540  streak_renderer::render — Вызов EXE · src/hyperlib/renderer/streak_renderer.cpp#L8</title></rect>
+<path d="M635 322h34v21h-34Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="639" y="336" font-size="11" pointer-events="none" style="stroke-width:3">str</text>
 </g>
-<text x="684" y="236" font-size="15" text-anchor="start">Ресурсы</text>
+<text x="685" y="236" font-size="15" text-anchor="start">Ресурсы</text>
 <text x="984" y="236" font-size="15" text-anchor="end">14,3%  (4/28)</text>
 <g><title>scenery — 18,2%  (2/11)</title>
-<rect x="684" y="245" width="39" height="31" fill="#2ea043"><title>0x0079F150  SceneryOverrideInfo::AssignOverrides — Реализация C++ · src/hyperlib/assets/scenery.cpp#L24</title></rect>
-<rect x="723" y="245" width="39" height="31" fill="#2ea043"><title>0x0079F250  SceneryOverrideInfo::SetExcludeFlags — Реализация C++ · src/hyperlib/assets/scenery.cpp#L12</title></rect>
-<rect x="762" y="245" width="40" height="31" fill="#6e7681"><title>0x0079F540  LoaderSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L412</title></rect>
-<rect x="684" y="276" width="29" height="32" fill="#6e7681"><title>0x0079F5A0  UnloaderSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L415</title></rect>
-<rect x="713" y="276" width="30" height="32" fill="#6e7681"><title>0x0079F610  FindSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L409</title></rect>
-<rect x="743" y="276" width="29" height="32" fill="#6e7681"><title>0x007A2D50  SceneryGroup::EnableRendering — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L397</title></rect>
-<rect x="772" y="276" width="30" height="32" fill="#6e7681"><title>0x007A2DD0  SceneryGroup::DisableRendering — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L400</title></rect>
-<rect x="684" y="308" width="29" height="32" fill="#6e7681"><title>0x007A2E30  EnableSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L403</title></rect>
-<rect x="713" y="308" width="30" height="32" fill="#6e7681"><title>0x007A2E90  DisableSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L406</title></rect>
-<rect x="743" y="308" width="29" height="32" fill="#6e7681"><title>0x007A6050  UnloaderScenery — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L421</title></rect>
-<rect x="772" y="308" width="30" height="32" fill="#6e7681"><title>0x007A73F0  LoaderScenery — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L418</title></rect>
-<path d="M684 245h118v95h-118Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="688" y="262" font-size="14" pointer-events="none" style="stroke-width:3">scenery</text>
+<rect x="685" y="245" width="39" height="32" fill="#2ea043"><title>0x0079F150  SceneryOverrideInfo::AssignOverrides — Реализация C++ · src/hyperlib/assets/scenery.cpp#L24</title></rect>
+<rect x="724" y="245" width="39" height="32" fill="#2ea043"><title>0x0079F250  SceneryOverrideInfo::SetExcludeFlags — Реализация C++ · src/hyperlib/assets/scenery.cpp#L12</title></rect>
+<rect x="763" y="245" width="39" height="32" fill="#6e7681"><title>0x0079F540  LoaderSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L412</title></rect>
+<rect x="685" y="277" width="29" height="33" fill="#6e7681"><title>0x0079F5A0  UnloaderSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L415</title></rect>
+<rect x="714" y="277" width="29" height="33" fill="#6e7681"><title>0x0079F610  FindSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L409</title></rect>
+<rect x="743" y="277" width="29" height="33" fill="#6e7681"><title>0x007A2D50  SceneryGroup::EnableRendering — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L397</title></rect>
+<rect x="772" y="277" width="30" height="33" fill="#6e7681"><title>0x007A2DD0  SceneryGroup::DisableRendering — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L400</title></rect>
+<rect x="685" y="310" width="29" height="33" fill="#6e7681"><title>0x007A2E30  EnableSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L403</title></rect>
+<rect x="714" y="310" width="29" height="33" fill="#6e7681"><title>0x007A2E90  DisableSceneryGroup — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L406</title></rect>
+<rect x="743" y="310" width="29" height="33" fill="#6e7681"><title>0x007A6050  UnloaderScenery — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L421</title></rect>
+<rect x="772" y="310" width="30" height="33" fill="#6e7681"><title>0x007A73F0  LoaderScenery — Требует проверки · src/hyperlinked/patches/assets/scenery.cpp#L418</title></rect>
+<path d="M685 245h117v98h-117Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="689" y="262" font-size="14" pointer-events="none" style="stroke-width:3">scenery</text>
 </g>
 <g><title>world_anims — 33,3%  (2/6)</title>
-<rect x="802" y="245" width="32" height="31" fill="#2ea043"><title>0x0045C7F0  WorldAnimLoader — Реализация C++ · src/hyperlib/assets/world_anims.cpp#L60</title></rect>
-<rect x="834" y="245" width="32" height="31" fill="#2ea043"><title>0x0045DD00  WorldAnimUnloader — Реализация C++ · src/hyperlib/assets/world_anims.cpp#L181</title></rect>
-<rect x="802" y="276" width="32" height="32" fill="#6e7681"><title>0x00451040  world_anim::instance::add_anim_node — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L15</title></rect>
-<rect x="834" y="276" width="32" height="32" fill="#6e7681"><title>0x00459BF0  world_anim::instance::init — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L20</title></rect>
-<rect x="802" y="308" width="32" height="32" fill="#6e7681"><title>0x0045C740  world_anim::tree_pool::alloc_tree — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L25</title></rect>
-<rect x="834" y="308" width="32" height="32" fill="#6e7681"><title>0x0045DC80  world_anim::tree_pool::dealloc_tree — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L30</title></rect>
-<path d="M802 245h64v95h-64Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<rect x="802" y="245" width="32" height="32" fill="#2ea043"><title>0x0045C7F0  WorldAnimLoader — Реализация C++ · src/hyperlib/assets/world_anims.cpp#L60</title></rect>
+<rect x="834" y="245" width="32" height="32" fill="#2ea043"><title>0x0045DD00  WorldAnimUnloader — Реализация C++ · src/hyperlib/assets/world_anims.cpp#L181</title></rect>
+<rect x="802" y="277" width="32" height="33" fill="#6e7681"><title>0x00451040  world_anim::instance::add_anim_node — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L15</title></rect>
+<rect x="834" y="277" width="32" height="33" fill="#6e7681"><title>0x00459BF0  world_anim::instance::init — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L20</title></rect>
+<rect x="802" y="310" width="32" height="33" fill="#6e7681"><title>0x0045C740  world_anim::tree_pool::alloc_tree — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L25</title></rect>
+<rect x="834" y="310" width="32" height="33" fill="#6e7681"><title>0x0045DC80  world_anim::tree_pool::dealloc_tree — Вызов EXE · src/hyperlib/assets/world_anims.cpp#L30</title></rect>
+<path d="M802 245h64v98h-64Z" fill="none" stroke="#0d1117" stroke-width="3"/>
 <text x="806" y="259" font-size="11" pointer-events="none" style="stroke-width:3">anims</text>
 </g>
 <g><title>loader — 0,0%  (0/6)</title>
-<rect x="866" y="245" width="32" height="31" fill="#6e7681"><title>0x00699320  CallChunkLoader — Вызов EXE · src/hyperlib/assets/loader.cpp#L28</title></rect>
-<rect x="898" y="245" width="32" height="31" fill="#6e7681"><title>0x006997A0  loader::set_delayed_resource_callback — Вызов EXE · src/hyperlib/assets/loader.cpp#L15</title></rect>
-<rect x="866" y="276" width="32" height="32" fill="#6e7681"><title>0x006A83A0  loader::unload_chunks — Вызов EXE · src/hyperlib/assets/loader.cpp#L36</title></rect>
-<rect x="898" y="276" width="32" height="32" fill="#6e7681"><title>0x006AD870  EndianSwapChunksIfNeeded — Требует проверки · src/hyperlinked/patches/assets/loader.cpp#L86</title></rect>
-<rect x="866" y="308" width="32" height="32" fill="#6e7681"><title>0x006ADBC0  LoadTempPermChunks — Требует проверки · src/hyperlinked/patches/assets/loader.cpp#L89</title></rect>
-<rect x="898" y="308" width="32" height="32" fill="#6e7681"><title>0x006B68D0  loader::service_resource_loading — Вызов EXE · src/hyperlib/assets/loader.cpp#L10</title></rect>
-<path d="M866 245h64v95h-64Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<rect x="866" y="245" width="32" height="32" fill="#6e7681"><title>0x00699320  CallChunkLoader — Вызов EXE · src/hyperlib/assets/loader.cpp#L28</title></rect>
+<rect x="898" y="245" width="32" height="32" fill="#6e7681"><title>0x006997A0  loader::set_delayed_resource_callback — Вызов EXE · src/hyperlib/assets/loader.cpp#L15</title></rect>
+<rect x="866" y="277" width="32" height="33" fill="#6e7681"><title>0x006A83A0  loader::unload_chunks — Вызов EXE · src/hyperlib/assets/loader.cpp#L36</title></rect>
+<rect x="898" y="277" width="32" height="33" fill="#6e7681"><title>0x006AD870  EndianSwapChunksIfNeeded — Требует проверки · src/hyperlinked/patches/assets/loader.cpp#L86</title></rect>
+<rect x="866" y="310" width="32" height="33" fill="#6e7681"><title>0x006ADBC0  LoadTempPermChunks — Требует проверки · src/hyperlinked/patches/assets/loader.cpp#L89</title></rect>
+<rect x="898" y="310" width="32" height="33" fill="#6e7681"><title>0x006B68D0  loader::service_resource_loading — Вызов EXE · src/hyperlib/assets/loader.cpp#L10</title></rect>
+<path d="M866 245h64v98h-64Z" fill="none" stroke="#0d1117" stroke-width="3"/>
 <text x="870" y="259" font-size="11" pointer-events="none" style="stroke-width:3">loader</text>
 </g>
 <g><title>textures — 0,0%  (0/4)</title>
-<rect x="930" y="245" width="27" height="38" fill="#6e7681"><title>0x0055A100  texture::get_texture_page_range — Вызов EXE · src/hyperlib/assets/textures.cpp#L139</title></rect>
-<rect x="957" y="245" width="27" height="38" fill="#6e7681"><title>0x0055CFD0  texture::get_texture_info — Вызов EXE · src/hyperlib/assets/textures.cpp#L134</title></rect>
-<rect x="930" y="283" width="27" height="38" fill="#6e7681"><title>0x0055DF50  texture::set_e_texture_key — Вызов EXE · src/hyperlib/assets/textures.cpp#L144</title></rect>
-<rect x="957" y="283" width="27" height="38" fill="#6e7681"><title>0x0073B9E0  RenderState::Init — Требует проверки · src/hyperlinked/patches/assets/textures.cpp#L44</title></rect>
-<path d="M930 245h54v76h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<rect x="930" y="245" width="27" height="39" fill="#6e7681"><title>0x0055A100  texture::get_texture_page_range — Вызов EXE · src/hyperlib/assets/textures.cpp#L139</title></rect>
+<rect x="957" y="245" width="27" height="39" fill="#6e7681"><title>0x0055CFD0  texture::get_texture_info — Вызов EXE · src/hyperlib/assets/textures.cpp#L134</title></rect>
+<rect x="930" y="284" width="27" height="39" fill="#6e7681"><title>0x0055DF50  texture::set_e_texture_key — Вызов EXE · src/hyperlib/assets/textures.cpp#L144</title></rect>
+<rect x="957" y="284" width="27" height="39" fill="#6e7681"><title>0x0073B9E0  RenderState::Init — Требует проверки · src/hyperlinked/patches/assets/textures.cpp#L44</title></rect>
+<path d="M930 245h54v78h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
 <text x="934" y="259" font-size="11" pointer-events="none" style="stroke-width:3">texture</text>
 </g>
 <g><title>props — 0,0%  (0/1)</title>
-<rect x="930" y="321" width="54" height="19" fill="#6e7681"><title>0x0080D090  props::sync_overrides — Вызов EXE · src/hyperlib/assets/props.cpp#L7</title></rect>
-<path d="M930 321h54v19h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="934" y="335" font-size="11" pointer-events="none" style="stroke-width:3">props</text>
+<rect x="930" y="323" width="54" height="20" fill="#6e7681"><title>0x0080D090  props::sync_overrides — Вызов EXE · src/hyperlib/assets/props.cpp#L7</title></rect>
+<path d="M930 323h54v20h-54Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="934" y="337" font-size="11" pointer-events="none" style="stroke-width:3">props</text>
 </g>
-<text x="16" y="374" font-size="15" text-anchor="start">Ядро</text>
-<text x="334" y="374" font-size="15" text-anchor="end">0,0%  (0/9)</text>
+<text x="16" y="377" font-size="15" text-anchor="start">Ядро</text>
+<text x="334" y="377" font-size="15" text-anchor="end">0,0%  (0/9)</text>
 <g><title>utils — 0,0%  (0/5)</title>
-<rect x="16" y="383" width="35" height="42" fill="#6e7681"><title>0x0046CE30  utils::init_ticker — Вызов EXE · src/hyperlib/utils/utils.cpp#L12</title></rect>
-<rect x="51" y="383" width="35" height="42" fill="#6e7681"><title>0x0046CEC0  utils::get_ticker — Вызов EXE · src/hyperlib/utils/utils.cpp#L17</title></rect>
-<rect x="86" y="383" width="36" height="42" fill="#6e7681"><title>0x0046CEF0  utils::get_ticker_difference — Вызов EXE · src/hyperlib/utils/utils.cpp#L27</title></rect>
-<rect x="122" y="383" width="35" height="42" fill="#6e7681"><title>0x0046D0E0  utils::thread_yield — Вызов EXE · src/hyperlib/utils/utils.cpp#L54</title></rect>
-<rect x="157" y="383" width="36" height="42" fill="#6e7681"><title>0x00473170  utils::get_ticker_difference — Вызов EXE · src/hyperlib/utils/utils.cpp#L22</title></rect>
-<path d="M16 383h177v42h-177Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="20" y="400" font-size="14" pointer-events="none" style="stroke-width:3">utils</text>
+<rect x="16" y="386" width="35" height="42" fill="#6e7681"><title>0x0046CE30  utils::init_ticker — Вызов EXE · src/hyperlib/utils/utils.cpp#L12</title></rect>
+<rect x="51" y="386" width="35" height="42" fill="#6e7681"><title>0x0046CEC0  utils::get_ticker — Вызов EXE · src/hyperlib/utils/utils.cpp#L17</title></rect>
+<rect x="86" y="386" width="36" height="42" fill="#6e7681"><title>0x0046CEF0  utils::get_ticker_difference — Вызов EXE · src/hyperlib/utils/utils.cpp#L27</title></rect>
+<rect x="122" y="386" width="35" height="42" fill="#6e7681"><title>0x0046D0E0  utils::thread_yield — Вызов EXE · src/hyperlib/utils/utils.cpp#L54</title></rect>
+<rect x="157" y="386" width="36" height="42" fill="#6e7681"><title>0x00473170  utils::get_ticker_difference — Вызов EXE · src/hyperlib/utils/utils.cpp#L22</title></rect>
+<path d="M16 386h177v42h-177Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="20" y="403" font-size="14" pointer-events="none" style="stroke-width:3">utils</text>
 </g>
 <g><title>math — 0,0%  (0/3)</title>
-<rect x="193" y="383" width="35" height="42" fill="#6e7681"><title>0x0046F760  Нормализация вектора для look-at — Требует проверки · src/hyperlib/math.cpp#L904</title></rect>
-<rect x="228" y="383" width="35" height="42" fill="#6e7681"><title>0x0046FA90  Векторное произведение для look-at — Требует проверки · src/hyperlib/math.cpp#L918</title></rect>
-<rect x="263" y="383" width="36" height="42" fill="#6e7681"><title>0x0071B430  Построение матрицы look-at — Требует проверки · src/hyperlib/math.cpp#L900</title></rect>
-<path d="M193 383h106v42h-106Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="197" y="400" font-size="14" pointer-events="none" style="stroke-width:3">math</text>
+<rect x="193" y="386" width="35" height="42" fill="#6e7681"><title>0x0046F760  Нормализация вектора для look-at — Требует проверки · src/hyperlib/math.cpp#L904</title></rect>
+<rect x="228" y="386" width="35" height="42" fill="#6e7681"><title>0x0046FA90  Векторное произведение для look-at — Требует проверки · src/hyperlib/math.cpp#L918</title></rect>
+<rect x="263" y="386" width="36" height="42" fill="#6e7681"><title>0x0071B430  Построение матрицы look-at — Требует проверки · src/hyperlib/math.cpp#L900</title></rect>
+<path d="M193 386h106v42h-106Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="197" y="403" font-size="14" pointer-events="none" style="stroke-width:3">math</text>
 </g>
 <g><title>file — 0,0%  (0/1)</title>
-<rect x="299" y="383" width="35" height="42" fill="#6e7681"><title>0x006B48B0  file::add_queued_file — Вызов EXE · src/hyperlib/utils/file.cpp#L12</title></rect>
-<path d="M299 383h35v42h-35Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="303" y="397" font-size="11" pointer-events="none" style="stroke-width:3">file</text>
+<rect x="299" y="386" width="35" height="42" fill="#6e7681"><title>0x006B48B0  file::add_queued_file — Вызов EXE · src/hyperlib/utils/file.cpp#L12</title></rect>
+<path d="M299 386h35v42h-35Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="303" y="400" font-size="11" pointer-events="none" style="stroke-width:3">file</text>
 </g>
-<text x="350" y="374" font-size="15" text-anchor="start">Мир</text>
-<text x="669" y="374" font-size="15" text-anchor="end">33,3%  (3/9)</text>
+<text x="350" y="377" font-size="15" text-anchor="start">Мир</text>
+<text x="669" y="377" font-size="15" text-anchor="end">33,3%  (3/9)</text>
 <g><title>world — 60,0%  (3/5)</title>
-<rect x="350" y="383" width="35" height="42" fill="#2ea043"><title>0x006A8A80  InitTopologyAndSceneryGroups — Реализация C++ · src/hyperlib/world/world.cpp#L53</title></rect>
-<rect x="385" y="383" width="35" height="42" fill="#2ea043"><title>0x006A8AD0  RedoTopologyAndSceneryGroups — Реализация C++ · src/hyperlib/world/world.cpp#L64</title></rect>
-<rect x="420" y="383" width="36" height="42" fill="#2ea043"><title>0x007990A0  SetupTopologyAndScenery — Реализация C++ · src/hyperlib/world/world.cpp#L53</title></rect>
-<rect x="456" y="383" width="35" height="42" fill="#6e7681"><title>0x007AF8F0  world::notify_sky_loader — Вызов EXE · src/hyperlib/world/world.cpp#L23</title></rect>
-<rect x="491" y="383" width="36" height="42" fill="#6e7681"><title>0x007BBE70  world::init — Вызов EXE · src/hyperlib/world/world.cpp#L10</title></rect>
-<path d="M350 383h177v42h-177Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="354" y="400" font-size="14" pointer-events="none" style="stroke-width:3">world</text>
+<rect x="350" y="386" width="35" height="42" fill="#2ea043"><title>0x006A8A80  InitTopologyAndSceneryGroups — Реализация C++ · src/hyperlib/world/world.cpp#L53</title></rect>
+<rect x="385" y="386" width="35" height="42" fill="#2ea043"><title>0x006A8AD0  RedoTopologyAndSceneryGroups — Реализация C++ · src/hyperlib/world/world.cpp#L64</title></rect>
+<rect x="420" y="386" width="36" height="42" fill="#2ea043"><title>0x007990A0  SetupTopologyAndScenery — Реализация C++ · src/hyperlib/world/world.cpp#L53</title></rect>
+<rect x="456" y="386" width="35" height="42" fill="#6e7681"><title>0x007AF8F0  world::notify_sky_loader — Вызов EXE · src/hyperlib/world/world.cpp#L23</title></rect>
+<rect x="491" y="386" width="36" height="42" fill="#6e7681"><title>0x007BBE70  world::init — Вызов EXE · src/hyperlib/world/world.cpp#L10</title></rect>
+<path d="M350 386h177v42h-177Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="354" y="403" font-size="14" pointer-events="none" style="stroke-width:3">world</text>
 </g>
 <g><title>collision — 0,0%  (0/4)</title>
-<rect x="527" y="383" width="35" height="42" fill="#6e7681"><title>0x006A1590  Освобождение памяти (free) — Вызов EXE · src/hyperlib/world/collision.cpp#L143</title></rect>
-<rect x="562" y="383" width="36" height="42" fill="#6e7681"><title>0x0080E460  WCollisionAssets::WCollisionAssets — Требует проверки · src/hyperlinked/patches/world/collision.cpp#L77</title></rect>
-<rect x="598" y="383" width="35" height="42" fill="#6e7681"><title>0x0080E5D0  WCollisionAssets::~WCollisionAssets — Требует проверки · src/hyperlinked/patches/world/collision.cpp#L80</title></rect>
-<rect x="633" y="383" width="36" height="42" fill="#6e7681"><title>0x00816DF0  collision::manager::get_world_height_at_point_rigorous — Вызов EXE · src/hyperlib/world/collision.cpp#L10</title></rect>
-<path d="M527 383h142v42h-142Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="531" y="400" font-size="14" pointer-events="none" style="stroke-width:3">collision</text>
+<rect x="527" y="386" width="35" height="42" fill="#6e7681"><title>0x006A1590  Освобождение памяти (free) — Вызов EXE · src/hyperlib/world/collision.cpp#L143</title></rect>
+<rect x="562" y="386" width="36" height="42" fill="#6e7681"><title>0x0080E460  WCollisionAssets::WCollisionAssets — Требует проверки · src/hyperlinked/patches/world/collision.cpp#L77</title></rect>
+<rect x="598" y="386" width="35" height="42" fill="#6e7681"><title>0x0080E5D0  WCollisionAssets::~WCollisionAssets — Требует проверки · src/hyperlinked/patches/world/collision.cpp#L80</title></rect>
+<rect x="633" y="386" width="36" height="42" fill="#6e7681"><title>0x00816DF0  collision::manager::get_world_height_at_point_rigorous — Вызов EXE · src/hyperlib/world/collision.cpp#L10</title></rect>
+<path d="M527 386h142v42h-142Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="531" y="403" font-size="14" pointer-events="none" style="stroke-width:3">collision</text>
 </g>
-<text x="685" y="374" font-size="15" text-anchor="start">Игровые системы и UI</text>
-<text x="984" y="374" font-size="15" text-anchor="end">0,0%  (0/5)</text>
+<text x="685" y="377" font-size="15" text-anchor="start">Игровые системы и UI</text>
+<text x="984" y="377" font-size="15" text-anchor="end">0,0%  (0/5)</text>
 <g><title>g_race — 0,0%  (0/2)</title>
-<rect x="685" y="383" width="60" height="42" fill="#6e7681"><title>0x0047AA00  g_race::status::is_drift — Вызов EXE · src/hyperlib/gameplay/g_race.cpp#L8</title></rect>
-<rect x="745" y="383" width="60" height="42" fill="#6e7681"><title>0x0061AAF0  g_race::status::is_checkpoint — Вызов EXE · src/hyperlib/gameplay/g_race.cpp#L13</title></rect>
-<path d="M685 383h120v42h-120Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="689" y="400" font-size="14" pointer-events="none" style="stroke-width:3">g race</text>
+<rect x="685" y="386" width="60" height="42" fill="#6e7681"><title>0x0047AA00  g_race::status::is_drift — Вызов EXE · src/hyperlib/gameplay/g_race.cpp#L8</title></rect>
+<rect x="745" y="386" width="60" height="42" fill="#6e7681"><title>0x0061AAF0  g_race::status::is_checkpoint — Вызов EXE · src/hyperlib/gameplay/g_race.cpp#L13</title></rect>
+<path d="M685 386h120v42h-120Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="689" y="403" font-size="14" pointer-events="none" style="stroke-width:3">g race</text>
 </g>
 <g><title>gps — 0,0%  (0/1)</title>
-<rect x="805" y="383" width="60" height="42" fill="#6e7681"><title>0x0042ADF0  gps::render — Вызов EXE · src/hyperlib/gameplay/gps.cpp#L7</title></rect>
-<path d="M805 383h60v42h-60Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="809" y="397" font-size="11" pointer-events="none" style="stroke-width:3">gps</text>
+<rect x="805" y="386" width="60" height="42" fill="#6e7681"><title>0x0042ADF0  gps::render — Вызов EXE · src/hyperlib/gameplay/gps.cpp#L7</title></rect>
+<path d="M805 386h60v42h-60Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="809" y="400" font-size="11" pointer-events="none" style="stroke-width:3">gps</text>
 </g>
 <g><title>feng_hud — 0,0%  (0/1)</title>
-<rect x="865" y="383" width="60" height="42" fill="#6e7681"><title>0x005E3D60  feng_hud::should_rvm_be_visible — Вызов EXE · src/hyperlib/ui/feng_hud.cpp#L7</title></rect>
-<path d="M865 383h60v42h-60Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="869" y="397" font-size="11" pointer-events="none" style="stroke-width:3">feng hud</text>
+<rect x="865" y="386" width="60" height="42" fill="#6e7681"><title>0x005E3D60  feng_hud::should_rvm_be_visible — Вызов EXE · src/hyperlib/ui/feng_hud.cpp#L7</title></rect>
+<path d="M865 386h60v42h-60Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="869" y="400" font-size="11" pointer-events="none" style="stroke-width:3">feng hud</text>
 </g>
 <g><title>photo — 0,0%  (0/1)</title>
-<rect x="925" y="383" width="59" height="42" fill="#6e7681"><title>0x00743380  photo::mode::take_photo — Вызов EXE · src/hyperlib/gameplay/photo.cpp#L12</title></rect>
-<path d="M925 383h59v42h-59Z" fill="none" stroke="#0d1117" stroke-width="3"/>
-<text x="929" y="397" font-size="11" pointer-events="none" style="stroke-width:3">photo</text>
+<rect x="925" y="386" width="59" height="42" fill="#6e7681"><title>0x00743380  photo::mode::take_photo — Вызов EXE · src/hyperlib/gameplay/photo.cpp#L12</title></rect>
+<path d="M925 386h59v42h-59Z" fill="none" stroke="#0d1117" stroke-width="3"/>
+<text x="929" y="400" font-size="11" pointer-events="none" style="stroke-width:3">photo</text>
 </g>
-<text x="16" y="456" font-size="15" text-anchor="start">Реализация C++ — 32   ·   Вызов EXE — 64   ·   Частичная реализация — 1   ·   Требует проверки — 170</text>
-<text x="16" y="482" font-size="15" text-anchor="start">Одна ячейка — один адрес реестра. Карта не оценивает работоспособность в игре.</text>
+<text x="16" y="459" font-size="15" text-anchor="start">Реализация C++ — 32   ·   Вызов EXE — 64   ·   Частичная реализация — 1   ·   Требует проверки — 174</text>
+<text x="16" y="485" font-size="15" text-anchor="start">Одна ячейка — один адрес реестра. Карта не оценивает работоспособность в игре.</text>
 </svg>
