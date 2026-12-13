@@ -783,6 +783,11 @@ namespace hyper
 
     template <typename T, typename Allocator> void eastl::vector<T, Allocator>::set_capacity(size_t size)
     {
+        if (size == this->capacity())
+        {
+            return;
+        }
+
         if ((size == vector_base<T, Allocator>::npos) || (size <= this->size()))
         {
             if (size == 0u)
@@ -798,13 +803,12 @@ namespace hyper
         }
         else
         {
+            const size_t prev_size = this->size();
             T* new_data = this->realloc(size, this->begin_, this->end_, should_move_tag());
             
             std::destroy(this->begin_, this->end_);
             
             this->free(this->begin_, this->capacity());
-
-            const ptrdiff_t prev_size = this->end_ - this->begin_;
 
             this->begin_ = new_data;
             this->end_ = new_data + prev_size;
@@ -814,6 +818,11 @@ namespace hyper
 
     template <typename T, typename Allocator> void eastl::vector<T, Allocator>::shrink_to_fit()
     {
+        if (this->size() == this->capacity())
+        {
+            return;
+        }
+
         vector<T, Allocator> temp(std::move_iterator<T*>(this->begin_), std::move_iterator<T*>(this->end_), this->allocator_);
 
         this->swap_internal(temp);
@@ -1120,7 +1129,15 @@ namespace hyper
     {
         T* ptr = this->allocate(size);
 
-        std::uninitialized_copy(first, last, ptr);
+        try
+        {
+            std::uninitialized_copy(first, last, ptr);
+        }
+        catch (...)
+        {
+            this->free(ptr, size);
+            throw;
+        }
         
         return ptr;
     }
@@ -1129,7 +1146,15 @@ namespace hyper
     {
         T* ptr = this->allocate(size);
 
-        std::uninitialized_move(first, last, ptr);
+        try
+        {
+            std::uninitialized_move(first, last, ptr);
+        }
+        catch (...)
+        {
+            this->free(ptr, size);
+            throw;
+        }
         
         return ptr;
     }
@@ -1390,7 +1415,17 @@ namespace hyper
     {
         T* new_data = this->allocate(size);
 
-        T* new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
+        T* new_end;
+
+        try
+        {
+            new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
+        }
+        catch (...)
+        {
+            this->free(new_data, size);
+            throw;
+        }
 
         std::destroy(this->begin_, this->end_);
         this->free(this->begin_, this->capacity());
