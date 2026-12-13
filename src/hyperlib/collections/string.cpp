@@ -68,19 +68,54 @@ namespace hyper
     {
         if (this != &other)
         {
-            if (other.length() == 0u)
+            const size_t other_length = other.length();
+
+            if (other_length == 0u)
             {
+                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
+                {
+                    this->free(this->begin_, this->capacity());
+                }
+
                 this->begin_ = vector_string::empty_array_;
                 this->end_ = vector_string::empty_array_;
                 this->capacity_ = vector_string::empty_array_ + 1u;
             }
             else
             {
-                this->reserve(other.capacity());
+                size_t new_capacity = other.capacity();
 
-                ::memcpy(this->begin_, other.begin_, other.capacity());
+                if (new_capacity <= other_length)
+                {
+                    new_capacity = other_length + 1u;
+                }
 
-                this->end_ = this->begin_ + other.length();
+                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_ && this->capacity() >= new_capacity)
+                {
+                    ::memcpy(this->begin_, other.begin_, other_length);
+                    this->begin_[other_length] = 0;
+                    this->end_ = this->begin_ + other_length;
+                    return *this;
+                }
+
+                char* new_begin = this->allocate(new_capacity);
+
+                if (new_begin == nullptr)
+                {
+                    return *this;
+                }
+
+                ::memcpy(new_begin, other.begin_, other_length);
+                new_begin[other_length] = 0;
+
+                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
+                {
+                    this->free(this->begin_, this->capacity());
+                }
+
+                this->begin_ = new_begin;
+                this->end_ = new_begin + other_length;
+                this->capacity_ = new_begin + new_capacity;
             }
         }
 
@@ -91,14 +126,28 @@ namespace hyper
     {
         if (this != &other)
         {
-            if (this->length() != 0u)
+            if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
             {
                 this->free(this->begin_, this->capacity());
             }
 
-            this->begin_ = other.begin_;
-            this->end_ = other.end_;
-            this->capacity_ = other.capacity_;
+            if (other.begin_ != nullptr && other.begin_ != vector_string::empty_array_)
+            {
+                this->begin_ = other.begin_;
+                this->end_ = other.end_;
+                this->capacity_ = other.capacity_;
+
+                if (this->begin_ == this->end_ && this->begin_ != this->capacity_)
+                {
+                    *this->begin_ = 0;
+                }
+            }
+            else
+            {
+                this->begin_ = vector_string::empty_array_;
+                this->end_ = vector_string::empty_array_;
+                this->capacity_ = vector_string::empty_array_ + 1u;
+            }
 
             other.begin_ = vector_string::empty_array_;
             other.end_ = vector_string::empty_array_;

@@ -1038,7 +1038,7 @@ namespace hyper
 
     template <typename T, typename Allocator> inline auto eastl::vector<T, Allocator>::erase(const T* first, const T* last) -> T*
     {
-        ASSERT(first >= this->begin_ && first < this->end_ && last < this->end_ && first <= last);
+        ASSERT(first >= this->begin_ && first <= last && last <= this->end_);
 
         if (first != last)
         {
@@ -1360,11 +1360,12 @@ namespace hyper
             const size_t prev_size = this->size();
             const size_t grow_size = this->get_new_capacity(prev_size);
             const size_t new_size = grow_size > (prev_size + n) ? grow_size : (prev_size + n);
+            const T temp = value;
 
             T* new_data = this->allocate(new_size);
             T* new_end = std::uninitialized_move(this->begin_, dest_position, new_data);
 
-            std::uninitialized_fill_n(new_end, n, value);
+            std::uninitialized_fill_n(new_end, n, temp);
             new_end = std::uninitialized_move(dest_position, this->end_, new_end + n);
 
             std::destroy(this->begin_, this->end_);
@@ -1414,15 +1415,16 @@ namespace hyper
             const size_t prev_size = this->size();
             const size_t grow_size = this->get_new_capacity(prev_size);
             const size_t new_size = math::max(grow_size, prev_size + n);
+            const T temp = value;
 
             T* new_data = this->allocate(new_size);
             T* new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
 
-            std::uninitialized_fill(new_end, n, value);
+            std::uninitialized_fill_n(new_end, n, temp);
             new_end += n;
 
             std::destroy(this->begin_, this->end_);
-            this->free(this->begin_, this->capacity_);
+            this->free(this->begin_, this->capacity());
 
             this->begin_ = new_data;
             this->end_ = new_end;
@@ -1430,7 +1432,7 @@ namespace hyper
         }
         else
         {
-            std::uninitialized_fill(this->end_, n, value);
+            std::uninitialized_fill_n(this->end_, n, value);
             this->end_ += n;
         }
     }
@@ -1509,11 +1511,28 @@ namespace hyper
     {
         const size_t prev_size = this->size();
         const size_t new_size = this->get_new_capacity(prev_size);
-
         T* new_data = this->allocate(new_size);
-        T* new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
-        
-        ::new((void*)new_end++) T(std::forward<Args>(args)...);
+        T* new_element = new_data + prev_size;
+        bool element_constructed = false;
+
+        try
+        {
+            ::new(static_cast<void*>(new_element)) T(std::forward<Args>(args)...);
+            element_constructed = true;
+            std::uninitialized_move(this->begin_, this->end_, new_data);
+        }
+        catch (...)
+        {
+            if (element_constructed)
+            {
+                std::destroy_at(new_element);
+            }
+
+            this->free(new_data, new_size);
+            throw;
+        }
+
+        T* new_end = new_data + prev_size + 1u;
         
         std::destroy(this->begin_, this->end_);
         this->free(this->begin_, this->capacity());

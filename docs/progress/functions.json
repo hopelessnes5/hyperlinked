@@ -561,6 +561,24 @@
       "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
     },
     {
+      "address": "0x00698FB0",
+      "name": "fast_mem::emergency_initialization",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдодекомпиляция задаёт bytes=0x232000, имя gFastMem, expansion_size=0x2000 и track_max=0x19C. ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
+      "address": "0x00609D20",
+      "name": "fast_mem::core_setup",
+      "subsystem": "Память",
+      "status": "unverified",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Псевдокод инициализирует списки и получает базовый блок; проектный код добавляет проверки размера и nullptr перед записью заголовка. ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
+    },
+    {
       "address": "0x007A42E0",
       "name": "TrackStreamer::InitMemoryPool",
       "subsystem": "Память",
