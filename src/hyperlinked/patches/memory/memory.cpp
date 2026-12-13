@@ -1251,37 +1251,9 @@ namespace hyper
         }
     }
 
-    __declspec(naked) void detour_b_malloc_slot()
+    void* __cdecl detour_b_malloc_slot(slot_pool* pool)
     {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'slot_pool'
-
-            // eax gets overwritten regardless
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push ebx; // 'slot_pool' is now at [esp + 0x08]
-            push ecx; // 'slot_pool' is now at [esp + 0x0C]
-            push edx; // 'slot_pool' is now at [esp + 0x10]
-            push esi; // 'slot_pool' is now at [esp + 0x14]
-            push edi; // 'slot_pool' is now at [esp + 0x18]
-
-            mov ecx, [esp + 0x18]; // make 'slot_pool' as 'this' pointer
-
-            call slot_pool::malloc; // call custom malloc
-
-            // no need to restore esp since 'malloc' is a __thiscall
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-
-            retn; // return immediately to caller function, not back to bMalloc
-        }
+        return pool->malloc_fast();
     }
 
     __declspec(naked) void detour_b_o_malloc_slot()

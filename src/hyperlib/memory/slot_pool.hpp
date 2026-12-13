@@ -30,6 +30,8 @@ namespace hyper
 
         void flush();
 
+        auto malloc_fast() -> void*;
+
         auto malloc() -> void*;
 
         auto malloc_array(alloc_size_t count, entry** last_slot) -> entry*;

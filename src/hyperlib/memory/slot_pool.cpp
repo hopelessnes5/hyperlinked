@@ -71,6 +71,19 @@ namespace hyper
         this->alloc_count_ = 0u;
     }
 
+    auto slot_pool::malloc_fast() -> void*
+    {
+        entry* result = this->free_;
+
+        if (result != nullptr)
+        {
+            this->free_ = result->next;
+            this->alloc_count_++;
+        }
+
+        return result;
+    }
+
     auto slot_pool::malloc() -> void*
     {
         if (this->free_ == nullptr)
@@ -97,8 +110,6 @@ namespace hyper
             this->free_ = result->next;
 
             this->alloc_count_++;
-
-            this->most_alloc_count_ = math::max(this->most_alloc_count_, this->alloc_count_);
 
             if ((this->flags_ & flags::zero_allocated_memory) != 0)
             {
@@ -169,8 +180,6 @@ namespace hyper
         }
 
         this->alloc_count_ += count;
-
-        this->most_alloc_count_ = math::max(this->most_alloc_count_, this->alloc_count_);
 
         if ((this->flags_ & flags::zero_allocated_memory) != 0)
         {
