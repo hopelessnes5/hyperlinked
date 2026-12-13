@@ -231,7 +231,7 @@
 <rect x="95" y="292" width="26" height="24" fill="#6e7681"><title>0x00476A60  bVerifyPoolIntegrity — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
 <rect x="121" y="292" width="27" height="24" fill="#6e7681"><title>0x00476B20  bWareMalloc — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
 <rect x="148" y="292" width="26" height="24" fill="#6e7681"><title>0x00476D70  bFree — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
-<rect x="174" y="292" width="27" height="24" fill="#6e7681"><title>0x004770C0  SlotPool::CleanupExpandedSlotPools — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
+<rect x="174" y="292" width="27" height="24" fill="#6e7681"><title>0x004770C0  slot_pool::trim — Требует проверки · src/hyperlib/memory/slot_pool.cpp</title></rect>
 <rect x="201" y="292" width="26" height="24" fill="#6e7681"><title>0x00477540  SlotPoolManager::NewSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
 <rect x="227" y="292" width="27" height="24" fill="#6e7681"><title>0x004775B0  SlotPool::ExpandSlotPool — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>
 <rect x="16" y="316" width="23" height="24" fill="#6e7681"><title>0x00477630  SlotPool::GetAllocatedSlot — Требует проверки · src/hyperlinked/patches/memory/memory.cpp</title></rect>

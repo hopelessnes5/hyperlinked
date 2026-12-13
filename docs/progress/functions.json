@@ -364,12 +364,12 @@
     },
     {
       "address": "0x004770C0",
-      "name": "SlotPool::CleanupExpandedSlotPools",
+      "name": "slot_pool::trim",
       "subsystem": "Память",
       "status": "unverified",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты.",
-      "evidence": "docs/HYPERLINKED_PATCHES.md"
+      "source": "src/hyperlib/memory/slot_pool.cpp",
+      "note": "C++ trim сопоставлен с псевдокодом оригинала для корректных блоков; различие после flush описано в документации. Машинный ABI и поведение в игре не проверены.",
+      "evidence": "docs/HYPERLIB_MEMORY_STREAMER.md"
     },
     {
       "address": "0x00477230",

@@ -13,6 +13,13 @@ namespace hyper
 
     void fast_mem::core_setup()
     {
+        if (this->bytes_ < sizeof(fast_mem::block_desc))
+        {
+            this->block_ = nullptr;
+            this->inited_ = false;
+            return;
+        }
+
         for (std::uint32_t i = 0u; i < std::size(this->free_lists_); ++i)
         {
             this->free_lists_[i] = nullptr;
@@ -21,6 +28,13 @@ namespace hyper
         }
 
         this->block_ = reinterpret_cast<fast_mem::block_desc*>(this->core_alloc(this->bytes_, this->name_));
+
+        if (this->block_ == nullptr)
+        {
+            this->inited_ = false;
+            this->used_ = 0u;
+            return;
+        }
 
         if (this->expansion_size_ != 0u)
         {
@@ -70,6 +84,7 @@ namespace hyper
             this->used_ = 0u;
             this->donated_ = 0u;
             this->expansion_size_ = 0u;
+            this->inited_ = false;
 
             for (std::uint32_t i = 0u; i < std::size(this->free_lists_); ++i)
             {
@@ -82,14 +97,14 @@ namespace hyper
 
     bool fast_mem::assign_to_free(std::uint32_t size)
     {
-        if (this->bytes_ < this->used_ + size)
+        if (this->used_ > this->bytes_ || size > this->bytes_ - this->used_)
         {
-            if (this->bytes_ - this->used_ > 0x10u && !math::is_aligned(this->used_, 0x20u))
+            if (this->used_ <= this->bytes_ && this->bytes_ - this->used_ > 0x10u && !math::is_aligned(this->used_, 0x20u))
             {
                 this->assign_to_free(0x10u);
             }
 
-            while (this->bytes_ - this->used_ > 0x20u)
+            while (this->used_ <= this->bytes_ && this->bytes_ - this->used_ > 0x20u)
             {
                 this->assign_to_free(0x20u);
             }
@@ -100,17 +115,29 @@ namespace hyper
             }
         }
 
+        if (this->block_ == nullptr || this->used_ > this->bytes_ || size > this->bytes_ - this->used_)
+        {
+            return false;
+        }
+
         std::uint8_t* ptr = reinterpret_cast<std::uint8_t*>(this->block_) + this->used_;
 
         this->used_ += size;
 
         this->free(ptr, size, nullptr);
+        return true;
     }
 
     bool fast_mem::split_or_expand(std::uint32_t size)
     {
         if (this->expansion_size_ != 0u && this->locks_ == 0u)
         {
+            if (this->expansion_size_ < sizeof(fast_mem::block_desc) ||
+                size > this->expansion_size_ - sizeof(fast_mem::block_desc))
+            {
+                return false;
+            }
+
             fast_mem::block_desc* desc = reinterpret_cast<fast_mem::block_desc*>(this->core_alloc(this->expansion_size_, this->name_));
 
             if (desc != nullptr)
@@ -132,6 +159,11 @@ namespace hyper
     bool fast_mem::create_block(std::uint32_t list_index)
     {
         this->init();
+
+        if (!this->inited_ || this->block_ == nullptr)
+        {
+            return false;
+        }
 
         std::uint32_t block_size = (list_index + 1u) << 4;
 
@@ -224,6 +256,11 @@ namespace hyper
 
     auto fast_mem::malloc(alloc_size_t size, const char* debug_name) -> void*
     {
+        if (size == 0u)
+        {
+            return nullptr;
+        }
+
         fast_mem::free_block* block;
 
         if (size <= 0x400u)
@@ -232,7 +269,7 @@ namespace hyper
 
             if (this->free_lists_[list_index] == nullptr && !this->create_block(list_index))
             {
-                HYPER_FAIL("Out of FastMem memory at list index %d when requesting allocation of size %d", list_index, size);
+                return nullptr;
             }
 
             block = this->free_lists_[list_index];
@@ -242,6 +279,11 @@ namespace hyper
         else
         {
             block = reinterpret_cast<fast_mem::free_block*>(this->core_alloc(size, debug_name));
+
+            if (block == nullptr)
+            {
+                return nullptr;
+            }
         }
 
         ::memset(block, 0, size);
@@ -251,6 +293,11 @@ namespace hyper
 
     void fast_mem::free(void* ptr, alloc_size_t size, const char* debug_name)
     {
+        if (ptr == nullptr || size == 0u)
+        {
+            return;
+        }
+
         if (size <= 0x400u)
         {
             std::uint32_t list_index = static_cast<std::uint32_t>((size - 1u) >> 4);
