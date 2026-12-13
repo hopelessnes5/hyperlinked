@@ -760,10 +760,41 @@ namespace hyper
             }
         }
 
-        std::stable_sort(this->supported_table_.begin(), this->supported_table_.end(), [](const technique& lhs, const technique& rhs) -> bool
+        const size_t supported_count = this->supported_table_.size();
+
+        // The native final insertion pass handles the whole range up to 28
+        // entries and puts a new entry before existing equal detail levels.
+        // The larger-range sort is still an unverified fallback.
+        if (supported_count <= 28u)
         {
-            return static_cast<std::int32_t>(lhs.detail_level) > static_cast<std::int32_t>(rhs.detail_level);
-        });
+            technique* const first = this->supported_table_.begin();
+            technique* const last = this->supported_table_.end();
+
+            if (supported_count > 1u)
+            {
+                for (technique* current = first + 1; current != last; ++current)
+                {
+                    technique key(std::move(*current));
+                    technique* position = current;
+
+                    while ((position != first) &&
+                        (static_cast<std::int32_t>(key.detail_level) >= static_cast<std::int32_t>((position - 1)->detail_level)))
+                    {
+                        *position = std::move(*(position - 1));
+                        --position;
+                    }
+
+                    *position = std::move(key);
+                }
+            }
+        }
+        else
+        {
+            std::stable_sort(this->supported_table_.begin(), this->supported_table_.end(), [](const technique& lhs, const technique& rhs) -> bool
+            {
+                return static_cast<std::int32_t>(lhs.detail_level) > static_cast<std::int32_t>(rhs.detail_level);
+            });
+        }
     }
 
     auto effect::find_techique(const char* name) -> technique*

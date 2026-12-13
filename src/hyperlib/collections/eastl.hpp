@@ -608,7 +608,7 @@ namespace hyper
 
     template <typename T, typename Allocator> inline eastl::vector<T, Allocator>::vector(const vector<T, Allocator>& other, const Allocator& allocator) : vector_base<T, Allocator>(other.size(), allocator)
     {
-        this->end_ = std::uninitialized_copy(other->begin_, other->end_, this->begin_);
+        this->end_ = std::uninitialized_copy(other.begin_, other.end_, this->begin_);
     }
 
     template <typename T, typename Allocator> inline eastl::vector<T, Allocator>::vector(vector<T, Allocator>&& other) : vector_base<T, Allocator>(std::move(other.allocator_))
@@ -620,13 +620,27 @@ namespace hyper
     {
         if (this->allocator_ == other.allocator_)
         {
-            this->swap_internal(other);
+            this->begin_ = other.begin_;
+            this->end_ = other.end_;
+            this->capacity_ = other.capacity_;
+
+            other.begin_ = nullptr;
+            other.end_ = nullptr;
+            other.capacity_ = nullptr;
         }
         else
         {
-            vector temp(std::move(*this));
-            
-            temp.swap(other);
+            const size_t size = other.size();
+
+            if (size != 0u)
+            {
+                this->begin_ = this->allocate(size);
+                this->end_ = this->begin_;
+                this->capacity_ = this->begin_ + size;
+
+                T* new_end = std::uninitialized_move(other.begin_, other.end_, this->begin_);
+                this->end_ = new_end;
+            }
         }
     }
 
