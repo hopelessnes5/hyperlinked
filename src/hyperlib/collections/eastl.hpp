@@ -691,7 +691,7 @@ namespace hyper
     template <typename T, typename Allocator> inline void eastl::vector<T, Allocator>::assign(std::initializer_list<T> ilist)
     {
         typedef typename std::initializer_list<T>::iterator InputIterator;
-        typedef typename std::iterator_traits<T>::iterator_category IC;
+        typedef typename std::iterator_traits<InputIterator>::iterator_category IC;
         this->assign_from_iterator<InputIterator, false>(ilist.begin(), ilist.end(), IC());
     }
 
@@ -898,7 +898,8 @@ namespace hyper
     {
         if (this->end_ < this->capacity_)
         {
-            ::new((void*)this->end_++) T(value);
+            ::new((void*)this->end_) T(value);
+            ++this->end_;
         }
         else
         {
@@ -910,7 +911,8 @@ namespace hyper
     {
         if (this->end_ < this->capacity_)
         {
-            ::new((void*)this->end_++) T(std::move(value));
+            ::new((void*)this->end_) T(std::move(value));
+            ++this->end_;
         }
         else
         {
@@ -922,7 +924,8 @@ namespace hyper
     {
         if (this->end_ < this->capacity_)
         {
-            ::new((void*)this->end_++) T();
+            ::new((void*)this->end_) T();
+            ++this->end_;
         }
         else
         {
@@ -966,7 +969,8 @@ namespace hyper
         }
         else
         {
-            ::new((void*)this->end_++) T(std::forward<Args>(args)...);
+            ::new((void*)this->end_) T(std::forward<Args>(args)...);
+            ++this->end_;
         }
 
         return this->begin_ + diff;
@@ -976,7 +980,8 @@ namespace hyper
     {
         if (this->end_ < this->capacity_)
         {
-            ::new((void*)this->end_++) T(std::forward<Args>(args)...);
+            ::new((void*)this->end_) T(std::forward<Args>(args)...);
+            ++this->end_;
         }
         else
         {
@@ -998,7 +1003,8 @@ namespace hyper
         }
         else
         {
-            ::new((void*)this->end_++) T(value);
+            ::new((void*)this->end_) T(value);
+            ++this->end_;
         }
 
         return this->begin_ + diff;
@@ -1244,7 +1250,7 @@ namespace hyper
         }
         else
         {
-            this->insert(this->end_, first, last);
+            this->insert(this->end_, first, last, std::false_type());
         }
     }
 
@@ -1312,17 +1318,38 @@ namespace hyper
 
                 if (n < n_extra)
                 {
-                    std::uninitialized_move(this->end_ - n, this->end_, this->end_);
-                    std::move_backward(dest_position, this->end_ - n, this->end_);
-                    std::copy(first, last, dest_position);
+                    T* const old_end = this->end_;
+                    std::uninitialized_move(old_end - n, old_end, old_end);
+
+                    try
+                    {
+                        std::move_backward(dest_position, old_end - n, old_end);
+                        std::copy(first, last, dest_position);
+                    }
+                    catch (...)
+                    {
+                        std::destroy(old_end, old_end + n);
+                        throw;
+                    }
                 }
                 else
                 {
-                    BidirectionalIterator i_temp = first;
-                    std::advance(i_temp, n_extra);
-                    std::uninitialized_copy(i_temp, last, this->end_);
-                    std::uninitialized_move(dest_position, this->end_, this->end_ + n - n_extra);
-                    std::copy_backward(first, i_temp, dest_position + n_extra);
+                    T* const old_end = this->end_;
+                    T* constructed_end = old_end;
+
+                    try
+                    {
+                        BidirectionalIterator i_temp = first;
+                        std::advance(i_temp, n_extra);
+                        constructed_end = std::uninitialized_copy(i_temp, last, constructed_end);
+                        constructed_end = std::uninitialized_move(dest_position, old_end, constructed_end);
+                        std::copy_backward(first, i_temp, dest_position + n_extra);
+                    }
+                    catch (...)
+                    {
+                        std::destroy(old_end, constructed_end);
+                        throw;
+                    }
                 }
 
                 this->end_ += n;
@@ -1334,17 +1361,27 @@ namespace hyper
                 const size_t new_size = grow_size > (prev_size + n) ? grow_size : (prev_size + n);
                 
                 T* new_data = this->allocate(new_size);
-                T* new_end = std::uninitialized_move(this->begin_, dest_position, new_data);
-                
-                new_end = std::uninitialized_copy(first, last, new_end);
-                new_end = std::uninitialized_move(dest_position, this->end_, new_end);
+                T* constructed_end = new_data;
+
+                try
+                {
+                    constructed_end = std::uninitialized_move(this->begin_, dest_position, constructed_end);
+                    constructed_end = std::uninitialized_copy(first, last, constructed_end);
+                    constructed_end = std::uninitialized_move(dest_position, this->end_, constructed_end);
+                }
+                catch (...)
+                {
+                    std::destroy(new_data, constructed_end);
+                    this->free(new_data, new_size);
+                    throw;
+                }
 
                 std::destroy(this->begin_, this->end_);
                 
                 this->free(this->begin_, this->capacity());
 
                 this->begin_ = new_data;
-                this->end_ = new_end;
+                this->end_ = constructed_end;
                 this->capacity_ = new_data + new_size;
             }
         }
@@ -1366,15 +1403,36 @@ namespace hyper
 
                 if (n < n_extra)
                 {
-                    std::uninitialized_move(this->end_ - n, this->end_, this->end_);
-                    std::move_backward(dest_position, this->end_ - n, this->end_);
-                    std::fill(dest_position, dest_position + n, temp);
+                    T* const old_end = this->end_;
+                    std::uninitialized_move(old_end - n, old_end, old_end);
+
+                    try
+                    {
+                        std::move_backward(dest_position, old_end - n, old_end);
+                        std::fill(dest_position, dest_position + n, temp);
+                    }
+                    catch (...)
+                    {
+                        std::destroy(old_end, old_end + n);
+                        throw;
+                    }
                 }
                 else
                 {
-                    std::uninitialized_fill_n(this->end_, n - n_extra, temp);
-                    std::uninitialized_move(dest_position, this->end_, this->end_ + n - n_extra);
-                    std::fill(dest_position, this->end_, temp);
+                    T* const old_end = this->end_;
+                    T* constructed_end = old_end;
+
+                    try
+                    {
+                        constructed_end = std::uninitialized_fill_n(constructed_end, n - n_extra, temp);
+                        constructed_end = std::uninitialized_move(dest_position, old_end, constructed_end);
+                        std::fill(dest_position, old_end, temp);
+                    }
+                    catch (...)
+                    {
+                        std::destroy(old_end, constructed_end);
+                        throw;
+                    }
                 }
 
                 this->end_ += n;
@@ -1388,16 +1446,26 @@ namespace hyper
             const T temp = value;
 
             T* new_data = this->allocate(new_size);
-            T* new_end = std::uninitialized_move(this->begin_, dest_position, new_data);
+            T* constructed_end = new_data;
 
-            std::uninitialized_fill_n(new_end, n, temp);
-            new_end = std::uninitialized_move(dest_position, this->end_, new_end + n);
+            try
+            {
+                constructed_end = std::uninitialized_move(this->begin_, dest_position, constructed_end);
+                constructed_end = std::uninitialized_fill_n(constructed_end, n, temp);
+                constructed_end = std::uninitialized_move(dest_position, this->end_, constructed_end);
+            }
+            catch (...)
+            {
+                std::destroy(new_data, constructed_end);
+                this->free(new_data, new_size);
+                throw;
+            }
 
             std::destroy(this->begin_, this->end_);
             this->free(this->begin_, this->capacity());
 
             this->begin_ = new_data;
-            this->end_ = new_end;
+            this->end_ = constructed_end;
             this->capacity_ = new_data + new_size;
         }
     }
@@ -1453,16 +1521,25 @@ namespace hyper
             const T temp = value;
 
             T* new_data = this->allocate(new_size);
-            T* new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
+            T* constructed_end = new_data;
 
-            std::uninitialized_fill_n(new_end, n, temp);
-            new_end += n;
+            try
+            {
+                constructed_end = std::uninitialized_move(this->begin_, this->end_, constructed_end);
+                constructed_end = std::uninitialized_fill_n(constructed_end, n, temp);
+            }
+            catch (...)
+            {
+                std::destroy(new_data, constructed_end);
+                this->free(new_data, new_size);
+                throw;
+            }
 
             std::destroy(this->begin_, this->end_);
             this->free(this->begin_, this->capacity());
 
             this->begin_ = new_data;
-            this->end_ = new_end;
+            this->end_ = constructed_end;
             this->capacity_ = new_data + new_size;
         }
         else
@@ -1481,16 +1558,25 @@ namespace hyper
             const size_t new_size = std::max(grow_size, prev_size + n);
 
             T* new_data = this->allocate(new_size);
-            T* new_end = std::uninitialized_move(this->begin_, this->end_, new_data);
+            T* constructed_end = new_data;
 
-            std::uninitialized_value_construct_n(new_end, n);
-            new_end += n;
+            try
+            {
+                constructed_end = std::uninitialized_move(this->begin_, this->end_, constructed_end);
+                constructed_end = std::uninitialized_value_construct_n(constructed_end, n);
+            }
+            catch (...)
+            {
+                std::destroy(new_data, constructed_end);
+                this->free(new_data, new_size);
+                throw;
+            }
 
             std::destroy(this->begin_, this->end_);
             this->free(this->begin_, this->capacity());
 
             this->begin_ = new_data;
-            this->end_ = new_end;
+            this->end_ = constructed_end;
             this->capacity_ = new_data + new_size;
         }
         else
@@ -1509,15 +1595,22 @@ namespace hyper
         if (this->end_ < this->capacity_)
         {
             T value(std::forward<Args>(args)...);
+            T* const old_end = this->end_;
 
-            ::new(static_cast<void*>(this->end_)) T(std::move(*(this->end_ - 1)));
-            
-            std::move_backward(dest_position, this->end_ - 1, this->end_);
-            std::destroy_at(dest_position);
+            ::new(static_cast<void*>(old_end)) T(std::move(*(old_end - 1)));
 
-            ::new(static_cast<void*>(dest_position)) T(std::move(value));
+            try
+            {
+                std::move_backward(dest_position, old_end - 1, old_end);
+                *dest_position = std::move(value);
+            }
+            catch (...)
+            {
+                std::destroy_at(old_end);
+                throw;
+            }
 
-            ++this->end_;
+            this->end_ = old_end + 1;
         }
         else // else (size == capacity)
         {
@@ -1525,13 +1618,28 @@ namespace hyper
             const size_t prev_size = this->size();
             const size_t new_size = this->get_new_capacity(prev_size);
             
-            T* new_end;
             T* new_data = this->allocate(new_size);
+            T* prefix_end = new_data;
+            T* new_end;
+            bool element_constructed = false;
 
-            ::new((void*)(new_data + pos_size)) T(std::forward<Args>(args)...);
-            
-            new_end = std::uninitialized_move(this->begin_, dest_position, new_data);
-            new_end = std::uninitialized_move(dest_position, this->end_, ++new_end);
+            try
+            {
+                ::new((void*)(new_data + pos_size)) T(std::forward<Args>(args)...);
+                element_constructed = true;
+                prefix_end = std::uninitialized_move(this->begin_, dest_position, new_data);
+                new_end = std::uninitialized_move(dest_position, this->end_, prefix_end + 1);
+            }
+            catch (...)
+            {
+                std::destroy(new_data, prefix_end);
+                if (element_constructed)
+                {
+                    std::destroy_at(new_data + pos_size);
+                }
+                this->free(new_data, new_size);
+                throw;
+            }
 
             std::destroy(this->begin_, this->end_);
             this->free(this->begin_, this->capacity());

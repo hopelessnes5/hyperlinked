@@ -1843,9 +1843,9 @@
       "name": "eEffect::RecomputeTechniquesByDetail",
       "subsystem": "Рендер",
       "status": "unverified",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp#L773",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты.",
-      "evidence": "docs/HYPERLINKED_PATCHES.md"
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Инструкции подтверждают ABI и знаковое распределение техник. Знаковое убывание в одном сортировочном helper сопоставлено; итоговый порядок равных техник и поведение в игре остаются непроверенными.",
+      "evidence": "docs/HYPERLIB_RENDERER_CORE.md"
     },
     {
       "address": "0x00730CB0",

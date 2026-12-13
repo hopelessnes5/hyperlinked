@@ -750,7 +750,7 @@ namespace hyper
         {
             technique& tech = all_techniques[i];
 
-            if (tech.detail_level <= detail_level)
+            if (static_cast<std::int32_t>(tech.detail_level) <= static_cast<std::int32_t>(detail_level))
             {
                 this->supported_table_.push_back(std::move(tech));
             }
@@ -762,7 +762,7 @@ namespace hyper
 
         std::stable_sort(this->supported_table_.begin(), this->supported_table_.end(), [](const technique& lhs, const technique& rhs) -> bool
         {
-            return lhs.detail_level > rhs.detail_level;
+            return static_cast<std::int32_t>(lhs.detail_level) > static_cast<std::int32_t>(rhs.detail_level);
         });
     }
 

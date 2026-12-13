@@ -183,7 +183,7 @@
 <rect x="65" y="295" width="25" height="25" fill="#6e7681"><title>0x0072B660  eEffect::LoadEffectFromBuffer — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L770</title></rect>
 <rect x="90" y="295" width="25" height="25" fill="#6e7681"><title>0x0072C220  eEffect::~eEffect — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L746</title></rect>
 <rect x="115" y="295" width="25" height="25" fill="#6e7681"><title>0x0072F030  eEffect::Initialize — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L761</title></rect>
-<rect x="16" y="320" width="20" height="25" fill="#6e7681"><title>0x00730250  eEffect::RecomputeTechniquesByDetail — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L773</title></rect>
+<rect x="16" y="320" width="20" height="25" fill="#6e7681"><title>0x00730250  eEffect::RecomputeTechniquesByDetail — Требует проверки · src/hyperlib/renderer/effect.cpp</title></rect>
 <rect x="36" y="320" width="21" height="25" fill="#6e7681"><title>0x0073E6A0  ShaderLib::Close — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L802</title></rect>
 <rect x="57" y="320" width="21" height="25" fill="#6e7681"><title>0x0073E740  ShaderLib::Reinit — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L805</title></rect>
 <rect x="78" y="320" width="20" height="25" fill="#6e7681"><title>0x0073E7E0  ShaderLib::RecomputeTechniquesByDetail — Требует проверки · src/hyperlinked/patches/renderer/effect.cpp#L808</title></rect>
