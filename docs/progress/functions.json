@@ -1698,10 +1698,10 @@
       "address": "0x00723600",
       "name": "eEffect::SetCurrentPass",
       "subsystem": "Рендер",
-      "status": "unverified",
+      "status": "cplusplus",
       "source": "src/hyperlinked/patches/renderer/effect.cpp#L776",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты.",
-      "evidence": "docs/HYPERLINKED_PATCHES.md"
+      "note": "Активируемый detour вызывает C++ set_current_pass. Поведение отличается от EXE при пустой таблице техник, когда имя не задано и нет доступной low-LOD техники. Обработка ошибок D3DX не завершена.",
+      "evidence": "docs/HYPERLIB_RENDERER_CORE.md"
     },
     {
       "address": "0x00726430",
@@ -1842,9 +1842,9 @@
       "address": "0x00730250",
       "name": "eEffect::RecomputeTechniquesByDetail",
       "subsystem": "Рендер",
-      "status": "unverified",
+      "status": "cplusplus",
       "source": "src/hyperlib/renderer/effect.cpp",
-      "note": "Инструкции подтверждают ABI и знаковое распределение техник; порядок при 2–28 записях сопоставлен с нативной сортировкой. Большие диапазоны и поведение в игре остаются непроверенными.",
+      "note": "Активируемый detour вызывает C++ реализацию; ABI и знаковое распределение сопоставлены, сортировка при 2–28 записях изучена. Большие диапазоны и поведение в игре остаются непроверенными.",
       "evidence": "docs/HYPERLIB_RENDERER_CORE.md"
     },
     {

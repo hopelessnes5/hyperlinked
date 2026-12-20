@@ -1,12 +1,16 @@
-"""Render the curated Hyperlinked function register as a standalone SVG."""
+"""Render a project function register as a standalone SVG."""
 
+import argparse
 import json
 from collections import Counter, defaultdict
 from html import escape
 from math import ceil
 from pathlib import Path
+from progress_history_shared import PROFILES as METRICS, identity_key
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
+# Set this deployment default when copying the tool to another project's tools/.
+LOCAL_PROJECT = "hyperlinked"
 STATUS = {
     "cplusplus": "Реализация C++",
     "native": "Вызов EXE",
@@ -14,18 +18,62 @@ STATUS = {
     "unverified": "Требует проверки",
 }
 GREEN, GREY = "#2ea043", "#6e7681"
+COLORS = {
+    "hyperlinked": {key: GREEN if key == "cplusplus" else GREY for key in STATUS},
+    "openprototype": {"model": GREEN, "covered": "#58a6ff", "planned": GREY},
+    "bfv": {"discovered": GREY, "analyzed": "#e3b341",
+            "implemented": "#58a6ff", "behavior_verified": GREEN},
+}
 
 
-def read_groups():
-    register = json.loads((DOCS / "progress/functions.json").read_text(encoding="utf-8"))
+PROFILES = {
+    "hyperlinked": ("Реализации C++ в реестре", "C++", STATUS),
+    "openprototype": ("OpenPrototype · модели C++", "Доля моделей",
+                      {"model": "Модель (C++)", "covered": "Покрыто другой моделью",
+                       "planned": "Только evidence"}),
+    "bfv": ("BF Vietnam · клиент", "Реализовано, включая проверенные",
+            {"discovered": "Обнаружена", "analyzed": "Изучена",
+             "implemented": "Реализована", "behavior_verified": "Проверена"}),
+}
+
+
+def adapt(entry, project):
+    _, _, labels = PROFILES[project]
+    counted = METRICS[project]["done"]
+    if project == "bfv":
+        address = entry["id"]
+        status = entry["state"]
+        source = (entry.get("implementation") or
+                  (entry.get("partial_implementation") or {}).get("path") or "не реализовано")
+        module = source
+    else:
+        address = entry["address"]
+        source = entry["source"]
+        status = entry["status"]
+        module = module_name(entry) if project == "hyperlinked" else (
+            Path(source.split("#")[0]).stem or "unknown")
+    for value in (address, entry["name"], entry["subsystem"], source):
+        if not isinstance(value, str) or not value.strip() or "???" in value:
+            raise ValueError(f"Invalid register field at {address}: {value!r}")
+    if status not in labels:
+        raise ValueError(f"Unknown status at {address}: {status}")
+    return dict(address=address, key=identity_key(address, project), name=entry["name"], module=module, source=source,
+                status=status, label=labels[status], colour=COLORS[project][status],
+                note=entry.get("note", ""), done=status in counted)
+
+
+def read_groups(path=DOCS / "progress/functions.json", project="hyperlinked"):
+    register = json.loads(path.read_text(encoding="utf-8-sig"))
+    if project == "bfv" and register.get("schema_version") != 1:
+        raise ValueError("Unsupported BF Vietnam registry version")
     groups = defaultdict(list)
     seen = set()
     for entry in register["functions"]:
-        address = int(entry["address"], 16)
-        if address in seen or entry["status"] not in STATUS:
-            raise ValueError(f"Duplicate address or unknown status at {address:#x}")
-        seen.add(address)
-        groups[entry["subsystem"]].append(entry)
+        item = adapt(entry, project)
+        if item["key"] in seen:
+            raise ValueError(f"Duplicate register key: {item['address']}")
+        seen.add(item["key"])
+        groups[entry["subsystem"]].append(item)
     if not seen:
         raise ValueError("Empty function register")
     return sorted(groups.items(), key=lambda pair: -len(pair[1]))
@@ -37,7 +85,7 @@ def caption(x, y, label, size=16, align="start"):
 
 
 def score(entries):
-    count = sum(item["status"] == "cplusplus" for item in entries)
+    count = sum(item["done"] for item in entries)
     return f"{100 * count / len(entries):.1f}%  ({count}/{len(entries)})".replace(".", ",")
 
 
@@ -72,7 +120,7 @@ def partition(modules, x, y, width, height):
 
 def module_block(name, entries, x, y, width, grid_height):
     yield f'<g><title>{escape(name)} — {score(entries)}</title>'
-    ordered = sorted(entries, key=lambda e: (e["status"] != "cplusplus", int(e["address"], 16)))
+    ordered = sorted(entries, key=lambda e: (not e["done"], e["key"]))
     # Give every address one cell. Spread the remainder across rows to avoid blank cells.
     rows = min(len(entries), round((len(entries) * grid_height / width) ** 0.5) or 1)
     for row in range(rows):
@@ -82,9 +130,11 @@ def module_block(name, entries, x, y, width, grid_height):
         for col, entry in enumerate(line):
             left = x + col * width // len(line)
             right = x + (col + 1) * width // len(line)
-            colour = GREEN if entry["status"] == "cplusplus" else GREY
-            tip = (f'{entry["address"]}  {entry["name"]} — {STATUS[entry["status"]]}'
+            colour = entry["colour"]
+            tip = (f'{entry["address"]}  {entry["name"]} — {entry["label"]}'
                    f' · {entry["source"]}')
+            if entry["note"]:
+                tip += f' · {entry["note"]}'
             yield (f'<rect x="{left}" y="{top}" '
                    f'width="{right - left}" height="{bottom - top}" fill="{colour}">'
                    f'<title>{escape(tip)}</title></rect>')
@@ -108,30 +158,47 @@ def module_block(name, entries, x, y, width, grid_height):
     yield '</g>'
 
 
-def panel(name, entries, x, y, width, grid_height, large):
+def panel(name, entries, x, y, width, grid_height, large, project):
     size = 19 if large else 15
-    yield caption(x, y + 21, name, size)
+    if project != "hyperlinked":
+        capacity = max(1, int(width / (size * .61)) - len(score(entries)) - 2)
+        if len(name) > capacity:
+            yield f'<g><title>{escape(name)}</title>'
+            yield caption(x, y + 21, name[:capacity - 1] + "…", size)
+            yield '</g>'
+        else:
+            yield caption(x, y + 21, name, size)
+    else:
+        yield caption(x, y + 21, name, size)
     yield caption(x + width, y + 21, score(entries), size, "end")
     by_module = defaultdict(list)
     for entry in entries:
-        by_module[module_name(entry)].append(entry)
+        by_module[entry["module"]].append(entry)
     modules = sorted(by_module.items(), key=lambda item: -len(item[1]))
     for block in partition(modules, x, y + 30, width, grid_height):
-        yield from module_block(*block)
+        module, items, *bounds = block
+        label = Path(module).stem if project == "bfv" else module
+        yield from module_block(label or module, items, *bounds)
 
 
-def render(groups):
+def render(groups, project="hyperlinked"):
     entries = [item for _, group in groups for item in group]
-    title = "Реализации C++ в реестре"
+    title, legend, labels = PROFILES[project]
+    external = project != "hyperlinked"
     body = [
         caption(16, 32, title, 21),
         '<rect x="410" y="7" width="222" height="36" rx="5" fill="#1b4529"/>',
         caption(521, 32, score(entries), 22, "middle"),
-        f'<rect x="665" y="17" width="16" height="16" fill="{GREEN}"/>',
-        caption(689, 31, "C++"),
-        f'<rect x="758" y="17" width="16" height="16" fill="{GREY}"/>',
-        caption(782, 31, "Остальные адреса"),
     ]
+    if external:
+        body.append(caption(665, 31, legend, 15))
+    else:
+        body.extend([
+            f'<rect x="665" y="17" width="16" height="16" fill="{GREEN}"/>',
+            caption(689, 31, legend),
+            f'<rect x="758" y="17" width="16" height="16" fill="{GREY}"/>',
+            caption(782, 31, "Остальные адреса"),
+        ])
     y = 55
     offset = 0
     while offset < len(groups):
@@ -148,16 +215,28 @@ def render(groups):
         for index, (name, items) in enumerate(band, 1):
             cumulative += len(items)
             end = index * (minimum + 16) + extra * cumulative // total
-            body.extend(panel(name, items, x, y, end - x, grid_height, large))
+            body.extend(panel(name, items, x, y, end - x, grid_height, large, project))
             x = end + 16
         offset += len(band)
         y += 43 + grid_height
 
     counts = Counter(item["status"] for item in entries)
-    breakdown = "   ·   ".join(f"{label} — {counts[key]}" for key, label in STATUS.items())
-    body.append(caption(16, y + 18, breakdown, 15))
+    if external:
+        for index, (key, label) in enumerate(labels.items()):
+            x = 16 + index * (968 // len(labels))
+            body.append(f'<rect x="{x}" y="{y + 4}" width="16" height="16" '
+                        f'fill="{COLORS[project][key]}"/>')
+            body.append(caption(x + 24, y + 18, f"{label} — {counts[key]}", 15))
+    else:
+        breakdown = "   ·   ".join(f"{label} — {counts[key]}" for key, label in labels.items())
+        body.append(caption(16, y + 18, breakdown, 15))
     y += 26
-    body.append(caption(16, y + 18, "Одна ячейка — один адрес реестра. Карта не оценивает работоспособность в игре.", 15))
+    note = {
+        "hyperlinked": "Одна ячейка — один адрес реестра. Карта не оценивает работоспособность в игре.",
+        "openprototype": "Одна ячейка — одна запись реестра. В долю моделей входят только записи model.",
+        "bfv": "Одна ячейка — одна запись клиента. Реализованные включают проверенные записи.",
+    }
+    body.append(caption(16, y + 18, note[project], 15))
     return "\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {y + 34}" '
         f'width="1000" height="{y + 34}" role="img">',
@@ -171,5 +250,30 @@ def render(groups):
     ])
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", choices=PROFILES, default=LOCAL_PROJECT)
+    parser.add_argument("--input", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    local_source = (DOCS.parent / "metadata/registry.json" if LOCAL_PROJECT == "bfv"
+                    else DOCS / "progress/functions.json")
+    default = DOCS / ("status/function-map.svg" if LOCAL_PROJECT == "bfv" else "progress.svg")
+    source = args.input or local_source
+    custom = args.project != LOCAL_PROJECT or source.resolve() != local_source.resolve()
+    if custom and (args.input is None or args.output is None):
+        parser.error("Custom registers require both --input and --output")
+    output = (args.output or default).resolve()
+    if not output.is_relative_to(DOCS.parent) or output.suffix.lower() != ".svg":
+        parser.error("Choose an SVG output inside this repository")
+    if output == source.resolve() or (output.exists() and output.samefile(source)):
+        parser.error("The register cannot be overwritten")
+    if custom and (output == default.resolve() or (
+            output.exists() and default.exists() and output.samefile(default))):
+        parser.error("The default map is reserved for the local register")
+    svg = render(read_groups(source, args.project), args.project)
+    output.write_bytes(svg.encode("utf-8"))
+
+
 if __name__ == "__main__":
-    (DOCS / "progress.svg").write_bytes(render(read_groups()).encode("utf-8"))
+    main()

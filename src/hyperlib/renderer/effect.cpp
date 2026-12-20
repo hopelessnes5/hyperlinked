@@ -303,7 +303,7 @@ namespace hyper
 
             if (this->has_parameter(parameter_type::cmHeadlight1WVP))
             {
-                if (this->supported_table_.front().detail_level == 1)
+                if (!this->supported_table_.empty() && this->supported_table_.front().detail_level == 1)
                 {
                     const render_view& headlight = render_view::views[view_id::player1_headlight];
 
@@ -854,7 +854,7 @@ namespace hyper
         {
             index = this->low_lod_technique_number_;
         }
-        else
+        else if (!this->supported_table_.empty())
         {
             index = static_cast<std::int32_t>(this->supported_table_.front().technique_index);
         }
