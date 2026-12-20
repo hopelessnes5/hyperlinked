@@ -35,10 +35,10 @@ rtk python -B tools/progress_portal.py --project bfv --repo 'O:/BfVietnam revers
 
 ## Перенос без замены локальных генераторов
 
-1. В соседнем проекте разместите в `tools/` файлы `progress_history_shared.py`, `progress_history_page.py`, `progress_portal.py` из [tools](../../tools/). Копию `progress_map.py` назовите `progress_map_shared.py`, чтобы сохранить исходный генератор проекта.
+1. В соседнем проекте разместите в `tools/` файлы `progress_history_shared.py`, `progress_history_page.py`, `progress_portal.py` из [tools](../../tools/). Копию `progress_map.py` назовите `progress_map_shared.py`, чтобы сохранить исходный генератор проекта. Для прямого запуска копии задайте `LOCAL_PROJECT` по проекту и укажите отдельный `--output`. Копия защищает штатные SVG от перезаписи.
 2. Для OpenPrototype перенесите [openprototype.py](../../tools/progress_transfer/openprototype.py) в `tools/export_openprototype.py`. Для BF Vietnam перенесите [bfv.py](../../tools/progress_transfer/bfv.py) в `tools/export_bfv.py`. Запускайте соответствующий файл через Python. Он создаёт отдельный `docs/progress-export/`. Для BF Vietnam сохраняются прежние `docs/status/progress.svg`, журнал событий и карта функций. Для OpenPrototype сохраняются прежние `docs/history.*`.
 3. Для сайта готовый каталог `preview/` можно целиком разместить под именем `progress/`, включая файл `progress-portal-v1.txt`. [Патч ссылок](../../tools/progress_transfer/site.patch) добавляет переходы из карточек Hyperlinked и OpenPrototype в `projects.json`. В карточке OpenPrototype ссылка «История прогресса» сохраняет старый адрес, а «Общая история проекта» открывает новую страницу. У BF Vietnam в текущем каталоге нет своей карточки. Его история доступна из общего индекса.
-4. Для последующих обновлений сайта нужны только три модуля истории и каталога из шага 1. Пример импорта доверенного экспорта без разбора чужой HTML-разметки из корня сайта приведён ниже. Параметр `--import-dir` указывает на папку с парой JSON и SVG.
+4. Для импорта на сайте достаточно трёх модулей истории и каталога из шага 1. Параметр `--import-dir` указывает на папку с парой JSON и SVG. Для чтения проекта напрямую через `--repo` нужен также `progress_map_shared.py`. В локальную копию сайта перенесены все четыре модуля.
 
 ```powershell
 rtk python -B tools/progress_portal.py --project openprototype --import-dir F:/repos/OpenPrototype/docs/progress-export/openprototype --output progress
@@ -48,4 +48,4 @@ rtk python -B tools/progress_portal.py --project openprototype --import-dir F:/r
 
 До записи портал проверяет данные и формирует индекс с учётом соседних проектов. Он отклоняет пустую историю и импорт OpenPrototype без точного совпадения всех пяти опубликованных архивных точек. Файлы подготавливаются во временных файлах и заменяются по одному. Сбой файловой системы на этапе замены может потребовать повторного экспорта.
 
-Сайт импортирует готовый SVG без очистки содержимого. Используйте экспорты из доверенных репозиториев. Для добавления ссылок на страницы каталога сайта потребуется обновить его существующим генератором после переноса патча.
+Сайт импортирует готовый SVG без очистки содержимого. Используйте экспорты из доверенных репозиториев. В локальном каталоге сайта ссылки добавлены в шаблон главной страницы, карточки и готовые HTML. Для последующих обновлений `progress/` запускать сборщик сайта не требуется.

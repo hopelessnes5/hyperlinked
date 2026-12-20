@@ -256,6 +256,9 @@ def main():
     parser.add_argument("--input", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    sidecar = Path(__file__).name.casefold() == "progress_map_shared.py"
+    if sidecar and args.output is None:
+        parser.error("Use the project exporter or supply a separate --output SVG")
     local_source = (DOCS.parent / "metadata/registry.json" if LOCAL_PROJECT == "bfv"
                     else DOCS / "progress/functions.json")
     default = DOCS / ("status/function-map.svg" if LOCAL_PROJECT == "bfv" else "progress.svg")
@@ -268,6 +271,10 @@ def main():
         parser.error("Choose an SVG output inside this repository")
     if output == source.resolve() or (output.exists() and output.samefile(source)):
         parser.error("The register cannot be overwritten")
+    if sidecar:
+        for original in (DOCS / "progress.svg", DOCS / "status/progress.svg", DOCS / "status/function-map.svg"):
+            if output == original.resolve() or (output.exists() and original.exists() and output.samefile(original)):
+                parser.error("The original project's SVG is reserved for its own generator")
     if custom and (output == default.resolve() or (
             output.exists() and default.exists() and output.samefile(default))):
         parser.error("The default map is reserved for the local register")

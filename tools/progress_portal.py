@@ -120,8 +120,13 @@ def main():
         parser.error("Choose a progress subdirectory inside this repository")
     key = args.project
     if args.repo:
-        import progress_map
-        export_repo(args.repo, key, root, progress_map)
+        if Path(__file__).with_name("progress_map_shared.py").is_file():
+            import progress_map_shared as renderer
+        elif Path(__file__).with_name("progress_map.py").is_file():
+            import progress_map as renderer
+        else:
+            parser.error("No map renderer installed. Use --import-dir with a trusted export.")
+        export_repo(args.repo, key, root, renderer)
         return
     else:
         data = json.loads((args.import_dir / "history.json").read_text(encoding="utf-8-sig"))
