@@ -4,7 +4,7 @@
 
 ## Прогресс
 
-[Карты и история трёх проектов](progress/preview/index.html) · [Правила подсчёта, экспорт и перенос](progress/README.md)
+[История Hyperlinked](https://hopelessnes5.github.io/progress/hyperlinked/history.html) · [Карты и история трёх проектов](https://hopelessnes5.github.io/progress/) · [Карта](coverage/map.svg) · [Правила подсчёта](../tools/coverage/measure.py)
 
 ## Исследования
 
