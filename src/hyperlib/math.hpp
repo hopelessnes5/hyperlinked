@@ -1181,6 +1181,8 @@ namespace hyper
 
         static void create_projection_matrix(float w, float h, float near_clip, float far_clip, matrix4x4& result);
 
+        static auto normalize_direction(const vector3& value) -> vector3;
+
         static void create_look_at_matrix(const vector3& from, const vector3& to, const vector3& up, matrix4x4& result);
 
         static void create_rotation_x(std::uint16_t angle, matrix4x4& result);

@@ -1,3 +1,5 @@
+#include <cmath>
+#include <hyperlib/global_vars.hpp>
 #include <hyperlib/assets/flares.hpp>
 #include <hyperlib/assets/scenery.hpp>
 #include <hyperlib/memory/frame_pool.hpp>
@@ -363,6 +365,102 @@ namespace hyper
         return static_cast<instance_flags>(0u);
     }
 
+    namespace
+    {
+        // 0x0087EAC0 truncates to a signed 64-bit integer and callers use EAX.
+        std::int32_t truncate_render_value(double value)
+        {
+            if (!(value >= -0x1p63 && value < 0x1p63))
+            {
+                return 0; // Low word of the x87 integer indefinite value.
+            }
+
+            return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+        }
+
+        std::uint32_t scenery_matrix_checksum(const matrix4x4& matrix)
+        {
+            // 0x0046CAD0 folds the byte length after the payload. A matrix needs one length byte.
+            const auto* table = reinterpret_cast<const std::uint32_t*>(0x009C6268);
+            std::uint32_t checksum = 0xFFFFFFFFu;
+            const auto append = [&](std::uint8_t byte)
+            {
+                checksum = (checksum << 8) ^ table[(checksum >> 24) ^ byte];
+            };
+
+            const auto* bytes = reinterpret_cast<const std::uint8_t*>(&matrix);
+            for (size_t i = 0u; i < sizeof(matrix); ++i)
+            {
+                append(bytes[i]);
+            }
+            append(static_cast<std::uint8_t>(sizeof(matrix)));
+            return ~checksum;
+        }
+
+        std::int32_t preculler_cell(const scenery_cull_info& info)
+        {
+            const auto mode = *reinterpret_cast<const std::int32_t*>(0x00A72C28);
+            const auto id = info.view->id;
+            if (mode == 0 || id == view_id::player1_shadowmap || id == view_id::player2_shadowmap)
+            {
+                return -1;
+            }
+
+            if (mode == 2)
+            {
+                if (global::real_time_frames % 61 < 15)
+                {
+                    return -1;
+                }
+            }
+            else if (*reinterpret_cast<const std::int32_t*>(0x00B69BF0) > 0)
+            {
+                return -1;
+            }
+
+            if (mode == 3)
+            {
+                const auto& velocity = info.view->camera->velocity_key.position;
+                const double x = velocity.x;
+                const double y = velocity.y;
+                const double z = velocity.z;
+                if (std::sqrt(x * x + y * y + z * z) < *reinterpret_cast<const float*>(0x00B71438))
+                {
+                    return -1;
+                }
+            }
+
+            // Truncate before shifting, including for negative world coordinates.
+            const auto cell = [](float coordinate)
+            {
+                return static_cast<std::uint32_t>(truncate_render_value(coordinate)) >> 5;
+            };
+            const auto x = cell(info.position.x);
+            const auto y = cell(info.position.y);
+            const auto* disabled = reinterpret_cast<const std::uint8_t*>(0x00B690C8);
+            const auto index = (y & 127u) * 128u + (x & 127u);
+            if ((disabled[index >> 3] & (1u << (index & 7u))) != 0u)
+            {
+                return -1;
+            }
+
+            // Each scenery record covers a repeating 32 by 32 subset of the grid.
+            return static_cast<std::int32_t>((y & 31u) * 32u + (x & 31u));
+        }
+
+        bool is_preculled(const scenery::pack& pack, const scenery::instance& instance, std::int32_t cell)
+        {
+            const auto index = instance.preculler_info_index;
+            if (cell < 0 || index < 0 || static_cast<size_t>(index) >= pack.preculler_infos.length() || pack.preculler_infos.begin() == nullptr)
+            {
+                return false;
+            }
+
+            const auto& bits = pack.preculler_infos[index].visibility_bits;
+            return (bits[cell >> 3] & (1u << (cell & 7))) != 0u;
+        }
+    }
+
     void grand_scenery_cull_info::do_culling()
     {
         BENCHMARK();
@@ -378,7 +476,7 @@ namespace hyper
             cull_info.position = cull_info.view->camera->current_key.position.as_vector3();
             cull_info.direction = cull_info.view->camera->current_key.direction.as_vector3();
             cull_info.pixelation = cull_info.view->pixelation;
-            cull_info.preculler_section_number = -1;
+            cull_info.preculler_section_number = preculler_cell(cull_info);
         }
 
         for (std::uint32_t i = 0u; i < this->cull_info_count; ++i)
@@ -393,93 +491,151 @@ namespace hyper
 
             this->current_draw_info = cull_info.current_draw_info;
         }
+
+        // Accumulate the completed queues before the frame allocator can reuse their matrices.
+        std::uint32_t checksum = 0u;
+        for (std::uint32_t i = 0u; i < this->cull_info_count; ++i)
+        {
+            const auto& info = this->scenery_cull_infos[i];
+            for (auto* entry = info.first_draw_info; entry < info.current_draw_info; ++entry)
+            {
+                const auto address = reinterpret_cast<uintptr_t>(entry->model) & ~uintptr_t(3);
+                checksum += reinterpret_cast<const geometry::model*>(address)->key;
+                if (entry->matrix != nullptr)
+                {
+                    checksum += scenery_matrix_checksum(*entry->matrix);
+                }
+            }
+        }
+        *reinterpret_cast<std::uint32_t*>(0x00B69BFC) += checksum;
+    }
+
+    namespace
+    {
+        scenery::pack* loaded_scenery(std::uint16_t section)
+        {
+            auto& users = visible_section::manager::instance.user_infos;
+            if (section >= std::size(users))
+            {
+                return nullptr;
+            }
+
+            const auto* user = users[section];
+            return user == nullptr ? nullptr : user->scenery;
+        }
+
+        // 0x0079A850 leaves a hole when hiding an existing section.
+        void toggle_section(std::uint16_t* sections, std::uint32_t& count, std::uint32_t capacity, std::uint16_t section)
+        {
+            for (std::uint32_t i = 0u; i < count && i < capacity; ++i)
+            {
+                if (sections[i] == section)
+                {
+                    sections[i] = std::numeric_limits<std::uint16_t>::max();
+                    return;
+                }
+            }
+
+            // The second toggle must advance to the next slot even after wrapping.
+            if (capacity != 0u)
+            {
+                sections[count % capacity] = section;
+                ++count;
+            }
+        }
     }
 
     void grand_scenery_cull_info::cull_view(scenery_cull_info& cull_info)
     {
         BENCHMARK();
 
-        const std::uint32_t max_sections = 0x80;
+        std::uint16_t sections[0x80];
+        const auto count = this->what_sections_should_we_draw(sections, std::size(sections), cull_info);
 
-        std::uint16_t sections[max_sections];
-
-        std::uint32_t section_count = this->what_sections_should_we_draw(sections, max_sections, cull_info);
-
-        for (std::uint32_t i = 0u; i < section_count; ++i)
+        for (std::uint32_t i = 0u; i < count; ++i)
         {
-            visible_section::user_info* user_info = visible_section::manager::instance.user_infos[sections[i]];
-
-            if (user_info != nullptr)
+            scenery::pack* pack = loaded_scenery(sections[i]);
+            if (pack != nullptr && pack->tree_nodes.begin() != nullptr && !pack->tree_nodes.is_empty())
             {
-                scenery::pack* pack = user_info->scenery;
-
-                if (pack != nullptr)
-                {
-                    if (pack->tree_nodes.is_empty())
-                    {
-                        size_t count = pack->instances.length();
-
-                        for (size_t k = 0; k < count; ++k)
-                        {
-                            this->draw_a_scenery(*pack, k, cull_info, visible_state::partial);
-                        }
-                    }
-                    else
-                    {
-                        this->tree_cull(*pack, cull_info);
-                    }
-                }
+                this->tree_cull(*pack, cull_info);
             }
         }
     }
 
-    auto grand_scenery_cull_info::what_sections_should_we_draw(std::uint16_t* sections, std::uint32_t section_count, scenery_cull_info& cull_info) -> std::uint32_t
+    auto grand_scenery_cull_info::what_sections_should_we_draw(std::uint16_t* sections, std::uint32_t capacity, scenery_cull_info& cull_info) -> std::uint32_t
     {
         BENCHMARK();
 
-        view_id id = cull_info.view->id;
-
-        const visible_section::drivable* drivable = nullptr;
-
+        const view_id id = cull_info.view->id;
+        const view::instance* camera_view = cull_info.view;
         if (id == view_id::player1_shadowmap || id == view_id::player2_shadowmap)
         {
-            id = static_cast<view_id>(static_cast<std::uint32_t>(id) - static_cast<std::uint32_t>(view_id::player1_shadowmap) + static_cast<std::uint32_t>(view_id::player1));
+            const view_id player = id == view_id::player1_shadowmap ? view_id::player1 : view_id::player2;
+            camera_view = &view::instance::views[player];
+        }
 
-            const vector3& position = view::instance::views[id].camera->current_key.position.as_vector3();
+        const auto& position = camera_view->camera->current_key.position.as_vector3();
+        const auto* drivable = visible_section::manager::instance.get_drivable_section(position);
+        std::uint32_t count = 0u;
 
-            drivable = visible_section::manager::instance.get_drivable_section(position);
+        if (drivable == nullptr)
+        {
+            // Outside the visibility map, keep the loaded pack order.
+            const auto& packs = scenery::pack::list;
+            for (const auto* node = packs.node_begin(); node != packs.node_end() && count < capacity; node = *node->next_ref())
+            {
+                const auto* pack = static_cast<const scenery::pack*>(node);
+                if (pack->section_number % 100u < 10u)
+                {
+                    sections[count++] = pack->section_number;
+                }
+            }
         }
         else
         {
-            drivable = visible_section::manager::instance.get_drivable_section(cull_info.position);
+            const auto append_loaded = [&](std::uint16_t section)
+            {
+                if (count < capacity && loaded_scenery(section) != nullptr)
+                {
+                    sections[count++] = section;
+                }
+            };
+
+            for (std::uint16_t section = game_provider::shared_scenery_section; section < game_provider::maximum_sections(); ++section)
+            {
+                append_loaded(section);
+            }
+
+            const auto visible_count = static_cast<std::int16_t>(drivable->visible_section_count);
+            for (std::int32_t i = 0; i < visible_count && count < capacity; ++i)
+            {
+                append_loaded(drivable->visible_sections[i]);
+            }
         }
 
+        // Shadow maps borrow the player's camera but do not publish its zone.
         if (id == view_id::player1)
         {
-            if (drivable == nullptr)
+            visible_section::manager::current_zone_number = drivable == nullptr
+                ? std::numeric_limits<std::uint32_t>::max()
+                : static_cast<std::uint32_t>(static_cast<std::int16_t>(drivable->section_number));
+
+            const auto selected = *reinterpret_cast<const std::int32_t*>(0x00B69BD4);
+            if (selected > 0 && selected <= std::numeric_limits<std::int16_t>::max() && ((global::real_time_frames / 5) & 1) != 0)
             {
-                visible_section::manager::current_zone_number = std::numeric_limits<std::uint32_t>::max();
-            }
-            else
-            {
-                visible_section::manager::current_zone_number = drivable->section_number;
+                const auto section = static_cast<std::uint16_t>(selected);
+                toggle_section(sections, count, capacity, section);
+
+                const auto lod = visible_section::manager::section_lod_offset;
+                if (game_provider::is_scenery_section_drivable(section, lod))
+                {
+                    toggle_section(sections, count, capacity, game_provider::get_lod_from_drivable_number(section, lod));
+                }
             }
         }
 
-        std::uint32_t count = 1u;
-
-        sections[0] = game_provider::shared_scenery_section;
-
-        if (drivable != nullptr)
-        {
-            section_count = math::min(section_count - 1, static_cast<std::uint32_t>(drivable->visible_section_count));
-
-            ::memcpy(sections + 1u, drivable->visible_sections, section_count * sizeof(std::uint16_t));
-
-            count += section_count;
-        }
-
-        return count;
+        // A wrapped selection overwrites a slot, it does not extend the array.
+        return math::min(count, capacity);
     }
 
     void grand_scenery_cull_info::tree_cull(scenery::pack& pack, scenery_cull_info& cull_info)
@@ -537,135 +693,111 @@ namespace hyper
         }
     }
 
+    namespace
+    {
+        // A visible object below its model threshold can still contribute flares.
+        model_lod select_scenery_lod(const scenery::info& info, instance_flags flags, instance_flags pass, std::int32_t pixels, float distance)
+        {
+            if ((pass & (instance_flags::environment_map | instance_flags::reflection)) != 0)
+            {
+                if (pixels < 32)
+                {
+                    return model_lod::count;
+                }
+                if ((flags & instance_flags::chopped_roadway) != 0)
+                {
+                    return model_lod::c;
+                }
+                return (flags & (instance_flags::reflect_in_ocean | instance_flags::envmap_shadow)) != 0 ? model_lod::a : model_lod::d;
+            }
+
+            if ((pass & instance_flags::include_rear_view) != 0)
+            {
+                return pixels >= 32 ? model_lod::c : model_lod::count;
+            }
+            if (static_cast<std::int32_t>(view::mode::current()) >= static_cast<std::int32_t>(view_mode::two_h))
+            {
+                return pixels >= 23 ? model_lod::c : model_lod::count;
+            }
+            if (pixels < 18)
+            {
+                return model_lod::count;
+            }
+
+            const auto* model = info.models[static_cast<std::uint32_t>(model_lod::a)];
+            const auto* solid = model == nullptr ? nullptr : model->solid;
+            if (solid != nullptr && static_cast<std::int16_t>(solid->poly_count) >= 40)
+            {
+                const float density = solid->density < 6.0f ? 6.0f : solid->density;
+                const double pixels_per_unit = static_cast<double>(pixels) / density;
+                // The x87 comparisons also choose C for an unordered ratio.
+                if (!(distance < 25.0f) && !(pixels_per_unit >= 8.7f))
+                {
+                    return model_lod::c;
+                }
+            }
+
+            const auto detail = options::world_detail;
+            return detail == 2u || detail == 3u ? model_lod::a : model_lod::c;
+        }
+    }
+
     bool grand_scenery_cull_info::draw_a_scenery(scenery::pack& pack, size_t instance_index, scenery_cull_info& cull_info, visible_state state)
     {
         BENCHMARK();
 
-        scenery::instance& instance = pack.instances[instance_index];
-
-        std::int32_t preculler = cull_info.preculler_section_number;
-
-        if (preculler < 0 || ((1u << (preculler & 7)) & pack.preculler_infos[instance.preculler_info_index].visibility_bits[(preculler >> 3)]) == 0)
+        auto& instance = pack.instances[instance_index];
+        if (is_preculled(pack, instance, cull_info.preculler_section_number))
         {
-            instance_flags include = instance.flags;
-            instance_flags exclude = cull_info.flags;
-
-            if ((include & instance_flags::envmap_shadow) == 0 || options::shadow_detail < 2)
-            {
-                if ((include & instance_flags::include_reflection) != 0 || (include & instance_flags::include_reflection_ng) != 0)
-                {
-                    include |= instance_flags::include_reflection | instance_flags::include_reflection_ng;
-                }
-
-                if ((static_cast<std::uint32_t>(exclude) & (static_cast<std::uint32_t>(include) ^ 0xFFFFFFC0u) & 0x80000FFu) == 0u)
-                {
-                    if (state == visible_state::partial)
-                    {
-                        state = cull_info.view->get_visible_state_sb(instance.bbox_min, instance.bbox_max, nullptr);
-                    }
-
-                    if (state != visible_state::outside)
-                    {
-                        float distance;
-
-                        scenery::info& info = pack.infos[instance.scenery_info_number];
-
-                        std::uint32_t pixel_size = grand_scenery_cull_info::get_pixel_size(cull_info, instance.position, info.radius + 6.0f, distance);
-
-                        if (pixel_size > 1u)
-                        {
-                            if ((include & instance_flags::visible_further) != 0)
-                            {
-                                pixel_size += 10u;
-                            }
-
-                            if ((exclude & (instance_flags::environment_map | instance_flags::reflection)) != 0)
-                            {
-                                if ((include & instance_flags::chopped_roadway) != 0)
-                                {
-                                    if (pixel_size >= 32u)
-                                    {
-                                        return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
-                                    }
-
-                                    grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
-                                    return false;
-                                }
-
-                                if (pixel_size < 32)
-                                {
-                                    grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
-                                    return false;
-                                }
-
-                                if ((include & (instance_flags::reflect_in_ocean | instance_flags::envmap_shadow)) == 0)
-                                {
-                                    return this->commit_scenery(instance, info, cull_info, model_lod::d, state);
-                                }
-
-                                return this->commit_scenery(instance, info, cull_info, model_lod::a, state);
-                            }
-                            
-                            if ((exclude & instance_flags::include_rear_view) != 0)
-                            {
-                                if (pixel_size >= 32)
-                                {
-                                    return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
-                                }
-
-                                grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
-                                return false;
-                            }
-
-                            if (view::mode::current() < view_mode::two_h)
-                            {
-                                if (pixel_size >= 18)
-                                {
-                                    const geometry::model* model = info.models[static_cast<std::uint32_t>(model_lod::a)];
-
-                                    if (model != nullptr)
-                                    {
-                                        geometry::solid* solid = model->solid;
-
-                                        if (solid != nullptr && solid->poly_count >= 40)
-                                        {
-                                            float density = solid->density;
-
-                                            density = math::max(density, 6.0f);
-
-                                            if (distance >= 25.0f && pixel_size < 8.7f * density)
-                                            {
-                                                return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
-                                            }
-                                        }
-                                    }
-
-                                    if (options::world_detail < 2)
-                                    {
-                                        return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
-                                    }
-                                    else
-                                    {
-                                        return this->commit_scenery(instance, info, cull_info, model_lod::a, state);
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                if (pixel_size >= 23)
-                                {
-                                    return this->commit_scenery(instance, info, cull_info, model_lod::c, state);
-                                }
-                            }
-
-                            grand_scenery_cull_info::commit_scenery_flares(instance, info, cull_info);
-                        }
-                    }
-                }
-            }
+            return false;
         }
 
-        return false;
+        auto flags = instance.flags;
+        if ((flags & instance_flags::envmap_shadow) != 0 && static_cast<std::int32_t>(options::shadow_detail) >= 2)
+        {
+            return false;
+        }
+
+        const auto reflection_flags = instance_flags::include_reflection | instance_flags::include_reflection_ng;
+        if ((flags & reflection_flags) != 0)
+        {
+            flags |= reflection_flags;
+        }
+
+        const auto filter = static_cast<std::uint32_t>(flags) ^ 0xFFFFFFC0u;
+        if ((static_cast<std::uint32_t>(cull_info.flags) & filter & 0x080000FFu) != 0u)
+        {
+            return false;
+        }
+
+        if (state == visible_state::partial)
+        {
+            state = cull_info.view->get_visible_state_sb(instance.bbox_min, instance.bbox_max, nullptr);
+        }
+        if (state == visible_state::outside)
+        {
+            return false;
+        }
+
+        auto& info = pack.infos[instance.scenery_info_number];
+        float distance;
+        auto pixels = get_pixel_size(cull_info, instance.position, info.radius + 6.0f, distance);
+        if (pixels <= 1)
+        {
+            return false;
+        }
+        if ((instance.flags & instance_flags::visible_further) != 0)
+        {
+            pixels = static_cast<std::int32_t>(static_cast<std::uint32_t>(pixels) + 10u);
+        }
+
+        const auto lod = select_scenery_lod(info, instance.flags, cull_info.flags, pixels, distance);
+        if (lod == model_lod::count)
+        {
+            commit_scenery_flares(instance, info, cull_info);
+            return false;
+        }
+        return this->commit_scenery(instance, info, cull_info, lod, state);
     }
 
     bool grand_scenery_cull_info::commit_scenery(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info, model_lod lod, visible_state state)
@@ -681,7 +813,7 @@ namespace hyper
             return false; // do solid check ahead of time so that we don't recheck it later
         }
 
-        if (cull_info.current_draw_info == cull_info.top_draw_info)
+        if (cull_info.current_draw_info >= cull_info.top_draw_info)
         {
             return false;
         }
@@ -722,7 +854,8 @@ namespace hyper
 
             if ((exclude & instance_flags::enable_wind) != 0 && (include & instance_flags::swayable) != 0)
             {
-                grand_scenery_cull_info::create_wind_matrix(cull_info.view, static_cast<std::uint32_t>(matrix->m41 * 60.0f) % 360u, *matrix);
+                const auto phase = truncate_render_value(static_cast<double>(matrix->m41) * 60.0) % 360;
+                grand_scenery_cull_info::create_wind_matrix(cull_info.view, phase, *matrix);
             }
 
             draw_info->model = reinterpret_cast<geometry::model*>(reinterpret_cast<char*>(rendered) + static_cast<uintptr_t>(state));
@@ -791,31 +924,32 @@ namespace hyper
         matrix->m44 = 1.0f;
     }
 
-    auto grand_scenery_cull_info::get_pixel_size(const scenery_cull_info& cull_info, const vector3& position, float radius, float& distance) -> std::uint32_t
+    auto grand_scenery_cull_info::get_pixel_size(const scenery_cull_info& cull_info, const vector3& position, float radius, float& distance) -> std::int32_t
     {
         BENCHMARK();
 
-        vector3 direction = position - cull_info.position;
-
-        if (-radius <= vector3::dot(direction, cull_info.direction))
+        const double x = static_cast<double>(position.x) - cull_info.position.x;
+        const double y = static_cast<double>(position.y) - cull_info.position.y;
+        const double z = static_cast<double>(position.z) - cull_info.position.z;
+        const auto& forward = cull_info.direction;
+        if (-radius > z * forward.z + y * forward.y + x * forward.x)
         {
-            distance = direction.magnitude();
-
-            float radiidist = distance - radius;
-            float pixelsize = cull_info.pixelation;
-
-            if (radiidist > radius)
-            {
-                pixelsize *= radius / radiidist;
-            }
-
-            return static_cast<std::uint32_t>(pixelsize);
+            return 0;
         }
 
-        return 0u;
+        // The distance output and the surface distance are rounded independently.
+        const double length = std::sqrt(x * x + z * z + y * y);
+        distance = static_cast<float>(length);
+        const float surface_distance = static_cast<float>(length - radius);
+        double pixels = cull_info.pixelation;
+        if (surface_distance > radius)
+        {
+            pixels *= static_cast<double>(radius) / surface_distance;
+        }
+        return truncate_render_value(pixels);
     }
 
-    void grand_scenery_cull_info::create_wind_matrix(const view::instance* view, std::uint32_t degrees, matrix4x4& matrix)
+    void grand_scenery_cull_info::create_wind_matrix(const view::instance* view, std::int32_t degrees, matrix4x4& matrix)
     {
         BENCHMARK();
 

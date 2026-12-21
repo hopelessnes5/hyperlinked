@@ -897,24 +897,25 @@ namespace hyper
         result.m44 = 0.0f;
     }
 
+    // 0x0046F760 uses +X for zero-length camera and sun directions.
+    auto math::normalize_direction(const vector3& value) -> vector3
+    {
+        const double x = value.x;
+        const double y = value.y;
+        const double z = value.z;
+        const double length = std::sqrt((x * x + y * y) + z * z);
+        const float zero_length = *reinterpret_cast<const float*>(0x009C248C);
+        if (length == static_cast<double>(zero_length))
+        {
+            return vector3(1.0f, 0.0f, 0.0f);
+        }
+
+        const double inverse = static_cast<double>(*reinterpret_cast<const float*>(0x009C2478)) / length;
+        return vector3(static_cast<float>(x * inverse), static_cast<float>(y * inverse), static_cast<float>(z * inverse));
+    }
+
     void math::create_look_at_matrix(const vector3& from, const vector3& to, const vector3& up, matrix4x4& result)
     {
-        // The game's look-at helper uses its own normalization convention.
-        // Keep it local: vector3::normalized has different callers and fallback.
-        const auto normalize_look_at = [](const vector3& value)
-        {
-            const double x = value.x;
-            const double y = value.y;
-            const double z = value.z;
-            const double length = std::sqrt((x * x + y * y) + z * z);
-            const float zero_length = *reinterpret_cast<const float*>(0x009C248C);
-            if (length == static_cast<double>(zero_length))
-            {
-                return vector3(1.0f, 0.0f, 0.0f);
-            }
-            const double inverse = static_cast<double>(*reinterpret_cast<const float*>(0x009C2478)) / length;
-            return vector3(static_cast<float>(x * inverse), static_cast<float>(y * inverse), static_cast<float>(z * inverse));
-        };
         const auto cross_look_at = [](const vector3& a, const vector3& b)
         {
             return vector3(
@@ -923,12 +924,12 @@ namespace hyper
                 static_cast<float>(static_cast<double>(a.x) * b.y - static_cast<double>(a.y) * b.x));
         };
 
-        const vector3 forward = normalize_look_at(to - from);
+        const vector3 forward = normalize_direction(to - from);
         const vector3 negative_up(-up.x, -up.y, -up.z);
         const vector3 unnormalized_right = cross_look_at(negative_up, forward);
         const vector3 unnormalized_up = cross_look_at(forward, unnormalized_right);
-        const vector3 right = normalize_look_at(unnormalized_right);
-        const vector3 true_up = normalize_look_at(unnormalized_up);
+        const vector3 right = normalize_direction(unnormalized_right);
+        const vector3 true_up = normalize_direction(unnormalized_up);
 
         result.m11 = right.x;
         result.m21 = right.y;

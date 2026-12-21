@@ -226,6 +226,8 @@ namespace hyper
             {
                 pack = reinterpret_cast<scenery::pack*>(curr->aligned_data(0x10u));
 
+                // The optional preculler chunk binds this span later in the load.
+                pack->preculler_infos = {};
                 visible_section::manager::instance.allocate_user_info(pack->section_number).scenery = pack;
 
                 if (pack->section_number == game_provider::shared_scenery_section)

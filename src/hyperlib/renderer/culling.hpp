@@ -59,7 +59,7 @@ namespace hyper
         
         void cull_view(scenery_cull_info& cull_info);
 
-        auto what_sections_should_we_draw(std::uint16_t* sections, std::uint32_t section_count, scenery_cull_info& cull_info) -> std::uint32_t;
+        auto what_sections_should_we_draw(std::uint16_t* sections, std::uint32_t capacity, scenery_cull_info& cull_info) -> std::uint32_t;
 
         void tree_cull(scenery::pack& pack, scenery_cull_info& cull_info);
 
@@ -73,9 +73,9 @@ namespace hyper
 
         static void create_transform(const scenery::instance& instance, matrix4x4* matrix);
 
-        static auto get_pixel_size(const scenery_cull_info& cull_info, const vector3& position, float radius, float& distance) -> std::uint32_t;
+        static auto get_pixel_size(const scenery_cull_info& cull_info, const vector3& position, float radius, float& distance) -> std::int32_t;
 
-        static void create_wind_matrix(const view::instance* view, std::uint32_t degrees, matrix4x4& matrix);
+        static void create_wind_matrix(const view::instance* view, std::int32_t degrees, matrix4x4& matrix);
 
         static void commit_flares(const scenery::instance& instance, const geometry::model* model, const scenery_cull_info& cull_info);
 

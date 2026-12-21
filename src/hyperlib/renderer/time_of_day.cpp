@@ -170,7 +170,8 @@ namespace hyper
 
         float time = this->current_time_of_day;
 
-        if (time < margin)
+        // An unordered time uses the lower bound for the angle only.
+        if (!(time > margin))
         {
             time = margin;
         }
@@ -195,17 +196,7 @@ namespace hyper
         this->sun_position.z = cos_a * cos_lat * 100000.0f;
         this->sun_position.w = 1.0f;
 
-        vector3 direction(this->sun_position.x, this->sun_position.y, this->sun_position.z);
-        const float length = direction.magnitude();
-
-        if (length == 0.0f)
-        {
-            direction = vector3(1.0f, 0.0f, 0.0f);
-        }
-        else
-        {
-            direction *= 1.0f / length;
-        }
+        const vector3 direction = math::normalize_direction(this->sun_position.as_vector3());
 
         this->sun_direction.x = direction.x;
         this->sun_direction.y = direction.y;
@@ -217,7 +208,8 @@ namespace hyper
     {
         float sun_height = this->sun_direction.z;
 
-        if (sun_height < minimum_sun_height)
+        // Unordered heights select the same blend as the minimum height.
+        if (!(sun_height > minimum_sun_height))
         {
             sun_height = minimum_sun_height;
         }
