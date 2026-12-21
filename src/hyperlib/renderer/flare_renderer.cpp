@@ -168,10 +168,9 @@ namespace hyper
                 return flare_renderer::flare_mask_.get(view_id::player2_reflection);
 
             case view_id::player1_reflection:
-                return flare_renderer::flare_mask_.get(view_id::player1);
-
             case view_id::player2_reflection:
-                return flare_renderer::flare_mask_.get(view_id::player2);
+                // 0x0073A32C tests the first player's bit for both reflection views.
+                return flare_renderer::flare_mask_.get(view_id::player1);
 
             default:
                 return false;

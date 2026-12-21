@@ -503,7 +503,9 @@ namespace hyper
     void math::transform_point(const matrix4x4& trs, vector3& point)
     {
 #if defined(USE_D3DX9_MATH_FUNCTIONS)
-        ::D3DXVec3Transform(reinterpret_cast<D3DXVECTOR4*>(&point), reinterpret_cast<const D3DXVECTOR3*>(&point), reinterpret_cast<const D3DXMATRIX*>(&trs));
+        D3DXVECTOR4 result;
+        ::D3DXVec3Transform(&result, reinterpret_cast<const D3DXVECTOR3*>(&point), reinterpret_cast<const D3DXMATRIX*>(&trs));
+        point = vector3(result.x, result.y, result.z);
 #elif defined(USE_SIMD_VECTORIZATIONS)
         __m128 row1 = _mm_loadu_ps(&trs[0x00u]);
         __m128 row2 = _mm_loadu_ps(&trs[0x04u]);
@@ -520,7 +522,7 @@ namespace hyper
 
         _mm_storeu_ps(local, row);
 
-        point = *reinterpret_cast<vector3*>(local);
+        point = vector3(local[0], local[1], local[2]);
 #else
         float x = point.x * trs.m11 + point.y * trs.m21 + point.z * trs.m31 + trs.m41;
         float y = point.x * trs.m12 + point.y * trs.m22 + point.z * trs.m32 + trs.m42;

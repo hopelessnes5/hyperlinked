@@ -86,7 +86,7 @@ namespace hyper
         struct tree_node
         {
             vector3 bbox_min;
-            std::uint16_t child_count;
+            std::int16_t child_count;
             std::uint16_t pad;
             vector3 bbox_max;
             std::int16_t children[10];

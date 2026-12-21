@@ -378,9 +378,11 @@ namespace hyper
             return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
         }
 
-        std::uint32_t scenery_matrix_checksum(const matrix4x4& matrix)
+        template <typename T>
+        std::uint32_t scenery_checksum(const T& value)
         {
-            // 0x0046CAD0 folds the byte length after the payload. A matrix needs one length byte.
+            // 0x0046CAD0 folds the byte length after the payload. Both records need one length byte.
+            static_assert(sizeof(T) == 12 || sizeof(T) == 64);
             const auto* table = reinterpret_cast<const std::uint32_t*>(0x009C6268);
             std::uint32_t checksum = 0xFFFFFFFFu;
             const auto append = [&](std::uint8_t byte)
@@ -388,12 +390,12 @@ namespace hyper
                 checksum = (checksum << 8) ^ table[(checksum >> 24) ^ byte];
             };
 
-            const auto* bytes = reinterpret_cast<const std::uint8_t*>(&matrix);
-            for (size_t i = 0u; i < sizeof(matrix); ++i)
+            const auto* bytes = reinterpret_cast<const std::uint8_t*>(&value);
+            for (size_t i = 0u; i < sizeof(value); ++i)
             {
                 append(bytes[i]);
             }
-            append(static_cast<std::uint8_t>(sizeof(matrix)));
+            append(static_cast<std::uint8_t>(sizeof(value)));
             return ~checksum;
         }
 
@@ -503,7 +505,7 @@ namespace hyper
                 checksum += reinterpret_cast<const geometry::model*>(address)->key;
                 if (entry->matrix != nullptr)
                 {
-                    checksum += scenery_matrix_checksum(*entry->matrix);
+                    checksum += scenery_checksum(*entry->matrix);
                 }
             }
         }
@@ -669,9 +671,7 @@ namespace hyper
 
             if (visible != visible_state::outside)
             {
-                std::uint32_t count = static_cast<std::uint32_t>(current->child_count);
-
-                for (std::uint32_t i = 0u; i < count; ++i)
+                for (std::int32_t i = 0; i < current->child_count; ++i)
                 {
                     std::int16_t index = current->children[i];
 
@@ -808,9 +808,11 @@ namespace hyper
 
         geometry::model* rendered = info.models[static_cast<std::uint32_t>(lod)];
 
-        if (rendered == nullptr || rendered->solid == nullptr)
+        // A model without a solid still contributes its key to the view queue.
+        // view::instance::render checks the solid when consuming the entry.
+        if (rendered == nullptr)
         {
-            return false; // do solid check ahead of time so that we don't recheck it later
+            return false;
         }
 
         if (cull_info.current_draw_info >= cull_info.top_draw_info)
@@ -982,86 +984,97 @@ namespace hyper
     {
         BENCHMARK();
 
-        view_id id = cull_info.view->id;
-
-        if (flare_renderer::can_render_flares_in_view(id) && !flare_renderer::is_friend_flare_view_already_committed(id))
+        const view_id id = cull_info.view->id;
+        // The first call records this view, even if it cannot submit markers.
+        if (flare_renderer::is_friend_flare_view_already_committed(id) || !flare_renderer::can_render_flares_in_view(id))
         {
-            if (model == nullptr || model->solid == nullptr || model->solid->position_markers == nullptr || model->solid->position_marker_count == 0u)
+            return;
+        }
+        if (model == nullptr || model->solid == nullptr)
+        {
+            return;
+        }
+
+        const auto& solid = *model->solid;
+        if (solid.position_markers == nullptr || solid.position_marker_count == 0u)
+        {
+            return;
+        }
+
+        const auto mask = flare_renderer::create_flare_view_mask(id);
+        const double max_distance = (id == view_id::player1 || id == view_id::player2) ? 500.0 : 100.0;
+        const auto& pivot = solid.pivot_matrix;
+        matrix4x4 transform;
+        create_transform(instance, &transform);
+
+        // 0x0055C0F0 returns the first marker for any nonzero count, then advances using a signed byte.
+        const auto marker_count = static_cast<std::int8_t>(solid.position_marker_count);
+        const std::int32_t limit = marker_count > 0 ? marker_count : 1;
+        for (std::int32_t i = 0; i < limit; ++i)
+        {
+            auto* pool_flare = flare_renderer::get_next_flare(mask);
+            if (pool_flare == nullptr)
             {
-                return;
+                continue;
             }
 
-            const geometry::solid& solid = *model->solid;
-            std::uint32_t mask = flare_renderer::create_flare_view_mask(id);
-            const float max_distance = (id == view_id::player1 || id == view_id::player2) ? 500.0f : 100.0f;
+            const auto& marker = solid.position_markers[i];
+            vector4 point(marker.matrix.m41 - pivot.m41, marker.matrix.m42 - pivot.m42, marker.matrix.m43 - pivot.m43, 1.0f);
+            math::transform_point(transform, point);
+            const vector3 position(point.x, point.y, point.z);
 
-            for (std::uint32_t i = 0u; i < solid.position_marker_count; ++i)
+            const double dx = static_cast<double>(position.x) - cull_info.position.x;
+            const double dy = static_cast<double>(position.y) - cull_info.position.y;
+            const double dz = static_cast<double>(position.z) - cull_info.position.z;
+            if (dz * dz + dy * dy + dx * dx > max_distance * max_distance)
             {
-                const geometry::position_marker& marker = solid.position_markers[i];
+                flare_renderer::remove_current_flare();
+                continue;
+            }
 
-                flare::instance* pool_flare = flare_renderer::get_next_flare(mask);
+            const auto* weather = cull_info.view->rain;
+            if (weather != nullptr && weather->road_dampness > 0.0f && position != pool_flare->position)
+            {
+                pool_flare->reflect_pos_z = 999.0f;
+            }
 
-                if (pool_flare != nullptr)
+            pool_flare->position = position;
+            *reinterpret_cast<std::uint32_t*>(0x00B69C00) += scenery_checksum(pool_flare->position);
+            pool_flare->tint = marker.tint;
+
+            if (marker.fparam > 0.0f)
+            {
+                pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(truncate_render_value(marker.fparam));
+            }
+            else if (marker.iparam == 6)
+            {
+                pool_flare->type = flare::type::lamppost;
+            }
+            else
+            {
+                pool_flare->type = flare::type::catseye_orange + static_cast<flare::type>(marker.iparam);
+            }
+
+            // Directionality depends on the raw marker, before conversion to a type byte.
+            if ((marker.iparam >= 3 && marker.iparam <= 5) || marker.fparam == 8.0f)
+            {
+                const double x = position.x - transform.m41;
+                const double y = position.y - transform.m42;
+                const float length = static_cast<float>(std::sqrt(x * x + y * y));
+                if (length == 0.0f)
                 {
-                    const matrix4x4& pivot = solid.pivot_matrix;
-
-                    vector3 position(marker.matrix.m41 - pivot.m41, marker.matrix.m42 - pivot.m42, marker.matrix.m43 - pivot.m43);
-
-                    matrix4x4 transform;
-                    
-                    grand_scenery_cull_info::create_transform(instance, &transform);
-
-                    math::transform_point(transform, position);
-
-                    float distance = (position - cull_info.position).sqr_magnitude();
-
-                    if (distance <= max_distance * max_distance)
-                    {
-                        rain* rain = cull_info.view->rain;
-
-                        if (rain != nullptr && rain->road_dampness > 0.0f && position != pool_flare->position)
-                        {
-                            pool_flare->reflect_pos_z = 999.0f;
-                        }
-
-                        pool_flare->position = position;
-                        pool_flare->tint = marker.tint;
-
-                        if (marker.fparam <= 0.0f)
-                        {
-                            if (marker.iparam == 6)
-                            {
-                                pool_flare->type = flare::type::lamppost;
-                            }
-                            else
-                            {
-                                pool_flare->type = flare::type::catseye_orange + static_cast<flare::type>(marker.iparam);
-                            }
-                        }
-                        else
-                        {
-                            pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(marker.fparam);
-                        }
-
-                        switch (pool_flare->type)
-                        {
-                            case flare::type::blinking_amber:
-                            case flare::type::blinking_red:
-                            case flare::type::blinking_green:
-                            case flare::type::generic_8:
-                                pool_flare->direction = vector3(vector2(position.x - transform.m41, position.y - transform.m42).normalized());
-                                pool_flare->flags = flare::flags::uni_directional;
-                                break;
-
-                            default:
-                                pool_flare->flags = flare::flags::n_directional;
-                        }
-                    }
-                    else
-                    {
-                        flare_renderer::remove_current_flare();
-                    }
+                    pool_flare->direction = vector3(1.0f, 0.0f, 0.0f);
                 }
+                else
+                {
+                    const double inverse = 1.0 / length;
+                    pool_flare->direction = vector3(static_cast<float>(x * inverse), static_cast<float>(y * inverse), 0.0f);
+                }
+                pool_flare->flags = flare::flags::uni_directional;
+            }
+            else
+            {
+                pool_flare->flags = flare::flags::n_directional;
             }
         }
     }
