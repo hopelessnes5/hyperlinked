@@ -1145,11 +1145,11 @@
     },
     {
       "address": "0x007381A0",
-      "name": "Внутренний запрос источников света",
+      "name": "light_renderer::query_light_internal",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/light_renderer.cpp",
+      "note": "Сохранён порядок Z² + Y² + X². На границе затухания double может отличаться от x87 с 64-битной мантиссой."
     },
     {
       "address": "0x007397B0",
@@ -1258,16 +1258,18 @@
     },
     {
       "address": "0x007461E0",
-      "name": "Добавление пакета в динамический список",
+      "name": "light::dynamic_pack::link",
       "subsystem": "Камера и свет",
-      "status": "studied",
+      "status": "done",
+      "note": "Нулевой указатель даёт 0. Отдельный узел добавляется в хвост глобального списка с результатом 1.",
       "source": "src/hyperlib/assets/lights.cpp"
     },
     {
       "address": "0x00746210",
-      "name": "Отвязка узла динамического списка",
+      "name": "light::dynamic_pack::unlink",
       "subsystem": "Камера и свет",
-      "status": "studied",
+      "status": "done",
+      "note": "Связывает соседей без освобождения памяти и очистки снятого пакета. Для null возвращает 0.",
       "source": "src/hyperlib/assets/lights.cpp"
     },
     {
@@ -2186,11 +2188,11 @@
     },
     {
       "address": "0x007BF7C0",
-      "name": "FUN_007BF7C0",
+      "name": "render_world_objects",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Первый обход объектов мира через виртуальный метод +0C с видом и флагом отражения."
     },
     {
       "address": "0x007BF810",
@@ -2251,9 +2253,9 @@
       "address": "0x007CCA20",
       "name": "vehicle_render_conn::render_world",
       "subsystem": "Камера и свет",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "После первого обхода вызывает метод +50 второго списка только с видом. Виртуальные методы остаются нативными."
     },
     {
       "address": "0x007CCAD0",

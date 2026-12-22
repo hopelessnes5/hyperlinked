@@ -10,6 +10,29 @@ namespace hyper
         constexpr std::size_t car_light_profile_count = 2u;
     }
 
+    std::int32_t light::dynamic_pack::link(dynamic_pack* pack)
+    {
+        if (pack == nullptr)
+        {
+            return 0;
+        }
+
+        list.add(pack);
+        return 1;
+    }
+
+    std::int32_t light::dynamic_pack::unlink(dynamic_pack* pack)
+    {
+        if (pack == nullptr)
+        {
+            return 0;
+        }
+
+        // The native operation only reconnects the neighbours.
+        list.remove(pack);
+        return 1;
+    }
+
     auto light::prepare_car_lights(dynamic_pack& pack, dynamic* records, std::size_t capacity,
         const char* car_name, color32 headlight_color) -> bool
     {
@@ -72,8 +95,7 @@ namespace hyper
         }
 
         // 0x007461E0 appends the completed package, including the zero-record case.
-        dynamic_pack::list.add(&pack);
-        return true;
+        return dynamic_pack::link(&pack) != 0;
     }
 
     auto light::update_car_light(dynamic& record, std::size_t index,
@@ -156,7 +178,7 @@ namespace hyper
     {
         // 0x007D5280 unlinks the package first (0x00746210), then the inline lights.
         // Our caller owns every record. Use the registered list even if the profile count changed.
-        dynamic_pack::list.remove(&pack);
+        dynamic_pack::unlink(&pack);
         pack.next_node() = nullptr;
         pack.prev_node() = nullptr;
 

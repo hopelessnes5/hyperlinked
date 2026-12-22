@@ -11,6 +11,7 @@ namespace hyper
     public:
         struct query
         {
+            // Only the returned prefix is valid. These pointers borrow the pack's records.
             const light::instance* lights[0x18];
             float influences[0x18];
             color ambience;

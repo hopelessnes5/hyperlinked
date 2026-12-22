@@ -9,6 +9,8 @@ namespace hyper
     {
         constexpr std::uintptr_t world_object_list = 0x00B77DB4;
         constexpr std::uintptr_t world_object_count = 0x00B77DBC;
+        constexpr std::uintptr_t secondary_object_list = 0x00AA269C;
+        constexpr std::uintptr_t secondary_object_count = 0x00AA26A4;
         constexpr std::uintptr_t car_light_profile_count = 0x00A732A0;
         constexpr std::uintptr_t color_table = 0x00A7328C;
         constexpr std::uintptr_t radius_table = 0x00A73274;
@@ -36,6 +38,38 @@ namespace hyper
         {
             std::memcpy(reinterpret_cast<void*>(address), &value, sizeof(value));
         }
+
+        template <typename Visitor>
+        void visit_render_objects(std::uintptr_t list, std::uintptr_t count, Visitor visit)
+        {
+            // Both native loops retain the cursor but reload the end after each virtual call.
+            // Only the first pass reads its initial count before the array base.
+            const bool count_first = list == world_object_list;
+            auto size = count_first ? read_game_value<std::uint32_t>(count) : 0u;
+            auto base = read_game_value<std::uintptr_t>(list);
+            if (!count_first)
+            {
+                size = read_game_value<std::uint32_t>(count);
+            }
+            auto cursor = base;
+            while (cursor != base + size * sizeof(void*))
+            {
+                visit(read_game_value<std::uintptr_t>(cursor));
+                base = read_game_value<std::uintptr_t>(list);
+                size = read_game_value<std::uint32_t>(count);
+                cursor += sizeof(void*);
+            }
+        }
+
+        void render_world_objects(const view::instance& view, std::uint32_t reflection)
+        {
+            using render = void(__thiscall*)(void*, const view::instance&, std::uint32_t);
+            visit_render_objects(world_object_list, world_object_count, [&](std::uintptr_t object)
+            {
+                const auto table = read_game_value<std::uintptr_t>(object);
+                read_game_value<render>(table + 0x0Cu)(reinterpret_cast<void*>(object), view, reflection);
+            });
+        }
     }
 
     void vehicle_render_conn::render_fe(const view::instance& view, bool reflection)
@@ -45,7 +79,14 @@ namespace hyper
 
     void vehicle_render_conn::render_world(const view::instance& view, bool reflection)
     {
-        call_function<void(__cdecl*)(const view::instance&, std::uint32_t)>(0x007CCA20)(view, reflection);
+        render_world_objects(view, reflection);
+
+        using render = void(__thiscall*)(void*, const view::instance&);
+        visit_render_objects(secondary_object_list, secondary_object_count, [&](std::uintptr_t object)
+        {
+            const auto table = read_game_value<std::uintptr_t>(object);
+            read_game_value<render>(table + 0x50u)(reinterpret_cast<void*>(object), view);
+        });
     }
 
     void vehicle_render_conn::render_flares(const view::instance& view, bool reflection, std::uint32_t reflection_flags)

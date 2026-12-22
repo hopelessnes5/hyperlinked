@@ -125,6 +125,11 @@ namespace hyper
 
         public:
             static inline linked_list<dynamic_pack>& list = *reinterpret_cast<linked_list<dynamic_pack>*>(0x00B4CF20);
+
+            // Non-null packs must be unlinked for insertion and linked for removal.
+            // Neither operation owns the storage or changes the nested light list.
+            static std::int32_t link(dynamic_pack* pack);
+            static std::int32_t unlink(dynamic_pack* pack);
         };
 
         // Requires a fresh, unlinked pack with an empty list. Both pack and records

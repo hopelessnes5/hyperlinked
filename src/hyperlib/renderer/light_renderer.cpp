@@ -289,6 +289,9 @@ namespace hyper
         query.influences[0] = 0.0f;
         query.ambience = color::clear();
 
+        // The native query snapshots XYZ once, after initializing the output.
+        const vector3 sample_position = position;
+
         helper.root_ambient_colour = &helper.ambient_colors[0];
         helper.current_ambient_colour = &helper.ambient_colors[1];
         helper.ambient_sentinel = std::end(helper.ambient_colors);
@@ -305,7 +308,7 @@ namespace hyper
                 break;
             }
 
-            const aabb_node* node = pack->tree->query_leaf(position);
+            const aabb_node* node = pack->tree->query_leaf(sample_position);
             if (node == nullptr)
             {
                 continue;
@@ -315,7 +318,7 @@ namespace hyper
             const int count = -node->child_count;
             for (int i = 0; i < count && helper.light_hits < max_static_lights; ++i)
             {
-                light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], position);
+                light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], sample_position);
             }
         }
 
@@ -325,7 +328,7 @@ namespace hyper
             {
                 for (const light::dynamic* light = pack->lights.begin(); light != nullptr && light != pack->lights.end(); light = light->next())
                 {
-                    light_renderer::query_light_internal(query, helper, *light, position);
+                    light_renderer::query_light_internal(query, helper, *light, sample_position);
                 }
             }
         }
@@ -385,17 +388,22 @@ namespace hyper
     {
         if (light.state == light::state::on)
         {
-            const float distance_squared = (position - light.position).sqr_magnitude();
+            // 0x007381A0 sums Z, Y, X before storing the squared distance as a float.
+            const double dx = static_cast<double>(position.x) - light.position.x;
+            const double dy = static_cast<double>(position.y) - light.position.y;
+            const double dz = static_cast<double>(position.z) - light.position.z;
+            const float distance_squared = static_cast<float>(dz * dz + dy * dy + dx * dx);
             const float radius_squared = light.radius * light.radius;
 
             if (distance_squared < radius_squared || light_renderer::light_query_ignore_distance != 0u)
             {
-                const float far_start_squared = light.far_start * light.far_start;
+                // Unlike the radius, the start of attenuation stays in an x87 register.
+                const double far_start_squared = static_cast<double>(light.far_start) * light.far_start;
                 float influence = 1.0f;
 
                 if (distance_squared > far_start_squared)
                 {
-                    influence = 1.0f - (distance_squared - far_start_squared) / (radius_squared - far_start_squared);
+                    influence = static_cast<float>(1.0 - (distance_squared - far_start_squared) / (radius_squared - far_start_squared));
                 }
 
                 if (light.type == light::type::ambient)
