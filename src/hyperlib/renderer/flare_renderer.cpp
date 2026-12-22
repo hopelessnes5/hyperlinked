@@ -1,5 +1,6 @@
 #include <cmath>
 #include <hyperlib/global_vars.hpp>
+#include <hyperlib/math.hpp>
 #include <hyperlib/gameplay/g_race.hpp>
 #include <hyperlib/gameplay/game_flow.hpp>
 #include <hyperlib/streamer/parameter_map.hpp>
@@ -554,7 +555,8 @@ namespace hyper
 
                     if (anchor != nullptr)
                     {
-                        vector3 to_flare_dir = (flare.position - anchor->position).normalized();
+                        // 0x74D755..0x74D76D / 0x0046F760: native uses math::normalize_direction (zero length -> (1,0,0)), not zero vector.
+                        vector3 to_flare_dir = math::normalize_direction(flare.position - anchor->position);
 
                         float dot_product = vector3::dot(to_flare_dir, anchor->rotation.row(0u).as_vector3());
 
@@ -604,7 +606,8 @@ namespace hyper
                     math::transform_vector(*local_world, direction);
                 }
 
-                to_camera_dir = to_camera_dir.normalized();
+                // 0x74D8E0..0x74D8EA / 0x0046F760: native returns (1,0,0) for zero-length input.
+                to_camera_dir = math::normalize_direction(to_camera_dir);
 
                 float dot_product = vector3::dot(direction, to_camera_dir);
 
@@ -702,30 +705,32 @@ namespace hyper
 
                             if (color_override == color32::clear())
                             {
+                                // 0x74DCE7/0x74DEE7: native reads/writes RGBA in natural channel order (no R/B swap).
                                 color float_color;
 
                                 if ((type == flare::type::lamppost || type == flare::type::generic_10) && parameter_map::accessor::flare_override_accessor.layer != nullptr)
                                 {
                                     parameter_map::accessor::flare_override_accessor.capture_data(true_flare_pos.x, true_flare_pos.y);
 
-                                    float_color.b = parameter_map::accessor::flare_override_accessor.get_float(0u) * intensity;
+                                    float_color.r = parameter_map::accessor::flare_override_accessor.get_float(0u) * intensity;
                                     float_color.g = parameter_map::accessor::flare_override_accessor.get_float(1u) * intensity;
-                                    float_color.r = parameter_map::accessor::flare_override_accessor.get_float(2u) * intensity;
+                                    float_color.b = parameter_map::accessor::flare_override_accessor.get_float(2u) * intensity;
                                     float_color.a = parameter_map::accessor::flare_override_accessor.get_float(3u) * intensity * alpha_factor;
 
-                                    if (float_color.b < 0.0f)
+                                    // 0x74DCD4: native tests the R channel ([ESP+0x1c]) for override fallback.
+                                    if (float_color.r < 0.0f)
                                     {
-                                        float_color.b = params->max_colour.r * intensity;
+                                        float_color.r = params->max_colour.r * intensity;
                                         float_color.g = params->max_colour.g * intensity;
-                                        float_color.r = params->max_colour.b * intensity;
+                                        float_color.b = params->max_colour.b * intensity;
                                         float_color.a = params->max_colour.a * intensity * alpha_factor;
                                     }
                                 }
                                 else
                                 {
-                                    float_color.b = params->max_colour.r * intensity;
+                                    float_color.r = params->max_colour.r * intensity;
                                     float_color.g = params->max_colour.g * intensity;
-                                    float_color.r = params->max_colour.b * intensity;
+                                    float_color.b = params->max_colour.b * intensity;
                                     float_color.a = params->max_colour.a * intensity * alpha_factor;
                                 }
 

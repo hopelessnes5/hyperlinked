@@ -1380,7 +1380,7 @@
       "subsystem": "Камера и свет",
       "status": "partial",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Контракт: __cdecl 10 аргументов, 9x return 0 / 1x return 1 (EAX не читается вызывающими). В flare_renderer.cpp приняты два сектора: запись 00A6B984 и defensive camera guard; запись эффективной интенсивности 00B42E80, guard texture_key==0 (0x74DB43) и исправление маски pow на flags&4 (0x74DB57). Refl one-time init 0x00B4CFC4/0x3394FE62 и граница 0x00749D00/commit сверены по инвариантам. Полное тело ещё не реконструировано."
+      "note": "Контракт: __cdecl 10 аргументов, 9x return 0 / 1x return 1 (EAX не читается вызывающими). В flare_renderer.cpp приняты все подтверждённые сектора: 00A6B984, defensive camera guard, 00B42E80, texture_key==0, flags&4 pow, естественный порядок RGBA с sentinel по R, normalize_direction по 0x0046F760 в обоих местах. Остались задокументированные границы: result-policy 00816DF0, порядок трансформаций при local_world != nullptr (текущие вызывающие передают nullptr), scratch 00710B20, косвенная таблица 00B4BD1C и побайтовый формат commit."
     },
     {
       "address": "0x0074E350",
