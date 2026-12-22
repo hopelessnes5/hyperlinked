@@ -1,6 +1,7 @@
 #include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlib/assets/lights.hpp>
 #include <hyperlib/assets/geometry.hpp>
+#include <hyperlib/memory/fast_mem.hpp>
 #include <cstddef>
 #include <cmath>
 #include <cstring>
@@ -434,6 +435,159 @@ namespace hyper
             }
         }
         write_game_value(owner + 0x456, std::uint16_t{1});
+    }
+
+    // 0x007CB9F0 (image base 0x00400000), __thiscall, no arguments.
+    // Evidence: ev_75c8b16f8b03caa26add5bbbb535988f713da0dc5d9e0648a7a67e0bdb00b917
+    // (rea-temp/native_007cb9f0.txt, original bundle carlights-cleanup-evidence-2026-12-12T07-04-20.675Z.json).
+    // Walks tagged model slots and appends position-marker nodes to the owner's +0x458/+0x45C list.
+    // Not called by existing code paths.
+    void vehicle_render_conn::point_owner::collect_position_marker_nodes()
+    {
+        const auto owner = reinterpret_cast<std::uintptr_t>(this);
+        if (read_game_value<std::uint32_t>(owner + 0x3F4u) == 0u) // 0x7CB9F6..0x7CBA02
+        {
+            return;
+        }
+
+        std::int32_t last_key_7adf = -1; // 0x7CBA12, ESP+0x18 in native frame
+        std::int32_t last_key_7a5b = -1; // 0x7CBA0E, ESP+0x14 in native frame
+        std::int32_t slot_counter = 0x59; // 0x7CBA16
+        std::int32_t slot_index = 0x1BD; // 0x7CBA1B
+        do
+        {
+            const auto slot = read_game_value<std::int32_t>(owner + 0x30C8u) + slot_index; // 0x7CBA23..0x7CBA29
+            const auto tagged = read_game_value<std::uintptr_t>(owner + 0xCC0u + static_cast<std::uintptr_t>(slot) * sizeof(void*)); // 0x7CBA2D
+            const auto* const model = reinterpret_cast<const geometry::model*>(tagged & ~std::uintptr_t{3u}); // 0x7CBA34
+            if (model != nullptr) // 0x7CBA3B
+            {
+                for (auto* marker = model->next_position_marker(nullptr); marker != nullptr; marker = model->next_position_marker(marker)) // 0x7CBA41..0x7CBA4A, 0x7CBC0B..0x7CBC17
+                {
+                    const std::uint32_t key = marker->key; // 0x7CBA60
+                    std::uint8_t node_type = 0u;
+                    bool create_node = false;
+
+                    switch (key)
+                    {
+                    case 0x7ADF7EF8u: // 0x7CBA62..0x7CBA6E, 0x7CBB4D..0x7CBB66
+                        // Accept when key was not seen for a different positive slot_counter (signed <= 0 or same counter).
+                        if (last_key_7adf == slot_counter || last_key_7adf < 1)
+                        {
+                            node_type = 3u;
+                            last_key_7adf = slot_counter;
+                            create_node = true;
+                        }
+                        break;
+                    case 0x41489594u: // 0x7CBA74..0x7CBA7C, 0x7CBAAF
+                        node_type = 0x0Au;
+                        create_node = true;
+                        break;
+                    case 0x1E4150B4u: // 0x7CBA7E..0x7CBA84, 0x7CBAA8
+                        node_type = 5u;
+                        create_node = true;
+                        break;
+                    case 0x28CD78F5u: // 0x7CBA86..0x7CBA8C, 0x7CBAA1
+                        node_type = 0x0Cu;
+                        create_node = true;
+                        break;
+                    case 0x31A66786u: // 0x7CBA8E..0x7CBA94, 0x7CBA9A
+                        node_type = 1u;
+                        create_node = true;
+                        break;
+                    case 0x6A52A241u: // 0x7CBAB6..0x7CBABC, 0x7CBB46
+                        node_type = 0x0Bu;
+                        create_node = true;
+                        break;
+                    case 0x7A5B2F25u: // 0x7CBAC2..0x7CBAC8, 0x7CBB2B..0x7CBB44
+                        // Same guard shape as 0x7ADF7EF8, tracked independently.
+                        if (last_key_7a5b == slot_counter || last_key_7a5b < 1)
+                        {
+                            node_type = 3u;
+                            last_key_7a5b = slot_counter;
+                            create_node = true;
+                        }
+                        break;
+                    case 0x7A5BCF69u: // 0x7CBACA..0x7CBAD0, 0x7CBAD6
+                        node_type = 0u;
+                        create_node = true;
+                        break;
+                    case 0xBF700A79u: // 0x7CBB6B..0x7CBB73, 0x7CBA9A
+                        node_type = 1u;
+                        create_node = true;
+                        break;
+                    case 0x9DB90133u: // 0x7CBB79..0x7CBB7F, 0x7CBAD6
+                        node_type = 0u;
+                        create_node = true;
+                        break;
+                    case 0xA2A2FC7Cu: // 0x7CBB85..0x7CBB8B, 0x7CBA9A
+                        node_type = 1u;
+                        create_node = true;
+                        break;
+                    case 0xB4348DBAu: // 0x7CBB91..0x7CBB97, 0x7CBB99
+                        node_type = 7u;
+                        create_node = true;
+                        break;
+                    case 0xD09091C6u: // 0x7CBBA3..0x7CBBA9, 0x7CBAD6
+                        node_type = 0u;
+                        create_node = true;
+                        break;
+                    case 0xE662C161u: // 0x7CBBAF..0x7CBBB5, 0x7CBBB7
+                        node_type = 6u;
+                        create_node = true;
+                        break;
+                    default: // 0x7CBC0B
+                        break;
+                    }
+
+                    if (!create_node)
+                    {
+                        continue;
+                    }
+
+                    auto* const node = static_cast<std::uint8_t*>(fast_mem::instance.malloc(0x30u, nullptr)); // 0x7CBAD8..0x7CBAE1
+                    if (node == nullptr)
+                    {
+                        // Intentional project divergence: native 0x007CB9F0 does not check
+                        // the 0x0060BA70 result and writes through EAX (null dereference on
+                        // allocation failure). Returning keeps nodes already appended by
+                        // earlier iterations intact without writing through a null pointer.
+                        return;
+                    }
+
+                    const auto node_addr = reinterpret_cast<std::uintptr_t>(node);
+                    const auto marker_addr = reinterpret_cast<std::uintptr_t>(marker);
+                    write_game_value(node_addr + 0x08u, key); // 0x7CBAE9
+                    write_game_value(node_addr + 0x2Cu, node_type); // 0x7CBAEC (Ghidra int-index 0xB == byte offset 0x2C)
+
+                    const std::uint8_t node_flag =
+                        (node_type == 5u || node_type == 6u || node_type == 7u ||
+                         node_type == 0x0Au || node_type == 0x0Bu || node_type == 0x0Cu)
+                            ? std::uint8_t{2u}
+                            : std::uint8_t{4u};
+                    write_game_value(node_addr + 0x2Du, node_flag); // 0x7CBAEF..0x7CBC05 (flag set before tail link)
+
+                    // Marker words: [0x10..0x12] = matrix m41/m42/m43, [0x0C..0x0E] = matrix m31/m32/m33.
+                    write_game_value(node_addr + 0x10u, read_game_value<std::uint32_t>(marker_addr + 0x40u)); // 0x7CBBC5..0x7CBBCC
+                    write_game_value(node_addr + 0x14u, read_game_value<std::uint32_t>(marker_addr + 0x44u)); // 0x7CBBCF..0x7CBBD2
+                    write_game_value(node_addr + 0x18u, read_game_value<std::uint32_t>(marker_addr + 0x48u)); // 0x7CBBD5..0x7CBBD8
+                    write_game_value(node_addr + 0x1Cu, std::uint32_t{0u}); // 0x7CBBDB
+                    write_game_value(node_addr + 0x20u, read_game_value<std::uint32_t>(marker_addr + 0x30u)); // 0x7CBBE2..0x7CBBE5
+                    write_game_value(node_addr + 0x24u, read_game_value<std::uint32_t>(marker_addr + 0x34u)); // 0x7CBBE8..0x7CBBEB
+                    write_game_value(node_addr + 0x28u, read_game_value<std::uint32_t>(marker_addr + 0x38u)); // 0x7CBBEE..0x7CBBFB
+
+                    // Tail-insert into intrusive list: sentinel = owner+0x458, tail pointer at sentinel+0x04.
+                    const auto sentinel = owner + 0x458u; // 0x7CBBF5
+                    const auto old_tail = read_game_value<std::uintptr_t>(sentinel + 0x04u); // 0x7CBBFE
+                    write_game_value(old_tail, node_addr); // 0x7CBC01
+                    write_game_value(sentinel + 0x04u, node_addr); // 0x7CBC03
+                    write_game_value(node_addr + 0x04u, old_tail); // 0x7CBC06
+                    write_game_value(node_addr + 0x00u, sentinel); // 0x7CBC09
+                }
+            }
+
+            --slot_counter; // 0x7CBC25
+            slot_index -= 5; // 0x7CBC26
+        } while (slot_index >= 0); // 0x7CBC29..0x7CBC2D
     }
 
     void vehicle_render_conn::render_fe(const view::instance& view, bool reflection)

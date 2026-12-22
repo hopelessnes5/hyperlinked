@@ -2222,17 +2222,19 @@
       "address": "0x007CB6F0",
       "name": "FUN_007CB6F0",
       "subsystem": "Камера и свет",
-      "status": "unknown",
+      "status": "studied",
       "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "module": "смежные",
+      "note": "Контракт по 007CB6F0: 4 итерации скаляров +0x460..+0x46C, отношения +0x480/+0x490, обнуление +0x4A0/+0x4A4; ключи и список +0x458 не трогает. Зависимости 00471050/00461B40/00678410 не раскрыты."
     },
     {
       "address": "0x007CB9F0",
-      "name": "FUN_007CB9F0",
+      "name": "vehicle_render_conn::point_owner::collect_position_marker_nodes",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "module": "смежные",
+      "note": "Обход 90 слотов +0xCC0 и маркеров модели, 14 ключей с двумя защитами от повтора, узел 0x30 из fast_mem, вставка в хвост +0x458/+0x45C. Осознанное отклонение: defensive return при нулевом выделении вместо нативной записи по нулю. Не подключено к существующим путям."
     },
     {
       "address": "0x007CBC40",

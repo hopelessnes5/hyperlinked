@@ -22,6 +22,11 @@ namespace hyper
         {
             point_owner() = delete;
             void initialize_points(const vector4* points);
+
+            // 0x007CB9F0 (image base 0x00400000), __thiscall, no arguments.
+            // Builds the owner's position-marker node list at +0x458/+0x45C from tagged model slots.
+            // Not wired into existing call paths.
+            void collect_position_marker_nodes();
         };
 
         static void render_fe(const view::instance& view, bool reflection);
