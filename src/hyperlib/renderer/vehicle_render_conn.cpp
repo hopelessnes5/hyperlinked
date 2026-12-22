@@ -453,6 +453,128 @@ namespace hyper
         return intensity;
     }
 
+    // 0x007CBC40 (image base 0x00400000), per-node intensity selection for the confirmed key set.
+    // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
+    // Reuses flare_pulse_intensity for pulse keys (0x41489594, 0x1E4150B4, 0x6A52A241, 0xE662C161, 0x28CD78F5).
+    // Caller responsibilities (not performed here): 00B77B70/00B77B6C counter increments modulo [00A73250],
+    // node type/mask filtering, and the final 0x0074D330 submission / node skip.
+    // Not wired into existing call paths.
+    auto vehicle_render_conn::flare_node_intensity(std::uint32_t key, float phase, float phase_factor, bool use_alt_gate,
+        std::int32_t node_index, float period_a, float period_b, float offset_a, float offset_b,
+        float direct_54, float direct_58, float direct_5c, float direct_48, float direct_4c,
+        float direct_64, float direct_60, float state_50, float state_44, float state_3c,
+        float& pulsed_state_50, float& pulsed_state_44) -> float
+    {
+        constexpr float zero = 0.0f;         // 0x009C248C
+        constexpr float one = 1.0f;          // 0x009C2478
+        constexpr float two_pi = 6.2831855f; // 0x009EEBE8 (2π)
+        constexpr float half_pi = 1.5707964f; // 0x009C33B8 (π/2)
+        constexpr float node_scale = 1.5f;   // 0x00A7324C
+        constexpr float node_freq = 12.0f;   // 0x00A73248
+        constexpr float node_mul = 3.0f;     // 0x00A73254
+
+        float intensity;
+        switch (key)
+        {
+        case 0x41489594u:
+            // 0x7CC1C0 compare / 0x7CC297 branch: pulse with offset_a (00B74C58), base/state_50, no state update.
+            return flare_pulse_intensity(key, state_50, phase, period_a, period_b, offset_a, pulsed_state_50);
+        case 0x1E4150B4u:
+            // 0x7CC1D1 compare / 0x7CC1F6 branch: pulse with offset_a (00B74C58), base/state_50, updates state_50.
+            return flare_pulse_intensity(key, state_50, phase, period_a, period_b, offset_a, pulsed_state_50);
+        case 0x6A52A241u:
+            // 0x7CC331 compare / 0x7CC350 branch: pulse with offset_b (00B75074), base/state_44, no state update.
+            return flare_pulse_intensity(key, state_44, phase, period_a, period_b, offset_b, pulsed_state_44);
+        case 0xE662C161u:
+            // 0x7CC502 compare / 0x7CC50D branch: pulse with offset_b (00B75074), base/state_44, updates state_44.
+            return flare_pulse_intensity(key, state_44, phase, period_a, period_b, offset_b, pulsed_state_44);
+        case 0x28CD78F5u:
+            // 0x7CC1D3/0x7CC5EF: forced 1.0f (bypasses <=0/>1 post-filter in native path).
+            return flare_pulse_intensity(key, state_50, phase, period_a, period_b, offset_a, pulsed_state_50);
+
+        case 0x7ADF7EF8u:
+            // 0x7CC3E9: direct fStack_58.
+            intensity = direct_58;
+            break;
+        case 0x7A5B2F25u:
+            // 0x7CC343: direct fStack_5c.
+            intensity = direct_5c;
+            break;
+        case 0x31A66786u:
+            // 0x7CC1E9: direct fStack_54.
+            intensity = direct_54;
+            break;
+        case 0xBF700A79u:
+            // 0x7CC4EA: direct fStack_48.
+            intensity = direct_48;
+            break;
+        case 0xA2A2FC7Cu:
+            // 0x7CC4BB: direct fStack_4c.
+            intensity = direct_4c;
+            break;
+        case 0x9DB90133u:
+            // 0x7CC4C8: !use_alt_gate ? fStack_64 : (float)phase_factor * fStack_64.
+            intensity = use_alt_gate ? (phase_factor * direct_64) : direct_64;
+            break;
+        case 0xD09091C6u:
+            // 0x7CC5A9: use_alt_gate ? (1.0f - (float)phase_factor) * fStack_60 : fStack_60.
+            intensity = use_alt_gate ? ((one - phase_factor) * direct_60) : direct_60;
+            break;
+        case 0xB4348DBAu:
+        {
+            // 0x7CC428: two sine waves modulated by node_index and fStack_3c.
+            // Caller owns 00B77B70/00B77B6C increments (mod [00A73250]).
+            const float sin1 = math::sin((two_pi / period_a) * phase + half_pi);
+            const float sin2 = math::sin(((static_cast<float>(node_index) * node_scale) + phase) * node_freq + half_pi);
+            intensity = math::sin((sin1 * sin1 * sin2 * state_3c) * node_mul);
+            break;
+        }
+        default:
+            // 0x7CC649: unknown key -> no submission.
+            return zero;
+        }
+
+        // 0x7CC5CD..0x7CC5F7: skip when intensity <= 0.0f or unordered (NaN); clamp when intensity > 1.0f.
+        if (!(intensity > zero))
+        {
+            return zero;
+        }
+        if (intensity > one)
+        {
+            return one;
+        }
+        return intensity;
+    }
+
+    // 0x0074D330 (image base 0x00400000), 10-argument __cdecl flare submission.
+    // Evidence: 0x7CC641 CALL + ADD ESP,0x28 in 0x007CBC40; detour in patches/renderer/flare_renderer.cpp:20-56.
+    // mode_flag is param_5 and node_mask is param_6 from the 0x007CBC40 caller; owner is in_ECX.
+    // Not wired into existing call paths.
+    void vehicle_render_conn::flare_submit_node(std::uintptr_t context, std::uintptr_t node, std::uintptr_t slot,
+        float intensity, std::uint32_t mode_flag, std::uint32_t node_mask, std::uintptr_t owner)
+    {
+        using submit = void(__cdecl*)(std::uintptr_t, std::uintptr_t, std::uintptr_t, float,
+            std::uint32_t, std::uint32_t, float, std::uint32_t, std::uint32_t, float);
+
+        std::uint32_t reflection_override = 0u;
+        std::uint32_t refl_type = 0u;
+        std::uint32_t render_type = 0u;
+        if (mode_flag == 0u)
+        {
+            // 0x7CC605..0x7CC623: reflection_override=0, refl_type=0, render_type=(node_mask&1)?1:0.
+            render_type = (node_mask & 1u) != 0u ? 1u : 0u;
+        }
+        else
+        {
+            // 0x7CC625..0x7CC63D: reflection_override=[owner+0x13D4], refl_type=1, render_type=2.
+            reflection_override = read_game_value<std::uint32_t>(owner + 0x13D4u);
+            refl_type = 1u;
+            render_type = 2u;
+        }
+
+        call_function<submit>(0x0074D330)(context, node, slot, intensity, refl_type, render_type, 1.0f, reflection_override, 0u, 1.0f);
+    }
+
     void vehicle_render_conn::point_list::clear()
     {
         const auto sentinel = reinterpret_cast<std::uintptr_t>(this);

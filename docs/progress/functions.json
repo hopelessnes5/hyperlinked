@@ -1379,7 +1379,8 @@
       "name": "eRenderLightFlare",
       "subsystem": "Камера и свет",
       "status": "partial",
-      "source": "src/hyperlib/renderer/flare_renderer.cpp"
+      "source": "src/hyperlib/renderer/flare_renderer.cpp",
+      "note": "Контракт подтверждён по CALL/ADD ESP,0x28 в 0x007CBC40, ret без immediate и проектному detour: __cdecl, 10 stack-аргументов (context,node,slot,intensity,refl_type,render_type,horizontal_scale,reflection_override,color_override,size_scale). Тело функции не реконструировано."
     },
     {
       "address": "0x0074E350",
@@ -2243,7 +2244,7 @@
       "subsystem": "Камера и свет",
       "status": "studied",
       "source": "docs/RENDER_CAMERA_LIGHTS.md",
-      "note": "Семь аргументов по RET 1C; подтверждённые пульсовые ветви 41489594/1E4150B4/6A52A241/E662C161/28CD78F5 перенесены в vehicle_render_conn::flare_pulse_intensity без подключения к путям. Полное тело и семантика остальных ключей не восстановлены."
+      "note": "Семь аргументов по RET 1C; все подтверждённые ветви диспетчера и 10-аргументный submit перенесены в vehicle_render_conn::{flare_pulse_intensity,flare_node_intensity,flare_submit_node} без подключения к путям. Полное тело, префильтр и x87-точность не восстановлены."
     },
     {
       "address": "0x007CC670",
