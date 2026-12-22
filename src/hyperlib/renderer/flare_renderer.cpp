@@ -24,6 +24,10 @@ namespace hyper
         constexpr float blink_periods[] { 0.5f, 0.4f, 0.45f, 0.33f };
         const auto& filter_pool_flares = *reinterpret_cast<const std::uint32_t*>(0x00A6C08C);
         const auto& generic_2_enabled = *reinterpret_cast<const std::uint32_t*>(0x00B42F04);
+
+        // 0x0074D330 / 0x0074D3A1 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea):
+        // reflection-flare extend factor written by native before param_2/param_3 gate and early returns.
+        auto& reflection_extend_flare_factor = *reinterpret_cast<float*>(0x00A6B984);
     }
 
     bool flare_renderer::flare_pool_inited_ = false;
@@ -391,6 +395,8 @@ namespace hyper
         vehicle_render_conn::render_flares(view, reflection, 0u);
     }
 
+    // 0x0074D330 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea): native returns 0/1 (1 only at 0x74E129);
+    // callers 0x74E230/0x750AAA/0x7CC641 ignore EAX (read_function_instructions), so void + retn detour is ABI-safe.
     void flare_renderer::submit_flare(const view::instance& view, flare::instance& flare, const matrix4x4* local_world, float intensity_scale, flare::reflection refl_type, flare::render render_type, float horizontal_flare_scale, float reflection_override, color32 color_override, float size_scale)
     {
         BENCHMARK();
@@ -411,11 +417,22 @@ namespace hyper
             if (render_type == flare::render::refl)
             {
                 extend_factor = (10.0f - 1.2f) * dampness + 1.2f;
+
+                // 0x0074D3A1 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea):
+                // Native stores DAT_00A6B984 = (DAT_00A6B98C-DAT_00A6B988)*dampness + DAT_00A6B988 before param_2/param_3 gate.
+                reflection_extend_flare_factor = extend_factor;
             }
 
             view_id id = view.id;
 
             const camera* camera = view.camera;
+            if (camera == nullptr)
+            {
+                // 0x0074D3A1..0x0074D3EE (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea):
+                // Native loads camera from view+0x40 and dereferences it before the flare/world gate (crashing on null);
+                // the project takes a defensive early return before its first camera dereference.
+                return;
+            }
 
             flare::type type = flare.type;
             flare::flags flag = flare.flags;
@@ -451,9 +468,11 @@ namespace hyper
 
                             collision::manager caster(0u, 3u);
 
+                            // 0x0074D4CF calls 0x00816DF0 (ev_e4971c556da8bd20b79a75eae91ece0745397116e6792c328d74342c4470a079, RET 0xC, writes *param_2);
+                            // native ignores 0x00816DF0 result and uses *param_2 unconditionally; project returns on failure (conscious divergence).
                             if (!caster.get_world_height_at_point_rigorous(real3d_pos, height, nullptr))
                             {
-                                return; // actual return, game does not do the ground hit check for no reason, hyperclap blackbox
+                                return;
                             }
 
                             flare.reflect_pos_z = height + height - position.z; // reflect relative to road
