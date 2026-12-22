@@ -31,15 +31,15 @@
       321
     ],
     "partial": [
-      44,
+      46,
       321
     ],
     "studied": [
-      16,
+      17,
       321
     ],
     "unknown": [
-      73,
+      70,
       321
     ]
   },
@@ -100,7 +100,7 @@
         9
       ],
       "Камера и свет": [
-        10,
+        12,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        11,
+        12,
         61
       ],
       "Мир": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        15,
+        12,
         61
       ],
       "Мир": [
@@ -305,14 +305,14 @@
       "0x007C93F0 · FUN_007C93F0 · Только адрес",
       "0x007CB6F0 · FUN_007CB6F0 · Только адрес",
       "0x007CB9F0 · FUN_007CB9F0 · Только адрес",
-      "0x007CBC40 · FUN_007CBC40 · Только адрес",
+      "0x007CBC40 · FUN_007CBC40 · Изучено",
       "0x007CC670 · FUN_007CC670 · Только адрес",
-      "0x007CCAD0 · vehicle_render_conn::render_flares · Изучено",
+      "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
       "0x007D9A50 · FUN_007D9A50 · Только адрес",
       "0x007D9A70 · FUN_007D9A70 · Только адрес",
-      "0x007DE460 · FUN_007DE460 · Только адрес",
-      "0x007E0F00 · vehicle_render_conn::render_fe · Только адрес",
+      "0x007DE460 · FUN_007DE460 · Изучено",
+      "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
       "0x007E2FD0 · FUN_007E2FD0 · Только адрес",
       "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
       "0x007E6410 · FUN_007E6410 · Изучено",
@@ -1027,22 +1027,22 @@
     },
     {
       "date": "2026-12-22",
-      "commit": "c8a61c2dda3acd8acc57fe6d4e9583992c06d224",
+      "commit": "3216408f6a624773957ecdf7c4d748848bfe364f",
       "values": {
         "done": [
           188,
           321
         ],
         "partial": [
-          44,
+          46,
           321
         ],
         "studied": [
-          16,
+          17,
           321
         ],
         "unknown": [
-          73,
+          70,
           321
         ]
       },
@@ -1103,7 +1103,7 @@
             9
           ],
           "Камера и свет": [
-            10,
+            12,
             61
           ],
           "Мир": [
@@ -1137,7 +1137,7 @@
             9
           ],
           "Камера и свет": [
-            11,
+            12,
             61
           ],
           "Мир": [
@@ -1171,7 +1171,7 @@
             9
           ],
           "Камера и свет": [
-            15,
+            12,
             61
           ],
           "Мир": [
@@ -3801,10 +3801,10 @@
       "image": "NFSC",
       "address": "0x007CBC40",
       "group": "Камера и свет",
-      "module": "смежные",
+      "module": "RENDER CAMERA LIGHTS",
       "name": "FUN_007CBC40",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "status": "studied",
+      "source": "docs/RENDER_CAMERA_LIGHTS.md"
     },
     {
       "image": "NFSC",
@@ -3828,10 +3828,10 @@
       "image": "NFSC",
       "address": "0x007CCAD0",
       "group": "Камера и свет",
-      "module": "анализ",
+      "module": "vehicle render conn",
       "name": "vehicle_render_conn::render_flares",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
@@ -3900,10 +3900,10 @@
       "image": "NFSC",
       "address": "0x007DE460",
       "group": "Камера и свет",
-      "module": "смежные",
+      "module": "RENDER CAMERA LIGHTS",
       "name": "FUN_007DE460",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "status": "studied",
+      "source": "docs/RENDER_CAMERA_LIGHTS.md"
     },
     {
       "image": "NFSC",
@@ -3911,7 +3911,7 @@
       "group": "Камера и свет",
       "module": "vehicle render conn",
       "name": "vehicle_render_conn::render_fe",
-      "status": "unknown",
+      "status": "partial",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
