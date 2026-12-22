@@ -116,6 +116,31 @@ namespace hyper
         }
     }
 
+    auto geometry::model::next_position_marker(const position_marker* current) const -> position_marker*
+    {
+        if (!solid || !solid->position_markers || !solid->position_marker_count)
+        {
+            return nullptr;
+        }
+        auto* first = solid->position_markers;
+        if (!current)
+        {
+            return first;
+        }
+
+        // 0x0055C0F0 sign-extends the count, then compares unsigned x86 addresses.
+        // A non-null cursor need not be aligned to a marker boundary.
+        const auto count = static_cast<std::int8_t>(solid->position_marker_count);
+        const auto begin = reinterpret_cast<std::uintptr_t>(first);
+        const auto last = begin + (count - 1) * sizeof(position_marker);
+        const auto cursor = reinterpret_cast<std::uintptr_t>(current);
+        if (cursor < begin || cursor >= last)
+        {
+            return nullptr;
+        }
+        return reinterpret_cast<position_marker*>(cursor + sizeof(position_marker));
+    }
+
     bool geometry::model::is_lit() const
     {
         if (this->solid != nullptr)

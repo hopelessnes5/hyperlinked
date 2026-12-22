@@ -1,5 +1,6 @@
 #include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlib/assets/lights.hpp>
+#include <hyperlib/assets/geometry.hpp>
 #include <cstddef>
 #include <cmath>
 #include <cstring>
@@ -22,6 +23,8 @@ namespace hyper
         constexpr std::uintptr_t headlight_direction_scale = 0x009C2478;
         constexpr std::uintptr_t taillight_direction_scale = 0x009EEC7C;
         constexpr std::uintptr_t original_update = 0x007BF810;
+        constexpr std::uintptr_t point_pool = 0x00B74C34;
+        constexpr std::uintptr_t point_descriptors = 0x009EEC98;
         // Native records begin with the two x86 intrusive-list links.
         constexpr std::uintptr_t car_light_instance_offset = 0x08u;
         constexpr std::uintptr_t car_light_records_offset = 0x1414u;
@@ -38,6 +41,124 @@ namespace hyper
         void write_game_value(std::uintptr_t address, const T& value)
         {
             std::memcpy(reinterpret_cast<void*>(address), &value, sizeof(value));
+        }
+
+        auto point_midpoint(const vector4& a, const vector4& b) -> vector3
+        {
+            return vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f);
+        }
+
+        using point_list = vehicle_render_conn::point_list;
+
+        auto allocate_point() -> std::uintptr_t
+        {
+            using allocate = std::uintptr_t(__cdecl*)(std::uintptr_t);
+            return call_function<allocate>(0x00477BE0)(read_game_value<std::uintptr_t>(point_pool));
+        }
+
+        void release_point(std::uintptr_t node)
+        {
+            using release = std::uintptr_t(__cdecl*)(std::uintptr_t, std::uintptr_t);
+            call_function<release>(0x0046F420)(read_game_value<std::uintptr_t>(point_pool), node);
+        }
+
+        void link_point(point_list& list, std::uintptr_t node)
+        {
+            const auto tail = list.last;
+            list.last = node;
+            write_game_value(tail, node);
+            write_game_value(node, reinterpret_cast<std::uintptr_t>(&list));
+        }
+
+        void rollback_points(point_list& list, std::uintptr_t old_tail)
+        {
+            const auto sentinel = reinterpret_cast<std::uintptr_t>(&list);
+            auto node = read_game_value<std::uintptr_t>(old_tail);
+            write_game_value(old_tail, sentinel);
+            list.last = old_tail;
+            while (node != sentinel)
+            {
+                const auto next = read_game_value<std::uintptr_t>(node);
+                release_point(node);
+                node = next;
+            }
+        }
+
+        // 0x007BEB90, specialized for the caller that only needs allocation success.
+        bool append_model_points(std::uintptr_t owner, point_list& list, std::uintptr_t keys, unsigned count)
+        {
+            if (!read_game_value<std::uintptr_t>(owner + 0x3F4))
+            {
+                return true;
+            }
+            for (unsigned offset = 0; offset < 450; offset += 5)
+            {
+                const auto slot = read_game_value<std::uint32_t>(owner + 0x30C8) + offset;
+                const auto tagged = read_game_value<std::uintptr_t>(owner + 0xCC0 + slot * sizeof(void*));
+                const auto* model = reinterpret_cast<const geometry::model*>(tagged & ~std::uintptr_t{3});
+                if (!model)
+                {
+                    continue;
+                }
+                for (auto* marker = model->next_position_marker(nullptr); marker; marker = model->next_position_marker(marker))
+                {
+                    for (unsigned i = 0; i < count; ++i)
+                    {
+                        if (marker->key != read_game_value<std::uint32_t>(keys + i * sizeof(std::uint32_t)))
+                        {
+                            continue;
+                        }
+                        const auto node = allocate_point();
+                        if (!node)
+                        {
+                            return false;
+                        }
+                        write_game_value(node + 0x10, marker);
+                        const auto& matrix = marker->matrix;
+                        write_game_value(node + 4, vector3(matrix.m41, matrix.m42, matrix.m43));
+                        link_point(list, node);
+                    }
+                }
+            }
+            return true;
+        }
+
+        auto append_vehicle_point(point_list& list, const vector4* points, unsigned index) -> bool
+        {
+            // The first four pairs follow the native jump table, not a perimeter traversal.
+            constexpr unsigned pairs[][2] = {{0, 1}, {2, 3}, {0, 3}, {1, 2}};
+            vector3 position(0.0f, 0.0f, 0.0f);
+            float span = 0.0f;
+            if (index >= 1 && index <= 4)
+            {
+                const auto& pair = pairs[index - 1];
+                position = point_midpoint(points[pair[0]], points[pair[1]]);
+            }
+            else if (index == 9)
+            {
+                position = point_midpoint(points[0], points[1]);
+                span = points[0].y - points[1].y;
+            }
+
+            const auto node = allocate_point();
+            if (!node)
+            {
+                // Native insertion assumes success. Do not publish a null tail on pool exhaustion.
+                return false;
+            }
+            if (index >= 5 && index <= 8)
+            {
+                const auto& source = points[index - 5];
+                position = vector3(source.x, source.y, source.z);
+            }
+            else if (index == 9)
+            {
+                position.z = static_cast<float>(position.z + static_cast<double>(span) * read_game_value<float>(0x009C7950));
+            }
+            write_game_value(node + 4, position);
+            write_game_value(node + 0x10, 0u);
+            link_point(list, node);
+            return true;
         }
 
         template <typename Visitor>
@@ -254,6 +375,65 @@ namespace hyper
             call_function<submit>(0x007DE460)(car, view, &point, &matrix, node + 0xC50, node + 0xD50,
                 node + 0xC50, reflection, 0, reflection, 1.0f, parameter, parameter);
         }
+    }
+
+    void vehicle_render_conn::point_list::clear()
+    {
+        const auto sentinel = reinterpret_cast<std::uintptr_t>(this);
+        while (first != sentinel)
+        {
+            const auto node = first;
+            first = read_game_value<std::uintptr_t>(node);
+            if (last == node)
+            {
+                last = sentinel;
+            }
+            release_point(node);
+        }
+    }
+
+    void vehicle_render_conn::point_owner::initialize_points(const vector4* points)
+    {
+        const auto owner = reinterpret_cast<std::uintptr_t>(this);
+        if (!read_game_value<std::uintptr_t>(owner + 0x3F4) || read_game_value<std::uint16_t>(owner + 0x456))
+        {
+            return;
+        }
+
+        constexpr unsigned list_count = 28;
+        auto* lists = reinterpret_cast<point_list*>(owner + 0x4A8);
+        std::uintptr_t old_tails[list_count];
+        for (unsigned index = 0; index < list_count; ++index)
+        {
+            old_tails[index] = lists[index].last;
+            if (index == 10)
+            {
+                const auto settings = read_game_value<std::uintptr_t>(owner + 0x3F0);
+                const auto part = read_game_value<std::uintptr_t>(settings + 0x17C);
+                if (part && !call_function<bool(__thiscall*)(std::uintptr_t)>(0x007CA040)(part))
+                {
+                    continue;
+                }
+            }
+            const auto descriptor = point_descriptors + index * 0x14;
+            const auto count = read_game_value<std::uint8_t>(descriptor + 0x10);
+            const bool success = count == 0xFF
+                ? (!points || index >= 10 || append_vehicle_point(lists[index], points, index))
+                : (!count || append_model_points(owner, lists[index], descriptor, count));
+            if (!success)
+            {
+                // Keep pre-existing nodes intact so a retry cannot duplicate this pass.
+                for (unsigned i = 0; i <= index; ++i)
+                {
+                    if (lists[i].last != old_tails[i])
+                    {
+                        rollback_points(lists[i], old_tails[i]);
+                    }
+                }
+                return;
+            }
+        }
+        write_game_value(owner + 0x456, std::uint16_t{1});
     }
 
     void vehicle_render_conn::render_fe(const view::instance& view, bool reflection)

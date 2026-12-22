@@ -330,6 +330,8 @@ namespace hyper
 
             bool is_lit() const;
 
+            auto next_position_marker(const position_marker* current) const -> position_marker*;
+
             bool get_bounding_box(vector3& bbox_min, vector3& bbox_max) const;
 
             void apply_replacement_texture_table(replacement_texture_handle* handle, bool fixup);

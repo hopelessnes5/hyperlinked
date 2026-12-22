@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      188,
+      190,
       321
     ],
     "partial": [
@@ -39,7 +39,7 @@
       321
     ],
     "unknown": [
-      70,
+      68,
       321
     ]
   },
@@ -58,7 +58,7 @@
         29
       ],
       "Рендер": [
-        35,
+        36,
         82
       ],
       "Ядро": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        25,
+        26,
         61
       ],
       "Мир": [
@@ -92,7 +92,7 @@
         29
       ],
       "Рендер": [
-        17,
+        16,
         82
       ],
       "Ядро": [
@@ -100,7 +100,7 @@
         9
       ],
       "Камера и свет": [
-        12,
+        13,
         61
       ],
       "Мир": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        12,
+        10,
         61
       ],
       "Мир": [
@@ -223,7 +223,6 @@
     ],
     "Рендер": [
       "0x00456070 · anim_scene::render · Только адрес",
-      "0x0055C0F0 · next_position_marker · Частично",
       "0x0070FCF0 · eInitFEEnvMapPlat · Только адрес",
       "0x00710750 · renderer::make_screenshot · Только адрес",
       "0x00722CB0 · rain_renderer::render · Только адрес",
@@ -302,11 +301,10 @@
       "0x007AE740 · Чтение байтов цвета объекта · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
-      "0x007C93F0 · FUN_007C93F0 · Только адрес",
       "0x007CB6F0 · FUN_007CB6F0 · Только адрес",
       "0x007CB9F0 · FUN_007CB9F0 · Только адрес",
       "0x007CBC40 · FUN_007CBC40 · Изучено",
-      "0x007CC670 · FUN_007CC670 · Только адрес",
+      "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
       "0x007D9A50 · FUN_007D9A50 · Только адрес",
@@ -1812,10 +1810,10 @@
       "image": "NFSC",
       "address": "0x0055C0F0",
       "group": "Рендер",
-      "module": "culling",
-      "name": "next_position_marker",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "module": "geometry",
+      "name": "geometry::model::next_position_marker",
+      "status": "done",
+      "source": "src/hyperlib/assets/geometry.cpp"
     },
     {
       "image": "NFSC",
@@ -3774,10 +3772,10 @@
       "image": "NFSC",
       "address": "0x007C93F0",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007C93F0",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::point_list::clear",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
@@ -3810,10 +3808,10 @@
       "image": "NFSC",
       "address": "0x007CC670",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007CC670",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::point_owner::initialize_points",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",

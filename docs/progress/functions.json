@@ -534,10 +534,11 @@
     },
     {
       "address": "0x0055C0F0",
-      "name": "next_position_marker",
+      "name": "geometry::model::next_position_marker",
       "subsystem": "Рендер",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "done",
+      "source": "src/hyperlib/assets/geometry.cpp",
+      "note": "Первый маркер при ненулевом счётчике. Для продолжения используется знаковый байт и беззнаковое сравнение адресов."
     },
     {
       "address": "0x0055CFD0",
@@ -2211,11 +2212,11 @@
     },
     {
       "address": "0x007C93F0",
-      "name": "FUN_007C93F0",
+      "name": "vehicle_render_conn::point_list::clear",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Снимает узлы до sentinel, восстанавливает хвост и возвращает узлы в пул 00B74C34."
     },
     {
       "address": "0x007CB6F0",
@@ -2243,11 +2244,11 @@
     },
     {
       "address": "0x007CC670",
-      "name": "FUN_007CC670",
+      "name": "vehicle_render_conn::point_owner::initialize_points",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "28 списков. При отказе выделения C++ откатывает новые записи. Точность x87 не установлена."
     },
     {
       "address": "0x007CCA20",
