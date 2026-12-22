@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      190,
+      191,
       321
     ],
     "partial": [
@@ -35,11 +35,11 @@
       321
     ],
     "studied": [
-      17,
+      18,
       321
     ],
     "unknown": [
-      68,
+      66,
       321
     ]
   },
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        26,
+        27,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        12,
+        13,
         61
       ],
       "Мир": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        10,
+        8,
         61
       ],
       "Мир": [
@@ -301,8 +301,7 @@
       "0x007AE740 · Чтение байтов цвета объекта · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
-      "0x007CB6F0 · FUN_007CB6F0 · Только адрес",
-      "0x007CB9F0 · FUN_007CB9F0 · Только адрес",
+      "0x007CB6F0 · FUN_007CB6F0 · Изучено",
       "0x007CBC40 · FUN_007CBC40 · Изучено",
       "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
@@ -1025,10 +1024,10 @@
     },
     {
       "date": "2026-12-22",
-      "commit": "51791a67597d5b6ff426882f8537379675aa0425",
+      "commit": "d12d932df7e40fb8bf0b63be98c627d60c935650",
       "values": {
         "done": [
-          190,
+          191,
           321
         ],
         "partial": [
@@ -1036,11 +1035,11 @@
           321
         ],
         "studied": [
-          17,
+          18,
           321
         ],
         "unknown": [
-          68,
+          66,
           321
         ]
       },
@@ -1067,7 +1066,7 @@
             9
           ],
           "Камера и свет": [
-            26,
+            27,
             61
           ],
           "Мир": [
@@ -1135,7 +1134,7 @@
             9
           ],
           "Камера и свет": [
-            12,
+            13,
             61
           ],
           "Мир": [
@@ -1169,7 +1168,7 @@
             9
           ],
           "Камера и свет": [
-            10,
+            8,
             61
           ],
           "Мир": [
@@ -3783,7 +3782,7 @@
       "group": "Камера и свет",
       "module": "смежные",
       "name": "FUN_007CB6F0",
-      "status": "unknown",
+      "status": "studied",
       "source": "docs/RECONSTRUCTION_QUEUE.md"
     },
     {
@@ -3791,9 +3790,9 @@
       "address": "0x007CB9F0",
       "group": "Камера и свет",
       "module": "смежные",
-      "name": "FUN_007CB9F0",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "name": "vehicle_render_conn::point_owner::collect_position_marker_nodes",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
