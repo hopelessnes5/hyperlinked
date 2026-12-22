@@ -171,89 +171,89 @@
       "address": "0x00470D80",
       "name": "bGetFreeMemoryPoolNum",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Поиск незанятого номера с учётом резерва, override и инициализации."
     },
     {
       "address": "0x00470DB0",
       "name": "bReserveMemoryPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Установка признака резерва номера пула."
     },
     {
       "address": "0x00470DC0",
       "name": "bSetMemoryPoolOverrideInfo",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Установка override и сброс номера переполнения."
     },
     {
       "address": "0x00470DE0",
       "name": "bSetMemoryPoolDebugFill",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Переключение заполнения для инициализированного пула."
     },
     {
       "address": "0x00470E00",
       "name": "bIsInMemoryPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Сравнение номера из заголовка выделения, null отклоняется."
     },
     {
       "address": "0x00470E60",
       "name": "bSetMemoryPoolTopDirection",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Запись направления роста адресов."
     },
     {
       "address": "0x00470E80",
       "name": "bSetMemoryPoolDefaultAlignment",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Запись выравнивания пула по умолчанию."
     },
     {
       "address": "0x00470EA0",
       "name": "bSetMemoryPoolOverflowNumber",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Назначение резервного пула."
     },
     {
       "address": "0x00470EF0",
       "name": "bGetMallocSize",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Размер из заголовка, для null возвращает ноль."
     },
     {
       "address": "0x00470F90",
       "name": "bGetMemoryPoolDebugName",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Имя берётся из пула или override."
     },
     {
       "address": "0x00470FC0",
       "name": "bMemoryGetAllocationNumber",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Чтение total_allocations_."
     },
     {
       "address": "0x00473170",
@@ -267,97 +267,97 @@
       "address": "0x004750C0",
       "name": "bCountFreeMemory",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Свободный объём учитывает безлимитный пул и override."
     },
     {
       "address": "0x004750F0",
       "name": "bLargestMalloc",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Максимальный блок с поправкой на выравнивание."
     },
     {
       "address": "0x00475160",
       "name": "bGetMemoryPoolNum",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Поиск номера по имени, при отсутствии возвращается −1."
     },
     {
       "address": "0x00475AC0",
       "name": "bMemoryGetAllocations",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Выборка выделений с лимитом, для неинициализированного пула ноль."
     },
     {
       "address": "0x00475EA0",
       "name": "bMemoryPrintAllocationsByAddress",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Печать выделений инициализированного пула."
     },
     {
       "address": "0x00476970",
       "name": "bInitMemoryPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Сброс настроек, выравнивание 16, инициализация пула."
     },
     {
       "address": "0x004769C0",
       "name": "bCloseMemoryPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Закрытие выбранного пула."
     },
     {
       "address": "0x004769E0",
       "name": "bMemoryInit",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Первичная настройка главного пула с защитой от повторного входа."
     },
     {
       "address": "0x00476A30",
       "name": "bMemoryClose",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Закрытие главного пула со сбросом initialized_."
     },
     {
       "address": "0x00476A60",
       "name": "bVerifyPoolIntegrity",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Проверка целостности с передачей режима проверки свободных блоков."
     },
     {
       "address": "0x00476B20",
       "name": "bWareMalloc",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Адаптер вызывает game_malloc вместо прямой передачи исходной пары debug_text и debug_line."
     },
     {
       "address": "0x00476D70",
       "name": "bFree",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Возврат выделения владельцу по заголовку памяти."
     },
     {
       "address": "0x004770C0",
@@ -412,57 +412,57 @@
       "address": "0x00477860",
       "name": "SlotPoolManager::CreateSlotPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.hpp",
+      "note": "Создание пула и регистрация при активном менеджере."
     },
     {
       "address": "0x004778B0",
       "name": "SlotPoolManager::RemoveSlotPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.hpp",
+      "note": "Удаление из списка менеджера перед уничтожением."
     },
     {
       "address": "0x00477900",
       "name": "bSetMemoryPoolDebugTracing",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Переключение трассировки выключено при USE_HYPER_MEMORY."
     },
     {
       "address": "0x00477AA0",
       "name": "bMemoryCreatePersistentPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Выбор свободного номера, выделение буфера и инициализация постоянного пула."
     },
     {
       "address": "0x00477B80",
       "name": "bNewSlotPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.hpp",
+      "note": "Создание через менеджер с добавлением в список."
     },
     {
       "address": "0x00477BD0",
       "name": "bDeleteSlotPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.hpp",
+      "note": "Снятие с регистрации и освобождение через менеджер."
     },
     {
       "address": "0x00477BE0",
       "name": "bOMallocSlot",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.cpp",
+      "note": "Получение слота через slot_pool::malloc."
     },
     {
       "address": "0x0047AA00",
@@ -684,17 +684,17 @@
       "address": "0x006AD870",
       "name": "EndianSwapChunksIfNeeded",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/loader.cpp",
-      "note": "Адаптер написан, его инициализация отсутствует в активной цепочке patches::init()."
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp",
+      "note": "Реализована проверка границ чанков, обмен байтов не подтверждён. Группа отключена."
     },
     {
       "address": "0x006ADBC0",
       "name": "LoadTempPermChunks",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/loader.cpp",
-      "note": "Адаптер написан, его инициализация отсутствует в активной цепочке patches::init()."
+      "status": "done",
+      "source": "src/hyperlib/assets/loader.cpp",
+      "note": "Разделение временных и постоянных чанков. Группа патчей отключена."
     },
     {
       "address": "0x006B48B0",
@@ -724,17 +724,17 @@
       "address": "0x00710100",
       "name": "CreateD3DPresentParameters",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/directx.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/directx.cpp",
+      "note": "Создание параметров представления D3D с заданным разрешением."
     },
     {
       "address": "0x007103C0",
       "name": "SetupWorldCulling",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/culling.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Подготовка видов и запуск отсечения сцены."
     },
     {
       "address": "0x00710750",
@@ -755,17 +755,17 @@
       "address": "0x00713EE0",
       "name": "eEffect::ResetFilterParams",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Сброс параметров фильтра через доступные handles."
     },
     {
       "address": "0x00714CC0",
       "name": "eEffect::SetBlendMatrices",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Установка матриц смешивания для геометрии."
     },
     {
       "address": "0x00715F50",
@@ -801,41 +801,41 @@
       "address": "0x0071BED0",
       "name": "ResetAllRenderingStates",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/directx.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/directx.cpp",
+      "note": "Восстановление состояний устройства."
     },
     {
       "address": "0x0071DEB0",
       "name": "eEffect::SetTextureAnimation",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Запись параметров анимации текстуры."
     },
     {
       "address": "0x0071DFA0",
       "name": "eEffect::SetLightContext",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Передача динамического контекста света и локальной матрицы."
     },
     {
       "address": "0x0071E030",
       "name": "eEffect::HandleMaterialData",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Кэширование материала и вычисление диапазонов освещения."
     },
     {
       "address": "0x0071E540",
       "name": "eEffect::SetPCABlendData",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Передача данных смешивания PCA."
     },
     {
       "address": "0x0071E660",
@@ -848,17 +848,17 @@
       "address": "0x0071E9B0",
       "name": "eEffect::DrawFullScreenQuad",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Подготовка и отрисовка полноэкранного прямоугольника."
     },
     {
       "address": "0x0071ECB0",
       "name": "eEffect::CommitAndDrawIndexed",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Применение параметров и индексированная отрисовка."
     },
     {
       "address": "0x00722CB0",
@@ -880,9 +880,9 @@
       "address": "0x007234A0",
       "name": "eEffect::SetTextureMaps",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Выбор текстур модели и установка состояний рендера."
     },
     {
       "address": "0x00723600",
@@ -977,9 +977,9 @@
       "address": "0x00729320",
       "name": "eViewPlatInterface::Render",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/view.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/view.cpp",
+      "note": "Проверка solid и индексного буфера, отсечение и передача геометрии."
     },
     {
       "address": "0x00729A90",
@@ -1017,17 +1017,17 @@
       "address": "0x0072B5F0",
       "name": "eEffect::ConnectParameters",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Сопоставление параметров эффекта с таблицей handles."
     },
     {
       "address": "0x0072B660",
       "name": "eEffect::LoadEffectFromBuffer",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Освобождение прежнего эффекта, создание из ресурса и подключение параметров."
     },
     {
       "address": "0x0072BD30",
@@ -1049,9 +1049,9 @@
       "address": "0x0072C220",
       "name": "eEffect::~eEffect",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Освобождение эффекта и декларации вершин."
     },
     {
       "address": "0x0072C660",
@@ -1109,9 +1109,9 @@
       "address": "0x0072F030",
       "name": "eEffect::Initialize",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Подготовка входных каналов, проверка и выбор техник."
     },
     {
       "address": "0x00730250",
@@ -1212,33 +1212,33 @@
       "address": "0x0073B9E0",
       "name": "RenderState::Init",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/textures.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/textures.cpp",
+      "note": "Инициализация состояния текстуры, включая alpha_test_ref."
     },
     {
       "address": "0x0073E6A0",
       "name": "ShaderLib::Close",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Уничтожение существующих эффектов библиотеки."
     },
     {
       "address": "0x0073E740",
       "name": "ShaderLib::Reinit",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Повторная инициализация эффектов и пересчёт детализации."
     },
     {
       "address": "0x0073E7E0",
       "name": "ShaderLib::RecomputeTechniquesByDetail",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Пересчёт техник для выбранных типов шейдеров."
     },
     {
       "address": "0x0073FA00",
@@ -1309,17 +1309,17 @@
       "address": "0x00749790",
       "name": "eEffect::Start",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Запись cfSpecularPower и условный сброс параметров освещения."
     },
     {
       "address": "0x007498F0",
       "name": "eRenderView::Update",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/targets.cpp",
-      "note": "Адаптер написан, его инициализация отсутствует в активной цепочке patches::init()."
+      "status": "done",
+      "source": "src/hyperlib/renderer/targets.cpp",
+      "note": "Перенос параметров камеры в render_view с ветвлением по наличию камеры."
     },
     {
       "address": "0x00749C10",
@@ -1404,9 +1404,9 @@
       "address": "0x00756AA0",
       "name": "ShaderLib::Init",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/renderer/effect.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Создание эффектов, регистрация PCA и установка флага инициализации."
     },
     {
       "address": "0x0075AA10",
@@ -1428,129 +1428,129 @@
       "address": "0x00799ED0",
       "name": "TrackStreamer::FindSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Поиск по номеру через таблицу или последовательный обход."
     },
     {
       "address": "0x00799F60",
       "name": "TrackStreamer::GetCombinedSectionNumber",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выбор объединённого номера с проверкой LOD."
     },
     {
       "address": "0x0079A0B0",
       "name": "TrackStreamer::SetStreamingPosition",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Установка позиции и сброс прогноза зоны."
     },
     {
       "address": "0x0079A170",
       "name": "TrackStreamer::PredictStreamingPosition",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Запись положения, скорости, направления и признака следования."
     },
     {
       "address": "0x0079A200",
       "name": "TrackStreamer::ClearStreamingPositions",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Очистка признаков позиций игроков."
     },
     {
       "address": "0x0079A220",
       "name": "TrackStreamer::RemoveCurrentStreamingSections",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Сброс видимости и списка текущих секций."
     },
     {
       "address": "0x0079A290",
       "name": "TrackStreamer::FreeSectionMemory",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Возврат выделенной памяти секции и сброс статуса."
     },
     {
       "address": "0x0079A2E0",
       "name": "TrackStreamer::AllocateUserMemory",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выбор пула для пользовательской памяти по размеру."
     },
     {
       "address": "0x0079A330",
       "name": "TrackStreamer::FreeUserMemory",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Возврат пользовательского блока через memory::free."
     },
     {
       "address": "0x0079A340",
       "name": "TrackStreamer::IsUserMemory",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Проверка принадлежности блоку пула streamer."
     },
     {
       "address": "0x0079A3C0",
       "name": "TrackStreamer::DisableZoneSwitching",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Блокировка переключения зон с сохранением причины."
     },
     {
       "address": "0x0079A3E0",
       "name": "TrackStreamer::EnableZoneSwitching",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Снятие блокировки и очистка причины."
     },
     {
       "address": "0x0079A3F0",
       "name": "TrackStreamer::CalculateLoadingBacklog",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Оценка очереди загрузки по видимости, размерам и статусам."
     },
     {
       "address": "0x0079A490",
       "name": "TrackStreamer::AddSectionActivateCallback",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Добавление обработчика активации секций."
     },
     {
       "address": "0x0079A4B0",
       "name": "TrackStreamer::RemoveSectionActivateCallback",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Удаление обработчика с переносом последнего элемента."
     },
     {
       "address": "0x0079A520",
       "name": "TrackStreamer::NotifySectionActivation",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Вызов зарегистрированных обработчиков активации."
     },
     {
       "address": "0x0079A910",
@@ -1584,17 +1584,17 @@
       "address": "0x0079BFB0",
       "name": "VisibleSectionManager::EnableGroup",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Включение группы по ключу."
     },
     {
       "address": "0x0079BFE0",
       "name": "VisibleSectionManager::DisableGroup",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Отключение группы по ключу."
     },
     {
       "address": "0x0079D6A0",
@@ -1616,17 +1616,17 @@
       "address": "0x0079E440",
       "name": "TrackStreamer::Loader",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Загрузка таблиц секций, дисковых пакетов и барьеров по типу чанка."
     },
     {
       "address": "0x0079E530",
       "name": "TrackStreamer::ClearCurrentZones",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Сброс текущих зон и параметров загрузки игроков."
     },
     {
       "address": "0x0079E670",
@@ -1639,73 +1639,73 @@
       "address": "0x0079E700",
       "name": "TrackStreamer::UnloadSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Деактивация или выгрузка секции с учётом кадра рендера."
     },
     {
       "address": "0x0079E780",
       "name": "TrackStreamer::SectionLoadedCallback",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Обработка завершения чтения секции, активация и пересчёт очереди."
     },
     {
       "address": "0x0079E890",
       "name": "TrackStreamer::UnJettisonSections",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Возврат отложенных секций в текущий список и сброс счётчиков."
     },
     {
       "address": "0x0079E8F0",
       "name": "TrackStreamer::AddCurrentStreamingSections",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Добавление секций с учётом их видимости."
     },
     {
       "address": "0x0079EA00",
       "name": "TrackStreamer::AllocateSectionMemory",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Распределение памяти по фазам и дисковым пакетам, учёт дефицита."
     },
     {
       "address": "0x0079ECE0",
       "name": "TrackStreamer::GetLoadingPriority",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Вычисление приоритета по направлению и расстоянию в диапазоне 0–2."
     },
     {
       "address": "0x0079EEE0",
       "name": "TrackStreamer::AssignLoadingPriority",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Назначение приоритета текущим секциям."
     },
     {
       "address": "0x0079EF90",
       "name": "TrackStreamer::FinishedLoading",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Переход к idle, уведомление загрузчика неба и отложенный вызов."
     },
     {
       "address": "0x0079F030",
       "name": "TrackStreamer::UnloadEverything",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выгрузка секций, освобождение памяти и сброс зон."
     },
     {
       "address": "0x0079F150",
@@ -1725,25 +1725,25 @@
       "address": "0x0079F540",
       "name": "LoaderSceneryGroup",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Загрузка групп из чанка и сохранение ссылки на группу дверей."
     },
     {
       "address": "0x0079F5A0",
       "name": "UnloaderSceneryGroup",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Сброс списка групп, таблицы и ссылки на двери."
     },
     {
       "address": "0x0079F610",
       "name": "FindSceneryGroup",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Поиск группы по ключу с отдельной ветвью дверей."
     },
     {
       "address": "0x0079FA60",
@@ -1770,25 +1770,25 @@
       "address": "0x007A0270",
       "name": "VisibleSectionManager::AllocateUserInfo",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Получение записи user_info из свободного списка для секции."
     },
     {
       "address": "0x007A02C0",
       "name": "VisibleSectionManager::UnallocateUserInfo",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Возврат информации секции в свободный список."
     },
     {
       "address": "0x007A0310",
       "name": "VisibleSectionManager::Unloader",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Снятие загруженных данных видимости по типу чанка."
     },
     {
       "address": "0x007A0370",
@@ -1801,17 +1801,17 @@
       "address": "0x007A03E0",
       "name": "VisibleSectionManager::FindClosestBoundary",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Выбор ближайшей границы по расстоянию до области."
     },
     {
       "address": "0x007A0590",
       "name": "VisibleSectionManager::FindDrivableSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Поиск проезжаемой секции по номеру."
     },
     {
       "address": "0x007A1330",
@@ -1833,145 +1833,145 @@
       "address": "0x007A2680",
       "name": "TrackStreamer::Unloader",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Сброс ссылок и счётчиков выгружаемого чанка."
     },
     {
       "address": "0x007A27F0",
       "name": "TrackStreamer::InitRegion",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Инициализация региона и привязка границ к секциям."
     },
     {
       "address": "0x007A2930",
       "name": "TrackStreamer::CloseRegion",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выгрузка всех секций при закрытии региона."
     },
     {
       "address": "0x007A29D0",
       "name": "TrackStreamer::DiscBundleLoadedCallback",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Снятие привязки к пакету и обработка завершения чтения каждой секции."
     },
     {
       "address": "0x007A2A20",
       "name": "TrackStreamer::UnactivateSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выгрузка секции и уведомление об отключении."
     },
     {
       "address": "0x007A2A90",
       "name": "TrackStreamer::JettisonSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Перенос в список отложенных и удаление из текущего списка."
     },
     {
       "address": "0x007A2B30",
       "name": "TrackStreamer::JettisonLeastImportantSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выбор кандидата на исключение по приоритетам игроков."
     },
     {
       "address": "0x007A2D50",
       "name": "SceneryGroup::EnableRendering",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Обновление флагов переопределений и синхронизация props."
     },
     {
       "address": "0x007A2DD0",
       "name": "SceneryGroup::DisableRendering",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Отключение отображения через флаги и синхронизацию props."
     },
     {
       "address": "0x007A2E30",
       "name": "EnableSceneryGroup",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Поиск группы, включение отображения и запись в enabled_table."
     },
     {
       "address": "0x007A2E90",
       "name": "DisableSceneryGroup",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Отключение группы и обновление enabled_table."
     },
     {
       "address": "0x007A2FC0",
       "name": "VisibleSectionManager::GetSectionsToLoad",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Формирование ограниченного списка загружаемых секций."
     },
     {
       "address": "0x007A3290",
       "name": "VisibleSectionManager::GetDrivableSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Выбор секции по границе и глубине."
     },
     {
       "address": "0x007A42E0",
       "name": "TrackStreamer::InitMemoryPool",
       "subsystem": "Память",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/memory/memory.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Создание пула стриминга и установка override."
     },
     {
       "address": "0x007A43F0",
       "name": "TrackStreamer::LoadSection",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Постановка в очередь чтения обычной или сжатой секции."
     },
     {
       "address": "0x007A44B0",
       "name": "TrackStreamer::GetPredictedZone",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Поиск прогнозируемой зоны с переходом к проезжаемой секции."
     },
     {
       "address": "0x007A4680",
       "name": "TrackStreamer::DetermineStreamingSections",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Формирование общего и индивидуальных наборов секций для игроков."
     },
     {
       "address": "0x007A4850",
       "name": "TrackStreamer::DetermineCurrentZones",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Вычисление зон и признака обновления."
     },
     {
       "address": "0x007A4900",
@@ -1998,137 +1998,137 @@
       "address": "0x007A5530",
       "name": "TrackStreamer::LoadDiscBundle",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Постановка чтения пакета и обновление статусов участников."
     },
     {
       "address": "0x007A5590",
       "name": "TrackStreamer::StartLoadingSections",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Выбор кандидата для загрузки, запуск чтения секции или пакета."
     },
     {
       "address": "0x007A6050",
       "name": "UnloaderScenery",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Разбор выгружаемого чанка и снятие данных секции."
     },
     {
       "address": "0x007A7060",
       "name": "TrackStreamer::HandleMemoryAllocation",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "partial",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Реализована обработка нехватки памяти. В коде оставлен один вызов выгрузки LRU вместо цикла."
     },
     {
       "address": "0x007A7230",
       "name": "TrackStreamer::HandleLoading",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Переходы между фазами распределения и загрузки секций."
     },
     {
       "address": "0x007A73F0",
       "name": "LoaderScenery",
       "subsystem": "Ресурсы",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/assets/scenery.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/assets/scenery.cpp",
+      "note": "Разбор секций, переопределений и иерархии моделей."
     },
     {
       "address": "0x007A7E10",
       "name": "TrackStreamer::ServiceNonGameState",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Вызов обработки загрузки вне игрового режима."
     },
     {
       "address": "0x007A7E30",
       "name": "TrackStreamer::WaitForCurrentLoadingToComplete",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Обработка загрузки до активации всех секций."
     },
     {
       "address": "0x007A7E80",
       "name": "TrackStreamer::IsLoadingInProgress",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Проверка завершения активации секций."
     },
     {
       "address": "0x007A7F10",
       "name": "TrackStreamer::SwitchZones",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Замена зон с деактивацией секций и пересчётом приоритетов."
     },
     {
       "address": "0x007A81B0",
       "name": "TrackStreamer::MakeSpaceInPool",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Освобождение места через выгрузку секций и проверку размера доступного блока."
     },
     {
       "address": "0x007A82E0",
       "name": "TrackStreamer::CheckLoadingBar",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Оценка времени загрузки для показа индикатора."
     },
     {
       "address": "0x007A8570",
       "name": "TrackStreamer::MakeSpaceInPool",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Сохранение отложенного запроса на освобождение места либо немедленная обработка."
     },
     {
       "address": "0x007A85E0",
       "name": "TrackStreamer::ServiceGameState",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Переключение зон и подсчёт объёма неотрисованных секций."
     },
     {
       "address": "0x007A8690",
       "name": "TrackStreamer::RefreshLoading",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Обновление загрузки при разрешённом переключении зон."
     },
     {
       "address": "0x007A8730",
       "name": "TrackStreamer::BlockUntilLoadingComplete",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/streamer.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "Ожидание полного завершения загрузки."
     },
     {
       "address": "0x007A8880",
       "name": "VisibleSectionManager::Loader",
       "subsystem": "Стриминг",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/streamer/sections.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "partial",
+      "source": "src/hyperlib/streamer/sections.cpp",
+      "note": "Разбирает границы и проезжаемые секции. Обработчик visible_section_specifics пуст, поведение EXE для этого чанка не подтверждено."
     },
     {
       "address": "0x007AA370",
@@ -2355,17 +2355,19 @@
       "address": "0x007E6410",
       "name": "FUN_007E6410",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "studied",
+      "source": "docs/RENDER_CAMERA_LIGHTS.md",
+      "module": "анализ",
+      "note": "Выделяет 0x3260 байт перед вызовом 007E55E0 по выгрузке carlights-cleanup."
     },
     {
       "address": "0x007E6F20",
       "name": "FUN_007E6F20",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "studied",
+      "source": "docs/RENDER_CAMERA_LIGHTS.md",
+      "module": "анализ",
+      "note": "Удаляет прежний объект через 007D5280 и очищает слот +BF8 перед заменой."
     },
     {
       "address": "0x007E7270",
@@ -2415,17 +2417,17 @@
       "address": "0x0080E460",
       "name": "WCollisionAssets::WCollisionAssets",
       "subsystem": "Мир",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/world/collision.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/world/collision.cpp",
+      "note": "Конструирование карт объектов и экземпляров коллизий."
     },
     {
       "address": "0x0080E5D0",
       "name": "WCollisionAssets::~WCollisionAssets",
       "subsystem": "Мир",
-      "status": "unknown",
-      "source": "src/hyperlinked/patches/world/collision.cpp",
-      "note": "В исходниках есть переход на адаптер; тело и путь выполнения ещё не сверены для этой карты."
+      "status": "done",
+      "source": "src/hyperlib/world/collision.cpp",
+      "note": "Освобождение карт и записей, для части памяти вызывается оригинальный free."
     },
     {
       "address": "0x00816DF0",
@@ -2455,9 +2457,10 @@
       "address": "0x0087EC30",
       "name": "FUN_0087EC30",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "studied",
+      "source": "docs/RENDER_CAMERA_LIGHTS.md",
+      "module": "анализ",
+      "note": "Итератор конструкторов MSVC. Для массива автомобильных огней обрабатывает две записи по 0x68."
     },
     {
       "address": "0x009C0050",

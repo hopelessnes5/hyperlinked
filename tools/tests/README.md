@@ -1,3 +1,5 @@
+These are reference commands for the existing harnesses. The current project instructions prohibit running builds or mechanical tests.
+
 # Slot pool regression test
 
 From an x86 Visual Studio developer command prompt in the repository root, run:
