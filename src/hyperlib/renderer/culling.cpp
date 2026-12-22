@@ -135,6 +135,37 @@ namespace hyper
         }
     }
 
+    namespace
+    {
+        void count_scenery_submission(view_id id, const geometry::model& model)
+        {
+            if (model.solid == nullptr)
+            {
+                return;
+            }
+
+            // Native statistics group both players together and all six cube faces together.
+            std::uint32_t group = 4u;
+            if (id >= view_id::env_z_pos && id <= view_id::env_y_neg)
+            {
+                group = 3u;
+            }
+            else if (id == view_id::player1_reflection || id == view_id::player2_reflection)
+            {
+                group = 5u;
+            }
+            else if (id == view_id::player1_rvm)
+            {
+                group = 6u;
+            }
+
+            auto& models = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42960);
+            auto& polygons = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42E48);
+            ++models[group];
+            polygons[group] += static_cast<std::uint32_t>(static_cast<std::int16_t>(model.solid->poly_count));
+        }
+    }
+
     void grand_scenery_cull_info::stuff_scenery(const view::instance& view, prepass_flags pass_flags) const
     {
         BENCHMARK();
@@ -329,6 +360,7 @@ namespace hyper
                         }
 
                         view.render(*model, local_world, context, render, nullptr, nullptr);
+                        count_scenery_submission(view.id, *model);
                     }
                 }
             }
@@ -367,17 +399,6 @@ namespace hyper
 
     namespace
     {
-        // 0x0087EAC0 truncates to a signed 64-bit integer and callers use EAX.
-        std::int32_t truncate_render_value(double value)
-        {
-            if (!(value >= -0x1p63 && value < 0x1p63))
-            {
-                return 0; // Low word of the x87 integer indefinite value.
-            }
-
-            return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
-        }
-
         template <typename T>
         std::uint32_t scenery_checksum(const T& value)
         {
@@ -435,7 +456,7 @@ namespace hyper
             // Truncate before shifting, including for negative world coordinates.
             const auto cell = [](float coordinate)
             {
-                return static_cast<std::uint32_t>(truncate_render_value(coordinate)) >> 5;
+                return static_cast<std::uint32_t>(math::truncate_to_int32(coordinate)) >> 5;
             };
             const auto x = cell(info.position.x);
             const auto y = cell(info.position.y);
@@ -856,7 +877,7 @@ namespace hyper
 
             if ((exclude & instance_flags::enable_wind) != 0 && (include & instance_flags::swayable) != 0)
             {
-                const auto phase = truncate_render_value(static_cast<double>(matrix->m41) * 60.0) % 360;
+                const auto phase = math::truncate_to_int32(static_cast<double>(matrix->m41) * 60.0) % 360;
                 grand_scenery_cull_info::create_wind_matrix(cull_info.view, phase, *matrix);
             }
 
@@ -948,7 +969,7 @@ namespace hyper
         {
             pixels *= static_cast<double>(radius) / surface_distance;
         }
-        return truncate_render_value(pixels);
+        return math::truncate_to_int32(pixels);
     }
 
     void grand_scenery_cull_info::create_wind_matrix(const view::instance* view, std::int32_t degrees, matrix4x4& matrix)
@@ -1044,7 +1065,7 @@ namespace hyper
 
             if (marker.fparam > 0.0f)
             {
-                pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(truncate_render_value(marker.fparam));
+                pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(math::truncate_to_int32(marker.fparam));
             }
             else if (marker.iparam == 6)
             {

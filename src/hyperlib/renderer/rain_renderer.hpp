@@ -42,8 +42,8 @@ namespace hyper
         on_screen_rain screen_rain;
         __declspec(align(0x04)) bool no_rain;
         __declspec(align(0x04)) bool no_rain_ahead;
-        __declspec(align(0x04)) bool in_tunnel;
-        __declspec(align(0x04)) bool in_overpass;
+        std::uint32_t in_tunnel;
+        std::uint32_t in_overpass;
         __declspec(align(0x04)) struct track_path_zone* zone;
         char padding_0x0244[8];
         vector3pad out_vex;

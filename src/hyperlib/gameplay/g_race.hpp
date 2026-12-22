@@ -56,7 +56,8 @@ namespace hyper
             bool is_loading;
             play_mode mode;
             context context;
-            char data[0x55B0];
+            void* race_type_source;
+            char data[0x55AC];
 
             static inline status*& instance = *reinterpret_cast<status**>(0x00A98284);
         };

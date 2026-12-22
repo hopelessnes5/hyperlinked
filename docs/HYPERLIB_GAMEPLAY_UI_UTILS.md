@@ -64,9 +64,11 @@
 
 `g_race::mode` перечисляет `none`, `grip`, `high_speed_challenge`, `drag`, `drift`, `count`. `g_race::context` — `quick_race`, `online`, `challenge`, `career`.
 
-`g_race::status` содержит `play_mode` (`roaming`, `racing`), буфер `vtables[0x18]`, массивы `racer_infos[30]` и `lazy_rankings[30]`, `racer_count`, `race_handicap`, `is_loading`, `mode`, `context` и непрозрачный `data[0x55B0]`. `ASSERT_SIZE(g_race::status, 0xBFCC)` фиксирует общий размер. `instance` — указатель по `0x00A98284` (то есть возможен `nullptr`, что и проверяет `is_racing`).
+`g_race::status` содержит `play_mode` (`roaming`, `racing`), буфер `vtables[0x18]`, массивы `racer_infos[30]` и `lazy_rankings[30]`, `racer_count`, `race_handicap`, `is_loading`, `mode`, `context`, `race_type_source` (+0x6A1C) и непрозрачный `data[0x55AC]`. `ASSERT_SIZE(g_race::status, 0xBFCC)` фиксирует общий размер. `instance` — указатель по `0x00A98284` (то есть возможен `nullptr`, что и проверяет `is_racing`).
 
-`is_racing` возвращает `false` при `instance == nullptr`, иначе сравнивает `mode` с `play_mode::racing`. `is_in_pursuit` вызывает `dal::manager::instance.get_integer(0x2B02, in_pursuit, -1, -1, -1)` и возвращает `in_pursuit != 0`; смысл типа `0x2B02` unknown, значение `in_pursuit` не инициализировано до вызова, поэтому корректность зависит от контракта `get_integer` (при неуспехе значение не определено).
+В фильтре отражателей `00750969` проверки `is_drift` (`0047AA00`) и `is_checkpoint` (`0061AAF0`) заново читают `instance`. Если его или `race_type_source` нет, результат ложный. Иначе `006136A0` получает источник через ECX и возвращает тип в EAX. Сравнение идёт с 11 для drift и 6 для checkpoint. Это отдельные идентификаторы, значения `g_race::mode` здесь неприменимы.
+
+`is_racing` требует существующего экземпляра и `mode == play_mode::racing`. По `007509D9` запрос погони начинает с нуля и вызывает `dal::manager::instance.get_integer(0x2B02, in_pursuit, -1, -1, -1)`. Если DAL оставляет выход без записи, погоня считается неактивной.
 
 ### `movie`
 
@@ -132,8 +134,7 @@
 | `0x00A99B9C` | [game_flow.hpp](../src/hyperlib/gameplay/game_flow.hpp) | `game_flow::manager::instance` |
 | `0x0042ADF0` | [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | `gps::render` — вызов оригинала |
 | `0x00A98284` | [g_race.hpp](../src/hyperlib/gameplay/g_race.hpp) | `g_race::status::instance` (указатель) |
-| `0x0047AA00` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | `g_race::status::is_drift` |
-| `0x0061AAF0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | `g_race::status::is_checkpoint` |
+| `0x006136A0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | Чтение типа гонки из `matches_race_type` |
 | `0x00A97BB4` | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | `movie::instance` (указатель) |
 | `0x00B479DC` | [photo.hpp](../src/hyperlib/gameplay/photo.hpp) | `photo::mode::instance` |
 | `0x00743380` | [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | `photo::mode::take_photo` — `__thiscall` |
@@ -149,7 +150,7 @@
 | `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` |
 | `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker`, `utils::get_ticker`, обе перегрузки `get_ticker_difference`, `thread_yield`, `is_drift`, `is_checkpoint`; `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker`, `utils::get_ticker`, обе перегрузки `get_ticker_difference`, `thread_yield`. `is_drift` и `is_checkpoint` содержат собственные проверки с общим нативным чтением типа. `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 
@@ -165,7 +166,7 @@
 ## Нерешённое
 
 - Смысл параметров `a1..a3` во всех методах `dal::i_dal` и значение типа `0x2B02` в `is_in_pursuit` — unknown.
-- Внутренняя структура `racer_info::data[0x384]`, `g_race::status::data[0x55B0]`, `g_race::status::vtables[0x18]` и `movie::data_38_[0x34]` — unknown.
+- Внутренняя структура `racer_info::data[0x384]`, `g_race::status::data[0x55AC]`, `g_race::status::vtables[0x18]` и `movie::data_38_[0x34]` — unknown.
 - Назначение полей `movie::idk_`, а также точная семантика `curr_status_` против `live_status_` — unknown.
 - Смысл `Pad1..Pad3` и фактическое использование `use_matrix`/`camera_matrix` в `trolli` — unknown; реальная потокобезопасность не показана.
 - Аргумент `1u` в `feng_hud::should_rvm_be_visible` и то, что именно означает «rvm» (вероятно, render-vehicle-mirror, но в коде это не подтверждено) — unknown.

@@ -61,7 +61,7 @@ namespace hyper
     public:
         static inline flare_renderer& instance = *reinterpret_cast<flare_renderer*>(0x00B4CF28);
 
-        static inline bool& flare_pool_off = *reinterpret_cast<bool*>(0x00B42F1C);
+        static inline std::uint32_t& flare_pool_off = *reinterpret_cast<std::uint32_t*>(0x00B42F1C);
 
         static inline bool& draw_light_flares = *reinterpret_cast<bool*>(0x00A6C088);
 
@@ -69,12 +69,6 @@ namespace hyper
         static bool flare_pool_inited_;
 
         static std::uint32_t active_flare_count_;
-
-        static bool active_flare_types_[4]; // red, amber, green, generic
-
-        static float active_flare_times_[4]; // red, amber, green, generic
-
-        static float active_flare_blink_[4]; // red, amber, green, generic
 
         static std::uint32_t flare_texture_keys_[5];
 

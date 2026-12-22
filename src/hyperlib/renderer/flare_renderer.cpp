@@ -1,3 +1,4 @@
+#include <cmath>
 #include <hyperlib/global_vars.hpp>
 #include <hyperlib/gameplay/g_race.hpp>
 #include <hyperlib/gameplay/game_flow.hpp>
@@ -11,19 +12,23 @@
 #include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlib/renderer/visual_treatment.hpp>
 
-#define RANDOMIZE_FLARE_TIMINGS
-
 namespace hyper
 {
+    namespace
+    {
+        auto& failed_reservations = *reinterpret_cast<std::uint32_t*>(0x00B42EF8);
+        auto& native_flare_count = *reinterpret_cast<std::uint32_t*>(0x00B42EFC);
+        auto& native_flare_mask = *reinterpret_cast<std::uint32_t*>(0x00B42F00);
+        auto& blink_states = *reinterpret_cast<std::uint32_t(*)[4]>(0x00B42F08);
+        auto& blink_times = *reinterpret_cast<float(*)[4]>(0x00B4CF98);
+        constexpr float blink_periods[] { 0.5f, 0.4f, 0.45f, 0.33f };
+        const auto& filter_pool_flares = *reinterpret_cast<const std::uint32_t*>(0x00A6C08C);
+        const auto& generic_2_enabled = *reinterpret_cast<const std::uint32_t*>(0x00B42F04);
+    }
+
     bool flare_renderer::flare_pool_inited_ = false;
 
     std::uint32_t flare_renderer::active_flare_count_ = 0u;
-
-    bool flare_renderer::active_flare_types_[4]{};
-
-    float flare_renderer::active_flare_times_[4]{};
-
-    float flare_renderer::active_flare_blink_[4] { 0.5f, 0.4f, 0.45f, 1.0f / 3.0f };
 
     std::uint32_t flare_renderer::flare_texture_keys_[5] {
         hashing::bin_const("HEADLIGHTFLAREINNER"),
@@ -188,6 +193,8 @@ namespace hyper
             return &flare_renderer::flare_pool_[count++];
         }
 
+        // Count failed reservations at the capacity of the project's expanded pool.
+        ++failed_reservations;
         return nullptr;
     }
 
@@ -222,22 +229,50 @@ namespace hyper
 
     void flare_renderer::reset()
     {
-        for (std::uint32_t i = 0u; i < std::size(flare_renderer::active_flare_times_); ++i)
+        for (std::uint32_t i = 0u; i < std::size(blink_times); ++i)
         {
-            float& time = flare_renderer::active_flare_times_[i];
-
-            time += global::world_time_elapsed;
-
-            if (time > flare_renderer::active_flare_blink_[i])
+            // Only the first channel is compared before reloading the rounded float.
+            const double elapsed = static_cast<double>(blink_times[i]) + global::world_time_elapsed;
+            blink_times[i] = static_cast<float>(elapsed);
+            if ((i == 0u ? elapsed : blink_times[i]) > blink_periods[i])
             {
-                time = 0.0f;
-
-                flare_renderer::active_flare_types_[i] = !flare_renderer::active_flare_types_[i];
+                blink_times[i] = 0.0f;
+                blink_states[i] = ~blink_states[i];
             }
         }
 
-        flare_renderer::flare_mask_.clear();
+        // The original reservation entry point still owns a separate 300-slot pool.
+        failed_reservations = 0u;
+        native_flare_count = 0u;
+        native_flare_mask = 0u;
         flare_renderer::active_flare_count_ = 0u;
+        flare_renderer::flare_mask_.clear();
+    }
+
+    namespace
+    {
+        bool passes_flare_filter(flare::type type)
+        {
+            if (filter_pool_flares == 0u)
+            {
+                return true;
+            }
+
+            if (type == flare::type::generic_2)
+            {
+                return generic_2_enabled != 0u;
+            }
+            if (type != flare::type::catseye_red)
+            {
+                return true;
+            }
+
+            // Each native mode query expects a race instance. Pursuit is queried independently.
+            const bool drift = g_race::status::is_drift();
+            const bool checkpoint = g_race::status::is_checkpoint();
+            const bool racing = g_race::status::is_racing();
+            return g_race::status::is_in_pursuit() || (racing && !checkpoint && !drift);
+        }
     }
 
     void flare_renderer::submit_pool_flares(const view::instance& view)
@@ -249,15 +284,16 @@ namespace hyper
             return;
         }
 
-        view_id id = view.id;
-
-        std::uint32_t mask = 1u << static_cast<std::uint32_t>(id);
-
-        const camera* camera = view.camera;
-
-        float scaling = math::clamp((camera->velocity_key.position.magnitude() - 30.0f) * 0.02f, 0.0f, 1.0f);
-
-        float horiz_scaling = scaling * scaling;
+        const view_id id = view.id;
+        const auto mask = 1u << static_cast<std::uint32_t>(id);
+        const bool glow = id == view_id::player1_glow || id == view_id::player2_glow;
+        const auto& velocity = view.camera->velocity_key.position;
+        const double x = velocity.x;
+        const double y = velocity.y;
+        const double z = velocity.z;
+        const float speed_scale = static_cast<float>((std::sqrt(x * x + y * y + z * z) - 30.0) * 0.02f);
+        const float scaling = speed_scale > 0.0f ? math::min(speed_scale, 1.0f) : 0.0f;
+        const float horiz_scaling = scaling * scaling;
 
         for (std::uint32_t i = 0u; i < flare_renderer::active_flare_count_; ++i)
         {
@@ -265,53 +301,38 @@ namespace hyper
 
             bool can_render = true;
 
-            bool not_glow = id != view_id::player1_glow && id != view_id::player2_glow;
-
             switch (flare.type)
             {
                 case flare::type::catseye_red:
-                    can_render = not_glow && ((g_race::status::is_racing() && !g_race::status::is_checkpoint() && !g_race::status::is_drift()) || g_race::status::is_in_pursuit());
-                    break;
-
                 case flare::type::catseye_orange:
-                    can_render = not_glow;
-                    break;
-
-                case flare::type::generic_2:
-                    can_render = *reinterpret_cast<bool*>(0x00B42F04);
+                    can_render = !glow;
                     break;
 
                 case flare::type::blinking_red:
-                    can_render = not_glow && flare_renderer::active_flare_types_[0];
+                    can_render = !glow && blink_states[0] != 0u;
                     break;
 
                 case flare::type::blinking_green:
-                    can_render = not_glow && flare_renderer::active_flare_types_[2];
+                    can_render = !glow && blink_states[2] != 0u;
                     break;
 
-#if defined(RANDOMIZE_FLARE_TIMINGS)
                 case flare::type::blinking_amber:
-                    can_render = not_glow && flare_renderer::active_flare_types_[static_cast<std::uint32_t>(::fabs(flare.position.x)) & 0x03u];
-                    break;
-
                 case flare::type::generic_8:
-                    can_render = not_glow && flare_renderer::active_flare_types_[static_cast<std::uint32_t>(::fabs(flare.position.x)) & 0x03u];
+                {
+                    const auto phase = std::abs(math::truncate_to_int32(flare.position.x) % 4);
+                    can_render = !glow && blink_states[phase] != 0u;
                     break;
-#else
-                case flare::type::blinking_amber:
-                    can_render = not_glow && flare_renderer::active_flare_types_[1];
-                    break;
-
-                case flare::type::generic_8:
-                    can_render = not_glow && flare_renderer::active_flare_types_[2];
-                    break;
-#endif
+                }
             }
 
-            if (can_render && (flare_renderer::flare_bits_[i] & mask) != 0)
+            if (!can_render || !passes_flare_filter(flare.type))
             {
-                float intensity = flare.type == flare::type::sun_flare ? view::instance::views[view_id::player1].get_flare_intensity() : 1.0f;
+                continue;
+            }
 
+            const float intensity = flare.type == flare::type::sun_flare ? view::instance::views[view_id::player1].get_flare_intensity() : 1.0f;
+            if ((flare_renderer::flare_bits_[i] & mask) != 0)
+            {
                 switch (id)
                 {
                     case view_id::player1_rvm:

@@ -1113,6 +1113,17 @@ namespace hyper
             return static_cast<std::uint16_t>(static_cast<std::int32_t>(degrees * 65536.0f) / 360);
         }
 
+        // 0x0087EAC0 truncates to a signed 64-bit integer. These callers consume the low 32 bits.
+        inline static auto truncate_to_int32(double value) -> std::int32_t
+        {
+            if (!(value >= -0x1p63 && value < 0x1p63))
+            {
+                return 0; // Low 32 bits of the x87 integer indefinite value.
+            }
+
+            return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+        }
+
         inline static auto float_bits(float value) -> std::uint32_t
         {
             return *reinterpret_cast<std::uint32_t*>(&value);
