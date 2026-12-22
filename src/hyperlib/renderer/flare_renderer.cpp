@@ -28,6 +28,11 @@ namespace hyper
         // 0x0074D330 / 0x0074D3A1 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea):
         // reflection-flare extend factor written by native before param_2/param_3 gate and early returns.
         auto& reflection_extend_flare_factor = *reinterpret_cast<float*>(0x00A6B984);
+
+        // 0x0074D330 / 0x74DB52,0x74DB70,0x74DB83 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea):
+        // Native stores effective intensity in DAT_00B42E80: initial param_4 at 0x74DB52, then pow(dot,params->power)
+        // result at 0x74DB70 when flags&4, clamped to 1.0f at 0x74DB83; later size/color reads use 0x00B42E80 (16 xrefs, 3 writes).
+        auto& flare_intensity = *reinterpret_cast<float*>(0x00B42E80);
     }
 
     bool flare_renderer::flare_pool_inited_ = false;
@@ -645,19 +650,34 @@ namespace hyper
 
                         if (render_type == flare::render::refl)
                         {
+                            // 0x74DAEE..0x74DB43 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea): native one-time init
+                            // DAT_00B4CFC8 bit0 / DAT_00B4CFC4 via 0x005824B0(0x3394FE62=hash("HEADLIGHTGLOW"), ECX=0x00B4CFB8) when param_6==2;
+                            // equivalent to tex_id=2 + flare_texture_keys_[2] (same hash). Non-refl native reads (&DAT_00B4BD1C)[texture_id*4]
+                            // (16-byte records, dword0=key); project uses flare_texture_keys_[params->texture_id] (5 keys) — table match inferred, not byte-proven (BSS).
                             tex_id = 2u; // HEADLIGHTGLOW forced
                         }
 
                         std::uint32_t texture_key = flare_renderer::flare_texture_keys_[tex_id];
 
+                        // 0x74DB43..0x74DB49: TEST EAX,EAX / JZ 0x74E10F skips intensity, 0x00B42E80
+                        // write and commit when the texture key is zero, continuing the params loop.
+                        if (texture_key == 0u)
+                        {
+                            continue;
+                        }
+
                         float intensity = intensity_scale;
 
-                        if ((flag & (flare::flags::uni_directional | flare::flags::bi_directional)) != 0)
+                        // 0x74DB57: native tests flags & 4 (uni_directional) only; flags & 1 (bi_directional) is fabs(dot) at 0x74D985.
+                        if ((flag & flare::flags::uni_directional) != 0)
                         {
                             intensity *= ::pow(dot_product, params->power);
 
                             intensity = math::min(intensity, 1.0f);
                         }
+
+                        // 0x74DB52/0x74DB70/0x74DB83 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea): write effective intensity to 0x00B42E80 before size/color reads.
+                        flare_intensity = intensity;
 
                         float flare_size = math::lerp(params->min_size, params->max_size, intensity);
 
@@ -748,6 +768,9 @@ namespace hyper
                                 }
                             }
 
+                            // 0x00749D00 (ev_506428146a6cc4310d00cd1e6b8103b201dd084af21ecc40f9b194141be0b3e0, THIS=0x00B4CF28, 8 stack args):
+                            // writes 4 vertices stride 0xB0; brightness `(type==13 || type>16)` matches (lamppost || >=blinking_amber),
+                            // 0x009C9DFC=0.017453292f matches degree_angle*0.017453292f. Correspondence by these invariants; byte-level pool format not proven.
                             flare_renderer::instance.commit(true_flare_pos, texture_key, type, flare_color, horizontal_scale, vertical_scale, degree_angle);
                         }
                     }

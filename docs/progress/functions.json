@@ -1380,7 +1380,7 @@
       "subsystem": "Камера и свет",
       "status": "partial",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Контракт подтверждён свежим REA: __cdecl, 10 stack-аргументов, caller cleans 0x28, 9x return 0 и 1x return 1; все 3 вызывающих (74E230/750AAA/7CC641) не читают EAX. Первый сектор принят в flare_renderer.cpp: запись 00A6B984 при render::refl до gate и defensive camera guard; 00816DF0 (RET 0xC, возврат 0/1, пишет *param_2) оставлен мостом с осознанным различием на отказе. Полное тело ещё не реконструировано."
+      "note": "Контракт: __cdecl 10 аргументов, 9x return 0 / 1x return 1 (EAX не читается вызывающими). В flare_renderer.cpp приняты два сектора: запись 00A6B984 и defensive camera guard; запись эффективной интенсивности 00B42E80, guard texture_key==0 (0x74DB43) и исправление маски pow на flags&4 (0x74DB57). Refl one-time init 0x00B4CFC4/0x3394FE62 и граница 0x00749D00/commit сверены по инвариантам. Полное тело ещё не реконструировано."
     },
     {
       "address": "0x0074E350",
