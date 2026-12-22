@@ -1,6 +1,7 @@
 #include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlib/assets/lights.hpp>
 #include <cstddef>
+#include <cmath>
 #include <cstring>
 
 namespace hyper
@@ -40,11 +41,10 @@ namespace hyper
         }
 
         template <typename Visitor>
-        void visit_render_objects(std::uintptr_t list, std::uintptr_t count, Visitor visit)
+        void visit_render_objects(std::uintptr_t list, std::uintptr_t count, Visitor visit, bool count_first = false)
         {
             // Both native loops retain the cursor but reload the end after each virtual call.
             // Only the first pass reads its initial count before the array base.
-            const bool count_first = list == world_object_list;
             auto size = count_first ? read_game_value<std::uint32_t>(count) : 0u;
             auto base = read_game_value<std::uintptr_t>(list);
             if (!count_first)
@@ -68,13 +68,215 @@ namespace hyper
             {
                 const auto table = read_game_value<std::uintptr_t>(object);
                 read_game_value<render>(table + 0x0Cu)(reinterpret_cast<void*>(object), view, reflection);
-            });
+            }, true);
+        }
+
+        bool hidden_by_camera(const view::instance& view, std::uintptr_t object)
+        {
+            const auto head = reinterpret_cast<std::uintptr_t>(&view.camera_mover_list);
+            const auto link = read_game_value<std::uintptr_t>(head);
+            if (link == head || link == 0 || link == sizeof(void*))
+            {
+                return false;
+            }
+
+            const auto mover = link - sizeof(void*);
+            const auto table = read_game_value<std::uintptr_t>(mover);
+            using predicate = bool(__thiscall*)(std::uintptr_t);
+            using lookup = std::uintptr_t(__thiscall*)(std::uintptr_t);
+            if (read_game_value<predicate>(table + 0x30)(mover))
+            {
+                return false;
+            }
+            const auto current_table = read_game_value<std::uintptr_t>(mover);
+            const auto target = read_game_value<lookup>(current_table + 0x10)(mover);
+            return target && read_game_value<std::uint32_t>(target) == read_game_value<std::uint32_t>(object + 0x2C);
+        }
+
+        // The native frame allocator reserves a full slot but only XYZ are written.
+        auto reserve_flare_position() -> vector3*
+        {
+            constexpr std::uintptr_t cursor = 0x00A8FF34;
+            constexpr std::uintptr_t end = 0x00A8FF38;
+            constexpr std::uintptr_t overflow = 0x00A8FF44;
+            constexpr std::uintptr_t missing_bytes = 0x00A8FF48;
+            const auto slot = read_game_value<std::uintptr_t>(cursor);
+            if (slot + 16u >= read_game_value<std::uintptr_t>(end))
+            {
+                write_game_value(overflow, 1u);
+                write_game_value(missing_bytes, read_game_value<std::uint32_t>(missing_bytes) + 16u);
+                return nullptr;
+            }
+            write_game_value(cursor, slot + 16u);
+            return reinterpret_cast<vector3*>(slot);
+        }
+
+        using submit_flares = void(__thiscall*)(std::uintptr_t, const view::instance&, vector3*, matrix4x4*,
+            std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+        constexpr std::uintptr_t flare_submission = 0x007CBC40;
+
+        using copy_transform = void(__cdecl*)(matrix4x4*, const matrix4x4*);
+
+        struct flare_history
+        {
+            std::uintptr_t owner;
+
+            auto index() const -> std::int16_t { return read_game_value<std::int16_t>(owner + 0x330); }
+            auto count() const -> std::int16_t { return read_game_value<std::int16_t>(owner + 0x332); }
+            auto transform(int i) const -> matrix4x4* { return reinterpret_cast<matrix4x4*>(owner + 0x240 + i * 64); }
+            auto position(int i) const -> std::uintptr_t { return owner + 0x300 + i * 16; }
+
+            void append(const matrix4x4& matrix, const vector3& point) const
+            {
+                auto next = index();
+                if (next < 0)
+                {
+                    next = 0;
+                }
+                next = static_cast<std::int16_t>(next + 1);
+                write_game_value(owner + 0x330, next < count() ? next : std::int16_t{0});
+                // The native copy passes the middle two floats of each row through x87.
+                call_function<copy_transform>(0x0044B400)(transform(index()), &matrix);
+                write_game_value(position(index()), point);
+            }
+
+            void draw(const view::instance& view, int length) const
+            {
+                constexpr std::uintptr_t subdivisions = 0x00A732A8;
+                for (int remaining = length; remaining > 0; --remaining)
+                {
+                    const int start = index() + remaining + 1;
+                    const int first = start % length;
+                    const auto from = position(first);
+                    const auto a = read_game_value<vector3>(from);
+                    const auto b = read_game_value<vector3>(position((start + 1) % length));
+                    const vector3 delta(b.x - a.x, b.y - a.y, b.z - a.z);
+                    for (int step = 0; step < read_game_value<int>(subdivisions); )
+                    {
+                        const float t = static_cast<float>(static_cast<double>(++step) / read_game_value<int>(subdivisions));
+                        if (auto* point = reserve_flare_position())
+                        {
+                            const auto base = read_game_value<vector3>(from);
+                            // Only the Z product is rounded to float before adding the origin.
+                            point->x = static_cast<float>(base.x + static_cast<double>(delta.x) * t);
+                            point->y = static_cast<float>(base.y + static_cast<double>(delta.y) * t);
+                            point->z = base.z + static_cast<float>(delta.z * t);
+                            call_function<submit_flares>(flare_submission)(owner, view, point, transform(first), 8, 0, 2, 1);
+                        }
+                    }
+                }
+            }
+        };
+
+        void render_object_flares(std::uintptr_t object, const view::instance& view, bool reflection, std::uint32_t flags)
+        {
+            if (read_game_value<std::uint8_t>(object + 0x60) || read_game_value<std::uint32_t>(object + 0x24) != 3)
+            {
+                return;
+            }
+            const auto owner = read_game_value<std::uintptr_t>(object + 0x40);
+            if (!owner)
+            {
+                return;
+            }
+            alignas(16) matrix4x4 matrix;
+            using get_transform = void(__thiscall*)(std::uintptr_t, matrix4x4*);
+            const auto table = read_game_value<std::uintptr_t>(object);
+            read_game_value<get_transform>(table + 0x18)(object, &matrix);
+            alignas(16) vector3 point(matrix.m41, matrix.m42, matrix.m43);
+            if (hidden_by_camera(view, object))
+            {
+                return;
+            }
+            const auto settings = read_game_value<std::uintptr_t>(object + 0x3C);
+            const bool enabled = !settings || read_game_value<std::uint32_t>(settings + 0x478) != 0;
+            call_function<submit_flares>(flare_submission)(owner, view, &point, &matrix, 0, reflection, flags, enabled);
+            const flare_history history{read_game_value<std::uintptr_t>(object + 0x40)};
+            if (reflection)
+            {
+                return;
+            }
+            if (view.id == view_id::player1 || view.id == view_id::player2)
+            {
+                history.append(matrix, point);
+            }
+            const auto motion = read_game_value<vector3>(read_game_value<std::uintptr_t>(object + 0x34));
+            const int length = flare_history{owner}.count();
+            const double x = motion.x, y = motion.y, z = motion.z;
+            if (std::sqrt(x * x + y * y + z * z) > read_game_value<float>(0x009C7950) &&
+                read_game_value<std::uint32_t>(owner + 0x13D8))
+            {
+                history.draw(view, length);
+            }
+        }
+
+        void reflect_frontend_car(std::uintptr_t car, matrix4x4& matrix, vector3& point)
+        {
+            const auto dimensions = read_game_value<std::uintptr_t>(car + 0x3F0);
+            const auto placement = read_game_value<std::uintptr_t>(car + 0x324C);
+            const auto offset = read_game_value<vector3>(0x00A7A5A0);
+            const double x = static_cast<double>(point.x) + offset.x;
+            const double y = static_cast<double>(point.y) + offset.y;
+            point.z += offset.z;
+            matrix.m31 = -matrix.m31;
+            matrix.m32 = -matrix.m32;
+            matrix.m33 = -matrix.m33;
+
+            const double height = static_cast<double>(read_game_value<float>(dimensions + 0x480)) *
+                read_game_value<float>(0x009C87F0);
+            const double distance = read_game_value<float>(placement + 0x110) - (height + height);
+            point.x = static_cast<float>(x + matrix.m31 * distance);
+            point.y = static_cast<float>(y + static_cast<float>(matrix.m32 * distance));
+            point.z += static_cast<float>(matrix.m33 * distance);
+        }
+
+        void render_frontend_car(std::uintptr_t node, std::uintptr_t car, const view::instance& view, bool reflection)
+        {
+            const auto parameter = read_game_value<std::uint32_t>(car + 0x30C8);
+            const auto source = reinterpret_cast<matrix4x4*>(node + 0xC10);
+            alignas(16) matrix4x4 matrix;
+            call_function<copy_transform>(0x0044B400)(&matrix, source);
+            alignas(16) auto point = read_game_value<vector3>(node + 0xC00);
+            if (reflection)
+            {
+                reflect_frontend_car(car, matrix, point);
+            }
+
+            // Shift the stored transform, leaving the snapshot for this submission unchanged.
+            const double shift = read_game_value<float>(0x009C7950);
+            source->m41 = static_cast<float>(source->m41 - source->m31 * shift);
+            source->m42 = static_cast<float>(source->m42 - source->m32 * shift);
+            source->m43 = static_cast<float>(source->m43 - source->m33 * shift);
+
+            using submit = void(__thiscall*)(std::uintptr_t, const view::instance&, vector3*, matrix4x4*,
+                std::uintptr_t, std::uintptr_t, std::uintptr_t, std::uint32_t, std::uint32_t,
+                std::uint32_t, float, std::uint32_t, std::uint32_t);
+            call_function<submit>(0x007DE460)(car, view, &point, &matrix, node + 0xC50, node + 0xD50,
+                node + 0xC50, reflection, 0, reflection, 1.0f, parameter, parameter);
         }
     }
 
     void vehicle_render_conn::render_fe(const view::instance& view, bool reflection)
     {
-        call_function<void(__cdecl*)(const view::instance&, std::uint32_t)>(0x007E0F00)(view, reflection);
+        if (!read_game_value<std::uint32_t>(0x00A73008))
+        {
+            return;
+        }
+        using get_state = std::uint32_t(__thiscall*)(std::uintptr_t);
+        if (reflection && call_function<get_state>(0x00572BA0)(read_game_value<std::uintptr_t>(0x00A97A7C)) == 5)
+        {
+            return;
+        }
+        call_function<std::uint32_t(__cdecl*)()>(0x0070FB50)();
+        constexpr std::uintptr_t head = 0x00B77970;
+        for (auto node = read_game_value<std::uintptr_t>(head); node != head; node = read_game_value<std::uintptr_t>(node))
+        {
+            const auto car = read_game_value<std::uintptr_t>(node + 0xBF8);
+            if (car && read_game_value<std::uint32_t>(node + 0xE54))
+            {
+                render_frontend_car(node, car, view, reflection);
+            }
+        }
     }
 
     void vehicle_render_conn::render_world(const view::instance& view, bool reflection)
@@ -91,7 +293,20 @@ namespace hyper
 
     void vehicle_render_conn::render_flares(const view::instance& view, bool reflection, std::uint32_t reflection_flags)
     {
-        call_function<void(__cdecl*)(const view::instance&, std::uint32_t, std::uint32_t)>(0x007CCAD0)(view, reflection, reflection_flags);
+        // Preserve the existing optional update replacement. Leave unknown call sites to the native pass.
+        constexpr std::uintptr_t site = 0x007CCADF;
+        const auto target = site + 5u + read_game_value<std::uint32_t>(site + 1u);
+        if (read_game_value<std::uint8_t>(site) != 0xE8 ||
+            (target != original_update && target != reinterpret_cast<std::uintptr_t>(&update_world_car_lights)))
+        {
+            call_function<void(__cdecl*)(const view::instance&, std::uint32_t, std::uint32_t)>(0x007CCAD0)(view, reflection, reflection_flags);
+            return;
+        }
+        call_function<void(__cdecl*)()>(target)();
+        visit_render_objects(world_object_list, world_object_count, [&](std::uintptr_t object)
+        {
+            render_object_flares(object, view, reflection, reflection_flags);
+        });
     }
 
     void __cdecl vehicle_render_conn::update_world_car_lights()
