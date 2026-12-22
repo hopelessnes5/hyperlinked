@@ -568,8 +568,9 @@
       "address": "0x00605240",
       "name": "fast_mem::core_alloc",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт подтверждён байтами канонического PE: при allocator_==0 вызов 0x00477230(size,0) (bMalloc), иначе vtable+0 с цепочкой start_from_bottom(1)->debug_name->none; ret 8. Проектная _DEBUG-ветка malloc_debug — осознанное отличие."
     },
     {
       "address": "0x006052F0",
