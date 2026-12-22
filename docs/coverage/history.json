@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      192,
+      193,
       321
     ],
     "partial": [
@@ -35,7 +35,7 @@
       321
     ],
     "studied": [
-      18,
+      17,
       321
     ],
     "unknown": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        27,
+        28,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        13,
+        12,
         61
       ],
       "Мир": [
@@ -301,7 +301,6 @@
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
       "0x007CB6F0 · FUN_007CB6F0 · Изучено",
-      "0x007CBC40 · FUN_007CBC40 · Изучено",
       "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
@@ -1023,10 +1022,10 @@
     },
     {
       "date": "2026-12-22",
-      "commit": "8c08d7fb20fa0a58b865cecbbb7c7d1b7d53d6b2",
+      "commit": "f22595461ef7c020126c5c7e6743f5dc05484adb",
       "values": {
         "done": [
-          192,
+          193,
           321
         ],
         "partial": [
@@ -1034,7 +1033,7 @@
           321
         ],
         "studied": [
-          18,
+          17,
           321
         ],
         "unknown": [
@@ -1065,7 +1064,7 @@
             9
           ],
           "Камера и свет": [
-            27,
+            28,
             61
           ],
           "Мир": [
@@ -1133,7 +1132,7 @@
             9
           ],
           "Камера и свет": [
-            13,
+            12,
             61
           ],
           "Мир": [
@@ -3797,10 +3796,10 @@
       "image": "NFSC",
       "address": "0x007CBC40",
       "group": "Камера и свет",
-      "module": "RENDER CAMERA LIGHTS",
-      "name": "FUN_007CBC40",
-      "status": "studied",
-      "source": "docs/RENDER_CAMERA_LIGHTS.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::point_owner::flare_submission_body",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
