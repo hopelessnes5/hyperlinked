@@ -27,19 +27,19 @@
   ],
   "current": {
     "done": [
-      184,
+      188,
       321
     ],
     "partial": [
-      43,
+      44,
       321
     ],
     "studied": [
-      19,
+      16,
       321
     ],
     "unknown": [
-      75,
+      73,
       321
     ]
   },
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        21,
+        25,
         61
       ],
       "Мир": [
@@ -100,7 +100,7 @@
         9
       ],
       "Камера и свет": [
-        9,
+        10,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        14,
+        11,
         61
       ],
       "Мир": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        17,
+        15,
         61
       ],
       "Мир": [
@@ -286,13 +286,11 @@
       "0x00710B10 · visual_treatment_enabled · Изучено",
       "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Только адрес",
       "0x00716060 · Проверка shadow bbox относительно frustum · Только адрес",
-      "0x007381A0 · Внутренний запрос источников света · Изучено",
+      "0x007381A0 · light_renderer::query_light_internal · Частично",
       "0x0073A120 · flare_renderer::get_next_flare · Частично",
       "0x0073A170 · eInitLightFlarePool · Частично",
       "0x0073A1F0 · flare_renderer::reset · Частично",
       "0x0073FA00 · Преобразование младших тетрад цвета в float · Изучено",
-      "0x007461E0 · Добавление пакета в динамический список · Изучено",
-      "0x00746210 · Отвязка узла динамического списка · Изучено",
       "0x0074A380 · Настройка камеры фары · Частично",
       "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
       "0x0074D330 · eRenderLightFlare · Частично",
@@ -303,14 +301,12 @@
       "0x007AE710 · Чтение флагов выбора камеры фары · Изучено",
       "0x007AE740 · Чтение байтов цвета объекта · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
-      "0x007BF7C0 · FUN_007BF7C0 · Только адрес",
       "0x007BF810 · update_car_lights · Частично",
       "0x007C93F0 · FUN_007C93F0 · Только адрес",
       "0x007CB6F0 · FUN_007CB6F0 · Только адрес",
       "0x007CB9F0 · FUN_007CB9F0 · Только адрес",
       "0x007CBC40 · FUN_007CBC40 · Только адрес",
       "0x007CC670 · FUN_007CC670 · Только адрес",
-      "0x007CCA20 · vehicle_render_conn::render_world · Только адрес",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Изучено",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
       "0x007D9A50 · FUN_007D9A50 · Только адрес",
@@ -1031,22 +1027,22 @@
     },
     {
       "date": "2026-12-22",
-      "commit": "d643442fd773cbcc67ea43c30f4de7166f4a30cc",
+      "commit": "c8a61c2dda3acd8acc57fe6d4e9583992c06d224",
       "values": {
         "done": [
-          184,
+          188,
           321
         ],
         "partial": [
-          43,
+          44,
           321
         ],
         "studied": [
-          19,
+          16,
           321
         ],
         "unknown": [
-          75,
+          73,
           321
         ]
       },
@@ -1073,7 +1069,7 @@
             9
           ],
           "Камера и свет": [
-            21,
+            25,
             61
           ],
           "Мир": [
@@ -1107,7 +1103,7 @@
             9
           ],
           "Камера и свет": [
-            9,
+            10,
             61
           ],
           "Мир": [
@@ -1141,7 +1137,7 @@
             9
           ],
           "Камера и свет": [
-            14,
+            11,
             61
           ],
           "Мир": [
@@ -1175,7 +1171,7 @@
             9
           ],
           "Камера и свет": [
-            17,
+            15,
             61
           ],
           "Мир": [
@@ -2536,10 +2532,10 @@
       "image": "NFSC",
       "address": "0x007381A0",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Внутренний запрос источников света",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "light renderer",
+      "name": "light_renderer::query_light_internal",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/light_renderer.cpp"
     },
     {
       "image": "NFSC",
@@ -2672,8 +2668,8 @@
       "address": "0x007461E0",
       "group": "Камера и свет",
       "module": "lights",
-      "name": "Добавление пакета в динамический список",
-      "status": "studied",
+      "name": "light::dynamic_pack::link",
+      "status": "done",
       "source": "src/hyperlib/assets/lights.cpp"
     },
     {
@@ -2681,8 +2677,8 @@
       "address": "0x00746210",
       "group": "Камера и свет",
       "module": "lights",
-      "name": "Отвязка узла динамического списка",
-      "status": "studied",
+      "name": "light::dynamic_pack::unlink",
+      "status": "done",
       "source": "src/hyperlib/assets/lights.cpp"
     },
     {
@@ -3751,10 +3747,10 @@
       "image": "NFSC",
       "address": "0x007BF7C0",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007BF7C0",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "render_world_objects",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
@@ -3825,7 +3821,7 @@
       "group": "Камера и свет",
       "module": "vehicle render conn",
       "name": "vehicle_render_conn::render_world",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
