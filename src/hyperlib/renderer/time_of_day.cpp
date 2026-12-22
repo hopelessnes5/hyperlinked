@@ -19,7 +19,8 @@ namespace hyper
         auto& minimum_sun_height = *reinterpret_cast<float*>(0x009F2E88);
         auto& cloud_intensity_override = *reinterpret_cast<float*>(0x00A7AD38);
         auto& frame_delta = *reinterpret_cast<float*>(0x00A99A5C);          // per-frame time delta; exact owner not yet identified
-        auto& render_state_flag = *reinterpret_cast<std::uint8_t*>(0x00B74DF9);     // flag at +0x29 of the renderer state object 0x00B74DD0
+        // The object at 0x00B74DD0 holds OnlineRacer slots. Only the effect on time is known.
+        const auto& fixed_time_flag = *reinterpret_cast<const std::uint8_t*>(0x00B74DF9);
 
         float sin_radians(float radians)
         {
@@ -147,7 +148,7 @@ namespace hyper
             ? 0.35f
             : 0.05f;
 
-        if (render_state_flag != 0u)
+        if (fixed_time_flag != 0u)
         {
             this->current_time_of_day = 0.5f;
         }

@@ -727,6 +727,150 @@ namespace hyper
         this->reset_filter_params();
     }
 
+    namespace
+    {
+        constexpr size_t insertion_limit = 28u;
+
+        std::int32_t technique_level(const effect::technique* entry)
+        {
+            return static_cast<std::int32_t>(entry->detail_level);
+        }
+
+        // Sink the hole to a leaf, then lift the saved entry. Ties select the
+        // left child on descent and move the saved entry up on ascent.
+        void adjust_technique_heap(effect::technique** entries, size_t count, size_t root)
+        {
+            auto* saved = entries[root];
+            size_t hole = root;
+            while (hole < count / 2u)
+            {
+                size_t child = 2u * hole + 1u;
+                if (child + 1u < count && technique_level(entries[child + 1u]) < technique_level(entries[child]))
+                {
+                    ++child;
+                }
+                entries[hole] = entries[child];
+                hole = child;
+            }
+
+            while (hole > root)
+            {
+                const size_t parent = (hole - 1u) / 2u;
+                if (technique_level(entries[parent]) < technique_level(saved))
+                {
+                    break;
+                }
+                entries[hole] = entries[parent];
+                hole = parent;
+            }
+            entries[hole] = saved;
+        }
+
+        bool partition_techniques(effect::technique** entries, size_t count, size_t depth)
+        {
+            if (depth == 0u)
+            {
+                for (size_t parent = count / 2u; parent != 0u; --parent)
+                {
+                    adjust_technique_heap(entries, count, parent - 1u);
+                }
+                while (count > 1u)
+                {
+                    --count;
+                    std::swap(entries[0], entries[count]);
+                    adjust_technique_heap(entries, count, 0u);
+                }
+                return true;
+            }
+            if (count <= insertion_limit)
+            {
+                return true;
+            }
+
+            const auto first = technique_level(entries[0]);
+            const auto middle = technique_level(entries[count / 2u]);
+            const auto last = technique_level(entries[count - 1u]);
+            const auto pivot = math::clamp(middle, math::min(first, last), math::max(first, last));
+
+            // Both native scans skip equal levels. Missing a strict stop is
+            // possible even with a median pivot, notably for a uniform table.
+            size_t left = 0u;
+            size_t right = count;
+            for (;;)
+            {
+                while (left < count && technique_level(entries[left]) >= pivot)
+                {
+                    ++left;
+                }
+                while (right != 0u && technique_level(entries[right - 1u]) <= pivot)
+                {
+                    --right;
+                }
+                if (left == count || right == 0u)
+                {
+                    return false;
+                }
+                --right;
+                if (left >= right)
+                {
+                    break;
+                }
+                std::swap(entries[left], entries[right]);
+                ++left;
+            }
+
+            return partition_techniques(entries + left, count - left, depth - 1u)
+                && partition_techniques(entries, left, depth - 1u);
+        }
+
+        bool order_large_technique_table(effect::table& table, eastl::vector<effect::technique>& scratch)
+        {
+            // Keep the input intact until every unguarded native scan has a valid stop.
+            eastl::vector<effect::technique*> order;
+            order.reserve(table.size());
+            for (auto& entry : table)
+            {
+                order.push_back(&entry);
+            }
+
+            size_t depth = 0u;
+            for (size_t size = order.size(); size > 1u; size >>= 1u)
+            {
+                depth += 2u;
+            }
+            if (!partition_techniques(order.data(), order.size(), depth))
+            {
+                return false;
+            }
+
+            for (size_t i = 1u; i < order.size(); ++i)
+            {
+                auto* key = order[i];
+                size_t position = i;
+                while (position > 0u && technique_level(key) >= technique_level(order[position - 1u]))
+                {
+                    order[position] = order[position - 1u];
+                    --position;
+                }
+                if (i >= insertion_limit && position == 0u)
+                {
+                    return false; // The tail pass would read before the first entry.
+                }
+                order[position] = key;
+            }
+
+            for (size_t i = 0u; i < order.size(); ++i)
+            {
+                scratch[i] = std::move(*order[i]);
+            }
+            for (size_t i = 0u; i < order.size(); ++i)
+            {
+                table[i] = std::move(scratch[i]);
+            }
+            return true;
+        }
+    }
+
     void effect::recompute_techniques_by_detail(std::uint32_t detail_level)
     {
         eastl::vector<technique> all_techniques;
@@ -764,9 +908,7 @@ namespace hyper
 
         // The native final insertion pass handles the whole range up to 28
         // entries and puts a new entry before existing equal detail levels.
-        // Its larger-range partition can scan past the live range on equal
-        // keys, so keep a bounded fallback whose tie order may differ.
-        if (supported_count <= 28u)
+        if (supported_count <= insertion_limit)
         {
             technique* const first = this->supported_table_.begin();
             technique* const last = this->supported_table_.end();
@@ -789,8 +931,9 @@ namespace hyper
                 }
             }
         }
-        else
+        else if (!order_large_technique_table(this->supported_table_, all_techniques))
         {
+            // No defined native tie order when a scan escapes its range.
             std::stable_sort(this->supported_table_.begin(), this->supported_table_.end(), [](const technique& lhs, const technique& rhs) -> bool
             {
                 return static_cast<std::int32_t>(lhs.detail_level) > static_cast<std::int32_t>(rhs.detail_level);
