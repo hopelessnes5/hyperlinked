@@ -2,6 +2,7 @@
 #include <hyperlib/assets/lights.hpp>
 #include <hyperlib/assets/geometry.hpp>
 #include <hyperlib/memory/fast_mem.hpp>
+#include <hyperlib/math.hpp>
 #include <cstddef>
 #include <cmath>
 #include <cstring>
@@ -376,6 +377,80 @@ namespace hyper
             call_function<submit>(0x007DE460)(car, view, &point, &matrix, node + 0xC50, node + 0xD50,
                 node + 0xC50, reflection, 0, reflection, 1.0f, parameter, parameter);
         }
+    }
+
+    // 0x007CBC40 (image base 0x00400000), confirmed pulse-intensity branches only.
+    // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
+    // Not wired into existing call paths.
+    auto vehicle_render_conn::flare_pulse_intensity(std::uint32_t key, float base, float phase,
+        float period_a, float period_b, float offset, float& pulsed_state) -> float
+    {
+        constexpr float zero = 0.0f;            // 0x009C248C
+        constexpr float one = 1.0f;             // 0x009C2478
+        constexpr float gate = 0.2f;            // 0x009C7950
+        constexpr float two_pi = 6.2831855f;    // 0x009EEBE8 (2π)
+        constexpr float half_pi = 1.5707964f;   // 0x009C33B8 (π/2)
+
+        auto pulse = [&](bool update_state) -> float
+        {
+            // 0x7CC22C/0x7CC2CE/0x7CC386/0x7CC544: sin((2π / period_a) * phase + π/2) via 0x0046DCD0.
+            // 0x7CC252/0x7CC2F4/0x7CC3AC/0x7CC56A: sin((2π / period_b) * phase + offset + π/2) via 0x0046DCD0.
+            const float sin1 = math::sin((two_pi / period_a) * phase + half_pi);
+            const float sin2 = math::sin((two_pi / period_b) * phase + offset + half_pi);
+            float intensity;
+            if (sin2 <= gate) // 0x7CC257/0x7CC2F9/0x7CC3B1/0x7CC56F: FCOMP 0.2f, JNZ on <= (C0/C3)
+            {
+                intensity = zero * base; // 0x7CC280/0x7CC31E/0x7CC3D6/0x7CC595
+            }
+            else
+            {
+                intensity = sin1 * sin1 * base; // 0x7CC267/0x7CC309/0x7CC3C1/0x7CC57F
+            }
+            if (update_state)
+            {
+                // 0x7CC273/0x7CC28A (0x1E4150B4, fStack_50) and 0x7CC58B/0x7CC59F (0xE662C161, fStack_44).
+                pulsed_state = intensity;
+            }
+            return intensity;
+        };
+
+        float intensity;
+        switch (key)
+        {
+        case 0x41489594u:
+            // 0x7CC1C0 compare / 0x7CC297 branch: base is fStack_50, state is not updated.
+            intensity = pulse(false);
+            break;
+        case 0x1E4150B4u:
+            // 0x7CC1D1 compare / 0x7CC1F6 branch: base is fStack_50, result is written to fStack_50 and intensity.
+            intensity = pulse(true);
+            break;
+        case 0x6A52A241u:
+            // 0x7CC331 compare / 0x7CC350 branch: base is fStack_44.
+            // Native stores intensity only (0x7CC3CD/0x7CC3E0 FSTP [ESP+0x14]); it does not update fStack_44.
+            intensity = pulse(false);
+            break;
+        case 0xE662C161u:
+            // 0x7CC502 compare / 0x7CC50D branch: base is fStack_44, result is written to fStack_44 and intensity.
+            intensity = pulse(true);
+            break;
+        case 0x28CD78F5u:
+            // 0x7CC1D3/0x7CC5EF: intensity is forced to 1.0f.
+            return one;
+        default:
+            return zero;
+        }
+
+        // 0x7CC5CD..0x7CC5F7: skip when intensity <= 0.0f or unordered (NaN); clamp when intensity > 1.0f.
+        if (!(intensity > zero))
+        {
+            return zero;
+        }
+        if (intensity > one)
+        {
+            return one;
+        }
+        return intensity;
     }
 
     void vehicle_render_conn::point_list::clear()
