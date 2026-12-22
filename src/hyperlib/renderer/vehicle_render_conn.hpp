@@ -27,6 +27,13 @@ namespace hyper
             // Builds the owner's position-marker node list at +0x458/+0x45C from tagged model slots.
             // Not wired into existing call paths.
             void collect_position_marker_nodes();
+
+            // 0x007CBC40 (image base 0x00400000), __thiscall (ECX=owner), 7 stack args, RET 0x1C.
+            // Full flare-selection/submission body. Not wired into existing call paths.
+            // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
+            void flare_submission_body(std::uintptr_t context, const vector3* position, const matrix4x4* transform,
+                std::uint32_t mode_mask, std::uint32_t reflection_flag, std::uint32_t node_mask,
+                std::uint32_t fallback_flag);
         };
 
         static void render_fe(const view::instance& view, bool reflection);

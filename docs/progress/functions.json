@@ -2240,11 +2240,11 @@
     },
     {
       "address": "0x007CBC40",
-      "name": "FUN_007CBC40",
+      "name": "vehicle_render_conn::point_owner::flare_submission_body",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RENDER_CAMERA_LIGHTS.md",
-      "note": "Семь аргументов по RET 1C; все подтверждённые ветви диспетчера и 10-аргументный submit перенесены в vehicle_render_conn::{flare_pulse_intensity,flare_node_intensity,flare_submit_node} без подключения к путям. Полное тело, префильтр и x87-точность не восстановлены."
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Полное тело 0x007CBC40: префильтр, слот 00A8FF34/38/44/48, обход owner+0x458, фильтр типов, счётчики и вызовы flare_node_intensity/flare_submit_node. Не подключено к путям; внешние нативные callee (0075CF60/0044B400/007BE170/00559C60/0070FB50/00559BD0/007C2890/007AE010/0074D330) учитываются отдельно; x87-точность не доказана."
     },
     {
       "address": "0x007CC670",

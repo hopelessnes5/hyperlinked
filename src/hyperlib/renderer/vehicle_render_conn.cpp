@@ -787,6 +787,282 @@ namespace hyper
         } while (slot_index >= 0); // 0x7CBC29..0x7CBC2D
     }
 
+    // 0x007CBC40 (image base 0x00400000), __thiscall (ECX=owner), 7 stack args, RET 0x1C.
+    // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
+    // Full flare-selection/submission body. Not wired into existing call paths.
+    void vehicle_render_conn::point_owner::flare_submission_body(std::uintptr_t context, const vector3* position,
+        const matrix4x4* transform, std::uint32_t mode_mask, std::uint32_t reflection_flag,
+        std::uint32_t node_mask, std::uint32_t fallback_flag)
+    {
+        const auto owner = reinterpret_cast<std::uintptr_t>(this);
+
+        // 0x7CBC49..0x7CBC91: optional camera-mover gate through intrusive list at context+0x44.
+        const auto head = read_game_value<std::uintptr_t>(context + 0x44u);
+        const auto candidate = read_game_value<std::uintptr_t>(head);
+        if (candidate != head && candidate != 0u && candidate != 4u)
+        {
+            const auto entry = (candidate == head || candidate == 0u) ? 0u : (candidate - 4u);
+            const auto cv = call_function<std::uint8_t(__thiscall*)(std::uintptr_t)>(
+                read_game_value<std::uintptr_t>(read_game_value<std::uintptr_t>(entry) + 0x2Cu))(entry);
+            if (cv == 0u && read_game_value<std::uintptr_t>(read_game_value<std::uintptr_t>(owner + 0x3F0u) + 0x478u) == 0u)
+            {
+                return;
+            }
+        }
+
+        // 0x7CBC97..0x7CBCB1: phase = (float)(FUN_0075CF60() + owner+0x33C).
+        const float phase = static_cast<float>(call_function<long double(__cdecl*)()>(0x0075CF60)() +
+            static_cast<long double>(read_game_value<float>(owner + 0x33Cu)));
+
+        // 0x7CBCA2..0x7CBD11: frame-pool slot reservation and transform/position copy.
+        const auto slot = read_game_value<std::uintptr_t>(0x00A8FF34u);
+        const auto next = slot + 0x40u;
+        if (read_game_value<std::uintptr_t>(0x00A8FF38u) <= next)
+        {
+            write_game_value(0x00A8FF44u, 1u);
+            write_game_value(0x00A8FF48u, read_game_value<std::uint32_t>(0x00A8FF48u) + 0x40u);
+            return;
+        }
+        if (slot == 0u)
+        {
+            write_game_value(0x00A8FF34u, next);
+            return;
+        }
+        write_game_value(0x00A8FF34u, next);
+        call_function<void(__cdecl*)(std::uintptr_t, const matrix4x4*)>(0x0044B400)(slot, transform);
+        write_game_value(slot + 0x30u, position->x);
+        write_game_value(slot + 0x34u, position->y);
+        write_game_value(slot + 0x38u, position->z);
+        write_game_value(slot + 0x3Cu, 1.0f);
+
+        // 0x7CBD11..0x7CBD31: distance gate source.
+        const auto d = read_game_value<std::uintptr_t>(0x00B4B054u);
+        const std::uint32_t gate_val = (d == 0x00B4B054u || d == 0u || (d - 4u) == 0u) ? fallback_flag : 1u;
+
+        // 0x7CBD34..0x7CBDD8: reflection camera proximity/depth gate and optional FUN_007BE170.
+        if (reflection_flag != 0u && gate_val != 0u)
+        {
+            const float limit = (read_game_value<std::uint32_t>(0x00B4D964u) == 0u) ? 10.0f : 100.0f; // 009C6BF0 / 009EEFBC
+            const auto camera = read_game_value<std::uintptr_t>(context + 0x40u);
+            const float dx = read_game_value<float>(camera + 0x40u) - position->x;
+            const float dy = read_game_value<float>(camera + 0x44u) - position->y;
+            const float dz = read_game_value<float>(camera + 0x48u) - position->z;
+            if (std::sqrt(dx * dx + dy * dy + dz * dz) < 200.0f && // 009CBBA0
+                position->z < read_game_value<float>(camera + 0x48u) - limit &&
+                read_game_value<std::uint32_t>(0x00B4D964u) == 0u)
+            {
+                return;
+            }
+            const auto owner_flags = read_game_value<std::uint32_t>(owner + 0x30C0u);
+            if ((owner_flags & 3u) == 3u)
+            {
+                call_function<void(__thiscall*)(std::uintptr_t, std::uintptr_t, std::uintptr_t, std::uint32_t)>(0x007BE170)(
+                    owner, context, slot, 0u);
+            }
+        }
+
+        // 0x7CBDD8..0x7CBDF9: hidden-counter increment.
+        const auto owner_3f4 = read_game_value<std::uintptr_t>(owner + 0x3F4u);
+        if (owner_3f4 != 0u &&
+            read_game_value<std::int32_t>(owner_3f4 + 0x94u) == 1 &&
+            (read_game_value<std::uint32_t>(owner + 0x30C0u) & 0x1000u) != 0u)
+        {
+            write_game_value(context + 0x68u, read_game_value<std::int32_t>(context + 0x68u) + 1);
+        }
+
+        // 0x7CBDFC..0x7CBE2D: LOD gate.
+        std::int32_t lod = call_function<std::int32_t(__cdecl*)(const vector3*, std::uintptr_t)>(0x00559C60)(
+            position, read_game_value<std::uintptr_t>(owner + 0x30D8u));
+        if (call_function<std::int32_t(__cdecl*)()>(0x0070FB50)() == 3)
+        {
+            // 0x7CBE1C..0x7CBE25: FILD+CALL 0087EAC0 (_ftol2). Float-cast is an equivalent C form;
+            // exact x87 rounding is not reproduced here.
+            lod = static_cast<std::int32_t>(static_cast<float>(lod));
+        }
+        if (lod < read_game_value<std::int32_t>(context + 0x2Cu))
+        {
+            return;
+        }
+
+        // 0x7CBE33..0x7CBE4B: visibility/clip test (thunk 0x00559BD0 -> 0x0071B630).
+        if (call_function<std::int32_t(__thiscall*)(std::uintptr_t, std::uintptr_t, std::uintptr_t, std::uintptr_t)>(0x00559BD0)(
+                context, owner + 0x370u, owner + 0x380u, slot) == 0)
+        {
+            return;
+        }
+
+        // 0x7CBE51..0x7CBE6C: filter code from owner+0x3F0 table.
+        const auto table = read_game_value<std::uintptr_t>(owner + 0x3F0u);
+        const auto filter_code = read_game_value<std::int32_t>(
+            read_game_value<std::uintptr_t>(table) * 0xD0u + read_game_value<std::uintptr_t>(0x00B74CCCu) + 0x94u);
+
+        // 0x7CBE6C..0x7CBEA3: local state initialization.
+        const bool filter_is_two = (filter_code == 2);
+        float f64 = 0.0f;
+        float f60 = 0.0f;
+        if (read_game_value<std::uint32_t>(0x00B4D964u) == 0u)
+        {
+            f64 = 1.0f;
+            f60 = 1.0f;
+        }
+        float f54 = 0.5f;
+        float f4c = 0.0f;
+        float f48 = 0.5f;
+        float f5c = 0.0f;
+        float f58 = 0.0f;
+        float f50 = 0.0f;
+        float f44 = 0.0f;
+        float f3c = 0.0f;
+        bool use_alt_gate = false;
+
+        // 0x7CBEA3..0x7CBF36: mode_mask OR from globals.
+        std::uint32_t mode = mode_mask;
+        if (read_game_value<std::uint32_t>(0x00B74C14u) != 0u) mode |= 1u;
+        if (read_game_value<std::uint32_t>(0x00B74C1Cu) != 0u) mode |= 2u;
+        if (read_game_value<std::uint32_t>(0x00B74C24u) != 0u) mode |= 4u;
+        if (read_game_value<std::uint32_t>(0x00B74C18u) != 0u) mode |= 8u;
+        if (read_game_value<std::uint32_t>(0x00B74C20u) != 0u) mode |= 0x10u;
+        if (read_game_value<std::uint32_t>(0x00B74C28u) != 0u) mode |= 0x20u;
+
+        // 0x7CBF36..0x7CC0FB: intensity/phase banks from mode and owner flags (uVar1=owner+0x30C0, uVar3_30c4=owner+0x30C4).
+        if ((mode & 1u) != 0u)
+        {
+            f64 = f64 + 1.0f; // 009C2478
+            f60 = f60 + 1.0f; // 009C2478
+        }
+        else if ((mode & 8u) != 0u)
+        {
+            f64 = 0.0f;
+            f60 = 0.0f;
+        }
+        else
+        {
+            const auto flags30c0 = read_game_value<std::uint32_t>(owner + 0x30C0u);
+            const auto flags30c4 = read_game_value<std::uint32_t>(owner + 0x30C4u);
+            if ((flags30c0 & 1u) != 0u) f64 = 1.0f;
+            if ((flags30c4 & 1u) != 0u) f64 = 0.0f;
+            if ((flags30c0 & 2u) != 0u) f60 = 1.0f;
+            if ((flags30c4 & 2u) != 0u) f60 = 0.0f;
+        }
+
+        const auto flags30c0 = read_game_value<std::uint32_t>(owner + 0x30C0u);
+        const auto flags30c4 = read_game_value<std::uint32_t>(owner + 0x30C4u);
+        const bool u15 = (flags30c0 & 0x40u) != 0u;
+        const bool u14 = (flags30c4 & 0x40u) != 0u;
+        if (u15) f5c = 1.0f;
+        if (u14) f5c = 0.0f;
+        if (u15) f58 = 1.0f;
+        if (u14) f58 = 0.0f;
+
+        if ((mode & 2u) != 0u)
+        {
+            f54 = 1.5f;
+            f4c = 1.0f;
+            f48 = 1.5f;
+        }
+        else if ((mode & 0x10u) != 0u)
+        {
+            f54 = 0.0f;
+            f48 = 0.0f;
+            f4c = 0.0f;
+        }
+        else
+        {
+            if ((flags30c0 & 0x8u) != 0u) f54 = 16.5f;
+            if ((flags30c4 & 0x8u) != 0u) f54 = 0.0f;
+            if ((flags30c0 & 0x10u) != 0u) f48 = 16.5f;
+            if ((flags30c4 & 0x10u) != 0u) f48 = 0.0f;
+            if ((flags30c0 & 0x20u) != 0u) f4c = 16.5f;
+            if ((flags30c4 & 0x20u) != 0u) f4c = 0.0f;
+        }
+
+        if (u15) f5c = f5c + 16.0f; // 009CD7A8
+        if (u14) f5c = 0.0f;
+        if ((flags30c0 & 0x80u) != 0u) f58 = f58 + 16.0f; // 009CD7A8
+        if ((flags30c4 & 0x80u) != 0u) f58 = 0.0f;
+
+        if ((flags30c0 & 0x1000u) != 0u) f50 = read_game_value<float>(0x00A7323Cu);
+        if ((flags30c0 & 0x2000u) != 0u) f44 = read_game_value<float>(0x00A73240u);
+        if ((flags30c0 & 0x4000u) != 0u)
+        {
+            f3c = read_game_value<float>(0x00A73244u);
+            use_alt_gate = true;
+        }
+        if ((flags30c4 & 0x1000u) != 0u) f50 = 0.0f;
+        if ((flags30c4 & 0x2000u) != 0u) f44 = 0.0f;
+        if ((flags30c4 & 0x4000u) != 0u) f3c = 0.0f;
+
+        // 0x7CC108..0x7CC11A: optional pre-pass on table+0x268.
+        if (table != 0u)
+        {
+            const auto node_268 = read_game_value<std::uintptr_t>(table + 0x268u);
+            if (node_268 != 0u)
+            {
+                call_function<void(__thiscall*)(std::uintptr_t)>(0x007C2890)(node_268);
+            }
+        }
+
+        // 0x7CC11F..0x7CC146: phase factor and node-list walk setup.
+        const float phase_factor = static_cast<float>(call_function<long double(__cdecl*)(float, std::uint32_t)>(0x007AE010)(phase, 0u));
+        const auto sentinel = owner + 0x458u;
+        auto node = read_game_value<std::uintptr_t>(sentinel);
+        std::int32_t node_index = 0;
+
+        // 0x7CC14B..0x7CC65A: node loop.
+        while (node != sentinel)
+        {
+            const auto key = read_game_value<std::uint32_t>(node + 0x08u);
+            auto type = read_game_value<std::uint8_t>(node + 0x2Cu);
+
+            // 0x7CC162..0x7CC177: filter_code == 2 forces type 1 -> 2 in-node.
+            if (filter_is_two && type == 1u)
+            {
+                write_game_value(node + 0x2Cu, std::uint8_t{2u});
+                type = 2u;
+            }
+
+            // 0x7CC177..0x7CC1A4: node_mask/type filter (no node_index increment on skip).
+            const bool pass_mask2 = (node_mask & 2u) == 0u || type == 1u;
+            const bool pass_mask1 = (node_mask & 1u) == 0u || (type > 4u && type < 13u);
+            if (pass_mask2 && pass_mask1)
+            {
+                // 0x7CC1AF..0x7CC507: counter increments (native increments only in taken key branches).
+                if (key == 0x41489594u || key == 0x1E4150B4u || key == 0x6A52A241u || key == 0xE662C161u || key == 0xB4348DBAu)
+                {
+                    const auto old = read_game_value<std::int32_t>(0x00B77B70u);
+                    const auto den = read_game_value<std::int32_t>(0x00A73250u);
+                    write_game_value(0x00B77B70u, (old + 1) % den);
+                }
+                if (key == 0xB4348DBAu)
+                {
+                    const auto old = read_game_value<std::int32_t>(0x00B77B6Cu);
+                    const auto den = read_game_value<std::int32_t>(0x00A73250u);
+                    write_game_value(0x00B77B6Cu, (old + 1) % den);
+                }
+
+                // 0x7CC1AF..0x7CC5F7: per-node intensity selection/clamp.
+                const float intensity = vehicle_render_conn::flare_node_intensity(
+                    key, phase, phase_factor, use_alt_gate, node_index,
+                    read_game_value<float>(0x00B77940u), read_game_value<float>(0x00B7504Cu),
+                    read_game_value<float>(0x00B74C58u), read_game_value<float>(0x00B75074u),
+                    f54, f58, f5c, f48, f4c, f64, f60, f50, f44, f3c,
+                    f50, f44);
+
+                // 0x7CC5CD..0x7CC646: submit when intensity > 0.0f.
+                if (intensity > 0.0f)
+                {
+                    vehicle_render_conn::flare_submit_node(context, node, slot, intensity, reflection_flag, node_mask, owner);
+                }
+
+                // 0x7CC649: node_index increments only for nodes that passed mask filter.
+                ++node_index;
+            }
+
+            // 0x7CC64D..0x7CC65A: advance to next node.
+            node = read_game_value<std::uintptr_t>(node);
+        }
+    }
+
     void vehicle_render_conn::render_fe(const view::instance& view, bool reflection)
     {
         if (!read_game_value<std::uint32_t>(0x00A73008))
