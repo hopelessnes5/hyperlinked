@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      197,
+      199,
       321
     ],
     "partial": [
-      42,
+      40,
       321
     ],
     "studied": [
@@ -46,7 +46,7 @@
   "groups": {
     "done": {
       "Память": [
-        44,
+        46,
         57
       ],
       "Игровые системы и UI": [
@@ -80,7 +80,7 @@
     },
     "partial": {
       "Память": [
-        8,
+        6,
         57
       ],
       "Игровые системы и UI": [
@@ -193,9 +193,7 @@
       "0x00557FF0 · frame_pool::free_buffers · Только адрес",
       "0x00558040 · frame_pool::reset_buffers · Только адрес",
       "0x006052F0 · fast_mem::split_or_expand · Частично",
-      "0x00609D20 · fast_mem::core_setup · Частично",
-      "0x0060A020 · fast_mem::create_block · Частично",
-      "0x00698FB0 · fast_mem::emergency_initialization · Частично"
+      "0x0060A020 · fast_mem::create_block · Частично"
     ],
     "Игровые системы и UI": [
       "0x0042ADF0 · gps::render · Только адрес",
@@ -1178,14 +1176,14 @@
     },
     {
       "date": "2026-12-23",
-      "commit": "c22c6b894343e66e3ae9cb9636d48f1e02230e43",
+      "commit": "63483c1a207c3e7f83774edcd56f9a35f798c83a",
       "values": {
         "done": [
-          197,
+          199,
           321
         ],
         "partial": [
-          42,
+          40,
           321
         ],
         "studied": [
@@ -1200,7 +1198,7 @@
       "groups": {
         "done": {
           "Память": [
-            44,
+            46,
             57
           ],
           "Игровые системы и UI": [
@@ -1234,7 +1232,7 @@
         },
         "partial": {
           "Память": [
-            8,
+            6,
             57
           ],
           "Игровые системы и UI": [
@@ -2019,7 +2017,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::core_setup",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -2082,7 +2080,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::emergency_initialization",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
