@@ -11,7 +11,7 @@
 | Файл | Роль | Ключевые типы/функции |
 | --- | --- | --- |
 | [collision.hpp](../src/hyperlib/world/collision.hpp) | Структуры коллизийного мира: перечисления, треугольники, инстансы, объекты, триггеры, упаковки секций и реестр ассетов. | `collision`, `collision::manager`, `collision::triangle`, `collision::collider`, `collision::instance`, `collision::object`, `collision::trigger`, `collision::pack`, `collision::assets` |
-| [collision.cpp](../src/hyperlib/world/collision.cpp) | Реализация `manager::get_world_height_at_point_rigorous` через оригинальную функцию и конструктор/деструктор `assets` (аллокация карт, массива упаковок, хуки). | `collision::manager::get_world_height_at_point_rigorous`, `collision::assets::assets`, `collision::assets::~assets`, `collision::assets::ctor`, `collision::assets::dtor` |
+| [collision.cpp](../src/hyperlib/world/collision.cpp) | Самостоятельное тело `manager::get_world_height_at_point_rigorous` (`0x00816DF0`) и конструктор/деструктор `assets` (аллокация карт, массива упаковок, хуки). | `collision::manager::get_world_height_at_point_rigorous`, `collision::assets::assets`, `collision::assets::~assets`, `collision::assets::ctor`, `collision::assets::dtor` |
 | [grid.hpp](../src/hyperlib/world/grid.hpp) | Пространственная сетка мира: узлы, острова, менеджер сетки и построитель `maker`. | `grid`, `grid::elem_type`, `grid::node`, `grid::island`, `grid::manager`, `grid::maker` |
 | [grid.cpp](../src/hyperlib/world/grid.cpp) | Заготовка для `grid::maker::set_start_position`. | `grid::maker::set_start_position` |
 | [physics.hpp](../src/hyperlib/world/physics.hpp) | Пустой каркас класса физики. | `physics` |
@@ -55,7 +55,7 @@
 Перечисленное ниже — точки перехода к оригинальному бинарнику; восстановленное поведение вокруг них реализовано в исходниках.
 
 `collision.cpp`:
-- `0x00816DF0` — `collision::manager::get_world_height_at_point_rigorous` (`__thiscall`).
+- `0x00816DF0` — `collision::manager::get_world_height_at_point_rigorous`: самостоятельное тело с внешними нативными callee `0x00816D30` (быстрый запрос), `0x00404A20` (инициализация 0x58-байтного результата) и `0x00814D70` (SEH-raycast fallback); контракты и оговорки — в [очереди](RECONSTRUCTION_QUEUE.md).
 - `0x00812879`, `0x00812B89` (`WCollisionMgr::GetInstanceListGuts`), `0x00812E69` (`WCollisionMgr::GetObjectListGuts`) — адреса, куда через `hook::set<std::uint16_t>` записывается `pack::pack_count` (в конструкторе) и `0u` (в деструкторе).
 
 `world.cpp`:

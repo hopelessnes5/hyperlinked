@@ -2446,9 +2446,9 @@
       "address": "0x00816DF0",
       "name": "collision::manager::get_world_height_at_point_rigorous",
       "subsystem": "Мир",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/world/collision.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Мост заменён самостоятельным телом по ev_e4971c55 (native_00816df0.txt): guard grid::maker::instance/the_grid @00B77EB8, fast path 00816D30, fallback ray {x,y-2,z,1,x,y+1000,z,1} + 00404A20 (result 0x58) + 00814D70(context{0,3},ray,result,1), hit=result[0x51]==1, height=result+0x04, normal=result+0x10 только при успехе. Внешние callee 00816D30/00404A20/00814D70 учитываются отдельно; полный layout результата/контекста сверх наблюдаемых offset, поведение callee и x87-точность не доказаны. Вызывающий 0074D330 игнорирует возврат (его caller-side политика отдельна)."
     },
     {
       "address": "0x0083F110",

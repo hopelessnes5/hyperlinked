@@ -2,12 +2,67 @@
 #include <hyperlib/memory/fast_mem.hpp>
 #include <hyperlib/streamer/sections.hpp>
 #include <hyperlib/world/collision.hpp>
+#include <hyperlib/world/grid.hpp>
 
 namespace hyper
 {
     bool collision::manager::get_world_height_at_point_rigorous(const vector3& point, float& height, vector3* normal)
     {
-        return call_function<bool(__thiscall*)(collision::manager*, const vector3*, float*, vector3*)>(0x00816DF0)(this, &point, &height, normal);
+        // 0x00816DF0 (RET 0xC, 3 stack args).
+        // Evidence: ev_e4971c556da8bd20b79a75eae91ece0745397116e6792c328d74342c4470a079
+        // (rea-temp/native_00816df0.txt, 134 asm lines; world-height-rigorous-2026-12-23.json).
+        auto* maker = *reinterpret_cast<grid::maker**>(0x00B77EB8); // 0x00816DF0..0x00816DFD
+        if (maker == nullptr || maker->the_grid == nullptr) // 0x00816DFB..0x00816E0C (JZ / CMP [EAX],0)
+        {
+            return false;
+        }
+
+        // Fast path: 0x00816D30(point, height, normal), RET 0xC, 3 stack args, ECX not read.
+        // Evidence: ev_38b0e14638564e59c3ce28a22f06060bc36e7ce6aa93d53ce2bd933984a465ab (62 instructions).
+        const auto get_world_height_fast =
+            call_function<bool(__stdcall*)(const vector3*, float*, vector3*)>(0x00816D30);
+        if (get_world_height_fast(&point, &height, normal)) // 0x00816E2A..0x00816E31
+        {
+            return true; // 0x00816EEE..0x00816EF9
+        }
+
+        // Fallback ray: {p.x, p.y - 2.0f, p.z, 1.0f, p.x, p.y + 1000.0f, p.z, 1.0f}.
+        // 2.0f @ 0x009C5DA8 (0x00816E47), 1000.0f @ 0x009C6B88 (0x00816E6D).
+        float ray[8] {}; // 0x00816E37..0x00816E93
+        ray[0] = point.x;
+        ray[1] = point.y - 2.0f;
+        ray[2] = point.z;
+        ray[3] = 1.0f;
+        ray[4] = point.x;
+        ray[5] = point.y + 1000.0f;
+        ray[6] = point.z;
+        ray[7] = 1.0f;
+
+        // Result buffer (0x58 bytes), initialized by 0x00404A20 (ECX = result, __thiscall void).
+        // Evidence: ev_805a3c3342656aeca3e03ed4ea850450f1d9b8481798bd3d6ff9cfd6195644aa (48 instructions).
+        std::uint8_t result[0x58] {}; // 0x00816E69
+        call_function<void(__thiscall*)(void*)>(0x00404A20)(result); // 0x00816E97
+
+        // Context {0, 3} passed as ECX to 0x00814D70(ray, result, 1), RET 0xC, 3 stack args.
+        // Callee: writes *(uint32*)(ECX+4)=flags, *(uint8*)(result+0x51)=0 then 1 on hit,
+        // *(float*)(result+0x04)=height, *(vector3*)(result+0x10)=normal.
+        // Evidence: ev_39d2b6f25f952842f6370c8487bc799e9128d5f4fd0edac3b904978a185681f7 (261 instructions).
+        std::uint32_t context[2] { 0u, 3u }; // 0x00816EAC/0x00816EB4
+        call_function<void(__thiscall*)(void*, const float*, void*, std::int32_t)>(0x00814D70)(context, ray, result, 1); // 0x00816EBC
+
+        const std::uint8_t hit = result[0x51]; // 0x00816EC1
+        if (hit != 1u) // 0x00816EC8..0x00816ECE (TEST AL,AL; JZ fail; CMP AL,1; JNZ fail)
+        {
+            return false; // 0x00816EFC..0x00816F07 (*height not written)
+        }
+
+        height = *reinterpret_cast<const float*>(result + 0x04); // 0x00816ED2..0x00816ED6
+        if (normal != nullptr) // 0x00816ED0/0x00816ED8
+        {
+            *normal = *reinterpret_cast<const vector3*>(result + 0x10); // 0x00816EDA..0x00816EEB
+        }
+
+        return true; // 0x00816EEE..0x00816EF9
     }
 
     void collision::assets::ctor(assets& ref)
