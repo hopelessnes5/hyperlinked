@@ -145,6 +145,18 @@ namespace hyper
         return true;
     }
 
+    // Native 0x006052F0 (fast_mem::split_or_expand), evidence ev_fe305433d054f1076fc35554628ce8dc3ac7edab6f2d119b76e62e1c9d821541.
+    // Instruction listing ev_1b1a3be10e5a556347819aebff5e79691462e2ef314c5c3741404cc067aba148 (29 instructions, RET 0x4).
+    // Native signature: __thiscall bool(/*unused stack arg*/); the stack size argument is not read by the native body.
+    // Native path: if expansion_size_ (+0x104) != 0 && locks_ (+0x108) == 0:
+    //   desc = 0x00605240(core_alloc)(expansion_size_, name_ (+0x100));
+    //   if desc != nullptr: desc->next = block_ (+0x110), desc->size = expansion_size_,
+    //     block_ = desc, bytes_ (+0x114) = expansion_size_, used_ (+0x118) = 0x10, return 1;
+    // else return 0.
+    // Native has no capacity check (no `size <= expansion_size_ - sizeof(block_desc)` guard).
+    // Project defensive difference (not native): before core_alloc, reject when expansion_size_ < sizeof(block_desc) or
+    // size > expansion_size_ - sizeof(block_desc); this uses the `size` parameter that native ignores.
+    // Separate dependency: 0x00605240 (core_alloc) contract confirmed separately (static disassembly, rea-temp/native_00605240.txt).
     bool fast_mem::split_or_expand(std::uint32_t size)
     {
         if (this->expansion_size_ != 0u && this->locks_ == 0u)
@@ -173,6 +185,29 @@ namespace hyper
         return false;
     }
 
+    // Native 0x0060A020 (fast_mem::create_block), evidence ev_73a6ce9d079ab8c8b4c829fd00492a62b9cb287c58f7fccee7caacae250d2385.
+    // Instruction listing ev_7d6f3ff139b6d350f152316a3fd8949fb209043e7cb2727ffa489bda23a0661d (84 instructions, RET 0x4).
+    // Native signature: __thiscall uint(param_1 = list_index).
+    // Native path: if inited_ (+0x10C) == 0: 0x00698FB0(&bytes_ (+0x114), &name_ (+0x100), &expansion_size_ (+0x104), &alloc_over_ (+0x32C)),
+    //   then 0x00609D20(); block_size = (param_1 + 1) * 0x10;
+    //   if ((block_size & (block_size - 1)) != 0) return 0x00609F50(block_size);
+    //   else: if (param_1 > 0 && (used_ (+0x118) & 0x1F) != 0) call 0x00609F50(0x10) (on failure: XOR AL,AL; RET 4);
+    //   if (param_1 > 1) call 0x00609F50(0x20) up to 3 times while (used_ & 0x3F) != 0;
+    //   if (param_1 > 3) call 0x00609F50(0x40) while (((block_size - 1) & 0x7F) & used_) != 0;
+    //   then return 0x00609F50(block_size).
+    // Native checks padding returns by AL only (TEST AL,AL / char cast); on padding failure returns uVar3 & 0xFFFFFF00
+    // (AL cleared, upper EAX bytes not zeroed; native 0x00609F50 also sets AL only on success). Native has no post-init
+    // checks of inited_/block_/used_ alignment (used_ & 0xF),
+    // no full-EAX padding return normalization, and no pre-fit/salvage loop.
+    // Project defensive differences (not native, commit 6d44afa "Correct fast memory alignment across expansions"):
+    // (1) early return when !inited_ || block_ == nullptr || !is_aligned(used_, 0x10) after init();
+    // (2) pre-fit check `padding = (align - used_%align)%align; padding <= available && block_size <= available - padding`
+    //     before alignment calls, with failure when any padding call returns false;
+    // (3) salvage loop draining tail as 0x20/0x10 instead of native direct assign_to_free(block_size) on shortage;
+    // (4) check fresh_padding + block_size before split_or_expand instead of native implicit expansion without alignment accounting;
+    // (5) return false (full EAX = 0) on refusal instead of native XOR AL,AL only.
+    // Separate dependencies (contracts tracked separately): 0x00605240 (core_alloc), 0x00609F50 (assign_to_free),
+    // 0x00698FB0 (emergency_initialization), 0x00609D20 (core_setup), 0x006052F0 (split_or_expand, this file).
     bool fast_mem::create_block(std::uint32_t list_index)
     {
         this->init();

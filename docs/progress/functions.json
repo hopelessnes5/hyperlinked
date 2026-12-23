@@ -576,8 +576,9 @@
       "address": "0x006052F0",
       "name": "fast_mem::split_or_expand",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт 0x006052F0 (ev_fe305433..., инструкции ev_1b1a3be..., 29 инструкций, RET 0x4) сверён: __thiscall bool с нечитаемым стековым аргументом; при expansion_size_!=0 && locks_==0 core_alloc 0x00605240, запись next/size/block_/bytes_/used_=0x10, return AL. Проектное защитное отличие (not native): отказ до core_alloc при expansion_size_<sizeof(block_desc) или size>expansion_size_-sizeof(block_desc), использует игнорируемый нативом аргумент. Внешняя зависимость 0x00605240 (done) учтена отдельно."
     },
     {
       "address": "0x00609D20",
@@ -599,8 +600,9 @@
       "address": "0x0060A020",
       "name": "fast_mem::create_block",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт 0x0060A020 (ev_73a6ce9d..., инструкции ev_7d6f3ff..., 84 инструкции, RET 0x4) сверён: lazy init 00698FB0/00609D20, block_size=(idx+1)*0x10, non-pow2 -> assign_to_free, паддинги 0x10/0x20(<=3)/0x40, финальный assign_to_free(block_size); проверка паддингов по AL, XOR AL,AL при отказе. Пять намеренных защитных отличий commit 6d44afa (not native): post-init guard, pre-fit, salvage 0x20/0x10, fresh_padding+block_size перед split_or_expand, полный bool вместо AL only. Внешние callee 00605240/00609F50/00698FB0/00609D20/006052F0 учтены отдельно."
     },
     {
       "address": "0x0060BA70",
