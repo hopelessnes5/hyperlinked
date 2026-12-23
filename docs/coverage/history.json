@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      195,
+      196,
       321
     ],
     "partial": [
-      44,
+      43,
       321
     ],
     "studied": [
@@ -46,7 +46,7 @@
   "groups": {
     "done": {
       "Память": [
-        42,
+        43,
         57
       ],
       "Игровые системы и UI": [
@@ -80,7 +80,7 @@
     },
     "partial": {
       "Память": [
-        10,
+        9,
         57
       ],
       "Игровые системы и UI": [
@@ -194,7 +194,6 @@
       "0x00558040 · frame_pool::reset_buffers · Только адрес",
       "0x006052F0 · fast_mem::split_or_expand · Частично",
       "0x00609D20 · fast_mem::core_setup · Частично",
-      "0x00609F50 · fast_mem::assign_to_free · Частично",
       "0x0060A020 · fast_mem::create_block · Частично",
       "0x0060BA70 · fast_mem::malloc · Частично",
       "0x00698FB0 · fast_mem::emergency_initialization · Частично"
@@ -1180,14 +1179,14 @@
     },
     {
       "date": "2026-12-23",
-      "commit": "ac074f34e941e0f95a942033f4af7d3e45309ce4",
+      "commit": "be52e6b5a9d4cb8228a207b4ade94ae456262039",
       "values": {
         "done": [
-          195,
+          196,
           321
         ],
         "partial": [
-          44,
+          43,
           321
         ],
         "studied": [
@@ -1202,7 +1201,7 @@
       "groups": {
         "done": {
           "Память": [
-            42,
+            43,
             57
           ],
           "Игровые системы и UI": [
@@ -1236,7 +1235,7 @@
         },
         "partial": {
           "Память": [
-            10,
+            9,
             57
           ],
           "Игровые системы и UI": [
@@ -2030,7 +2029,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::assign_to_free",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
