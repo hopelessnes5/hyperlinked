@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      202,
+      203,
       321
     ],
     "partial": [
-      38,
+      37,
       321
     ],
     "studied": [
@@ -46,7 +46,7 @@
   "groups": {
     "done": {
       "Память": [
-        48,
+        49,
         57
       ],
       "Игровые системы и UI": [
@@ -80,7 +80,7 @@
     },
     "partial": {
       "Память": [
-        4,
+        3,
         57
       ],
       "Игровые системы и UI": [
@@ -184,7 +184,6 @@
   "pending": {
     "Память": [
       "0x00402850 · frame_pool::malloc_matrix · Только адрес",
-      "0x0046F470 · SlotPool::FlushSlotPool · Частично",
       "0x00476B20 · bWareMalloc · Частично",
       "0x004770C0 · slot_pool::trim · Частично",
       "0x00477900 · bSetMemoryPoolDebugTracing · Частично",
@@ -1173,14 +1172,14 @@
     },
     {
       "date": "2026-12-23",
-      "commit": "da51d15e641c1cb27a006fffe4989d896a25dc04",
+      "commit": "e9b4353059831d15aa6984e231c12698e09cdfae",
       "values": {
         "done": [
-          202,
+          203,
           321
         ],
         "partial": [
-          38,
+          37,
           321
         ],
         "studied": [
@@ -1195,7 +1194,7 @@
       "groups": {
         "done": {
           "Память": [
-            48,
+            49,
             57
           ],
           "Игровые системы и UI": [
@@ -1229,7 +1228,7 @@
         },
         "partial": {
           "Память": [
-            4,
+            3,
             57
           ],
           "Игровые системы и UI": [
@@ -1501,7 +1500,7 @@
       "group": "Память",
       "module": "slot pool",
       "name": "SlotPool::FlushSlotPool",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/slot_pool.cpp"
     },
     {
