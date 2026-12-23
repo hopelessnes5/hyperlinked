@@ -605,8 +605,9 @@
       "address": "0x0060BA70",
       "name": "fast_mem::malloc",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт 0x0060BA70 (ev_91605e...) сверён: size<=0x400 -> idx=(size-1)>>4, create_block при пустом списке, LIFO pop; >0x400 -> core_alloc 0x00605240; обнуление size байт. Внешние callee 0x0060A020 (create_block, partial), 0x00605240 (core_alloc, done), 0x00475BD0 (OOM diagnostic + crash) учитываются отдельно. Защитные отличия проекта: size==0 -> nullptr, отказы create_block/core_alloc -> nullptr вместо 00475BD0+null-deref, memset вместо dword+tail."
     },
     {
       "address": "0x006136A0",

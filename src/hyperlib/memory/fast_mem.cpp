@@ -326,6 +326,20 @@ namespace hyper
         }
     }
 
+    // Native 0x0060BA70 (fast_mem::malloc), evidence ev_91605e0016e78cdc0de905b9a5987b5a76b8dc6b5954bfb494aa25eda799fc5a.
+    // Native path: if (param_1 < 0x401) idx = (param_1 - 1) >> 4; if (free_lists_[idx] == 0) call 0x0060A020(idx) (create_block);
+    // on create_block failure call 0x00475BD0("Out of Fastmem memory" @ 0x009D7D70, diagnostic, ev_d5d0dd46386d682a59308154a37e75789071c4ff2aa9b18b08fd7c3c6f0351ec)
+    // then execute `_DAT_00000000 = 0` (intentional null-deref/crash) and `return 0`; otherwise pop head LIFO
+    // (puVar2 = free_lists_[idx]; free_lists_[idx] = *puVar2). If (param_1 >= 0x401) puVar2 = 0x00605240(param_1, param_2)
+    // (core_alloc; contract confirmed separately by static disassembly in rea-temp/native_00605240.txt:
+    // bMalloc(size,0) when allocator_==0, else EA vtable+0 with
+    // start_from_bottom->debug_name->none tags). Then zero `param_1` bytes (dword loop + tail) and return puVar2.
+    // Native has no `size == 0` check and no null check on core_alloc result before the zeroing loop.
+    // Project protective differences (not native): (1) `size == 0` returns nullptr (native would compute (0-1)>>4 out of free_lists_ bounds);
+    // (2) on create_block failure return nullptr instead of 0x00475BD0 diagnostic + intentional null-deref crash;
+    // (3) on core_alloc failure return nullptr instead of zeroing through a null pointer;
+    // (4) zeroing via std::memset instead of native dword+tail loop (same result). External callees: 0x0060A020 (create_block,
+    // separate dependency), 0x00605240 (core_alloc), 0x00475BD0 (diagnostic). 0x0060A020/0x00605240 contract details remain tracked separately.
     auto fast_mem::malloc(alloc_size_t size, const char* debug_name) -> void*
     {
         if (size == 0u)
