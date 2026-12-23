@@ -28,6 +28,12 @@ namespace hyper
             // Not wired into existing call paths.
             void collect_position_marker_nodes();
 
+            // 0x007CB6F0 (image base 0x00400000), __thiscall (ECX=owner), no arguments.
+            // Recomputes four per-corner light scalars from the owner's accessor table (+0x324C),
+            // index (+0x14F8) and tuning slots; clears +0x4A0/+0x4A4. Not wired into existing call paths.
+            // Evidence: ev_4eead21eef48a5e1a58412861d74efe8b9b64343626200994dd39d5328282d2f (rea-temp/native_007cb6f0.txt).
+            void update_light_scalars();
+
             // 0x007CBC40 (image base 0x00400000), __thiscall (ECX=owner), 7 stack args, RET 0x1C.
             // Full flare-selection/submission body. Not wired into existing call paths.
             // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).

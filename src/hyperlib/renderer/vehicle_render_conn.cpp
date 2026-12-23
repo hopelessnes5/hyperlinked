@@ -787,6 +787,159 @@ namespace hyper
         } while (slot_index >= 0); // 0x7CBC29..0x7CBC2D
     }
 
+    // 0x007CB6F0 (image base 0x00400000), __thiscall (ECX=owner), no arguments, 226 instructions.
+    // Evidence: ev_4eead21eef48a5e1a58412861d74efe8b9b64343626200994dd39d5328282d2f (rea-temp/native_007cb6f0.txt).
+    // Recomputes four per-corner light scalars from accessor table (+0x324C), index (+0x14F8) and tuning slots.
+    // Helpers: 0x00461B40 __thiscall count = word[ECX+2]; 0x00678410 __cdecl returns static zero buffer 0x00A989D8 (size arg ignored);
+    // 0x00471050 __cdecl hashes "PARTID_UPGRADE_GROUP" (0x009F1730), return ignored. Not wired into existing call paths.
+    void vehicle_render_conn::point_owner::update_light_scalars()
+    {
+        const auto owner = reinterpret_cast<std::uintptr_t>(this);
+
+        // 0x7CB6F7..0x7CB71B: no active light state -> zero +0x460..+0x46C and return.
+        if (read_game_value<std::uint32_t>(owner + 0x3F4u) == 0u)
+        {
+            write_game_value(owner + 0x460u, 0.0f);
+            write_game_value(owner + 0x464u, 0.0f);
+            write_game_value(owner + 0x468u, 0.0f);
+            write_game_value(owner + 0x46Cu, 0.0f);
+            return;
+        }
+
+        // 0x7CB71C..0x7CB762: optional PARTID_UPGRADE_GROUP probes from settings (+0x3F0), results ignored.
+        const auto settings = read_game_value<std::uintptr_t>(owner + 0x3F0u);
+        const auto part_a = settings != 0u ? read_game_value<std::uintptr_t>(settings + 0x1A4u) : 0u; // 0x7CB726
+        const auto part_b = settings != 0u ? read_game_value<std::uintptr_t>(settings + 0x1A8u) : 0u; // 0x7CB736
+        if (part_a != 0u)
+        {
+            call_function<void(__cdecl*)(const char*)>(0x00471050)(reinterpret_cast<const char*>(0x009F1730u)); // 0x7CB744..0x7CB74E
+        }
+        if (part_b != 0u)
+        {
+            call_function<void(__cdecl*)(const char*)>(0x00471050)(reinterpret_cast<const char*>(0x009F1730u)); // 0x7CB755..0x7CB75F
+        }
+
+        // 0x7CB762..0x7CB9D2: four scalar iterations (iter=0..3).
+        for (std::uint32_t iter = 0u; iter < 4u; ++iter)
+        {
+            const std::uint32_t local_1c = iter * 0x10u; // 0x7CB76B/0x7CB9BC
+            const auto dst = owner + 0x460u + iter * 4u;
+            const auto base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB794
+            const bool rear_pair = iter > 1u; // 0x7CB79C..0x7CB7A2 (SETGE 2)
+
+            // 0x7CB7A4..0x7CB7CC: base + 0x10 + local_1c block, selected by count(base); *dst = -src[+4].
+            const auto src_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(base); // 0x7CB7A6
+            const auto src = iter < static_cast<std::uint32_t>(src_count)
+                ? (base + 0x10u + local_1c) // 0x7CB7B5
+                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(0x10u); // 0x7CB7BD
+            const float negated_src = -read_game_value<float>(src + 0x04u); // 0x7CB7C7..0x7CB7CC
+            write_game_value(dst, negated_src);
+
+            const auto index = read_game_value<std::uint32_t>(owner + 0x14F8u); // 0x7CB7CE: native reads after writing *dst
+
+            // 0x7CB7D4..0x7CB87C: byte delta from accessor table, scaled by 0.001f (0x009C28C8), sign flipped when *dst <= 0.0f.
+            std::int32_t raw = 0;
+            if (!rear_pair)
+            {
+                const auto override_front = read_game_value<std::uint32_t>(0x00B74C44u); // 0x7CB7D6
+                if (override_front != 0u)
+                {
+                    raw = static_cast<std::int32_t>(override_front); // 0x7CB7DF
+                }
+                else
+                {
+                    const auto front_base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB7E5
+                    const auto front_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(front_base + 0x12Eu); // 0x7CB7EB..0x7CB7F1
+                    if (index < static_cast<std::uint32_t>(front_count))
+                    {
+                        raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(front_base + 0x136u + index)); // 0x7CB7FA..0x7CB804
+                    }
+                    else
+                    {
+                        const auto fallback = call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(1u); // 0x7CB80C
+                        raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(fallback)); // 0x7CB811
+                    }
+                }
+            }
+            else
+            {
+                const auto override_rear = read_game_value<std::uint32_t>(0x00B74C48u); // 0x7CB81D
+                if (override_rear != 0u)
+                {
+                    raw = static_cast<std::int32_t>(override_rear); // 0x7CB826
+                }
+                else
+                {
+                    const auto rear_base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB82C
+                    const auto rear_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(rear_base + 0x120u); // 0x7CB832..0x7CB838
+                    if (index < static_cast<std::uint32_t>(rear_count))
+                    {
+                        raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(rear_base + 0x128u + index)); // 0x7CB841
+                    }
+                    else
+                    {
+                        const auto fallback = call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(1u); // 0x7CB84C
+                        raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(fallback)); // 0x7CB854
+                    }
+                }
+            }
+
+            float delta = static_cast<float>(raw) * 0.001f; // 0x7CB85F..0x7CB869, scale 0x009C28C8
+            const float current = read_game_value<float>(dst); // 0x7CB869
+            if (!(current > 0.0f)) // 0x7CB86B..0x7CB878: FCOMP 0.0f (0x009C248C), negate when <= 0.0f or unordered
+            {
+                delta = -delta;
+            }
+            write_game_value(dst, current + delta); // 0x7CB87A..0x7CB87C
+
+            // 0x7CB87E..0x7CB8C8: f1/f2 from owner tuning pairs, f4 from base+0xEC+iter*4 bounded by count(base+0xE4).
+            const auto tuning_base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB87E
+            const float f1 = read_game_value<float>(owner + 0x470u + (rear_pair ? 4u : 0u)); // 0x7CB884
+            const float f2 = read_game_value<float>(owner + 0x478u + (rear_pair ? 4u : 0u)); // 0x7CB895
+            const auto f4_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(tuning_base + 0xE4u); // 0x7CB88B..0x7CB8A0
+            const auto f4_addr = iter < static_cast<std::uint32_t>(f4_count)
+                ? (tuning_base + 0xECu + iter * 4u) // 0x7CB8AB..0x7CB8B8
+                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(4u); // 0x7CB8BC
+            const float f4 = read_game_value<float>(f4_addr); // 0x7CB8C8
+
+            // 0x7CB8CA..0x7CB91B: f3 from pair base+0x68+index*8, selected by count(base+0x60); front uses +0, rear uses +4.
+            const auto pair_base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB8CA
+            const auto pair_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(pair_base + 0x60u); // 0x7CB8D9..0x7CB8DE / 0x7CB8FF
+            const auto pair_addr = index < static_cast<std::uint32_t>(pair_count)
+                ? (pair_base + 0x68u + index * 8u) // 0x7CB8E7 / 0x7CB908
+                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(8u); // 0x7CB8F3 / 0x7CB910
+            const float f3 = read_game_value<float>(pair_addr + (rear_pair ? 4u : 0u)); // 0x7CB8E7 / 0x7CB918
+
+            // 0x7CB91F..0x7CB954: f5 = real block[+0x1C + local_1c] (no bounds check / no fallback), native reloads base.
+            const auto block_base = read_game_value<std::uintptr_t>(owner + 0x324Cu); // 0x7CB91F
+            const float f5 = read_game_value<float>(block_base + 0x1Cu + local_1c); // 0x7CB929..0x7CB954 (reads block[3])
+
+            // 0x7CB933..0x7CB9B8: output ratios; default 1.0f when denominator/product is <= 0.0f or unordered.
+            const float product = f3 * f4; // 0x7CB91B, 0x7CB92F
+            if (!(f1 > 0.0f) || !(product > 0.0f)) // 0x7CB93E..0x7CB96C
+            {
+                write_game_value(owner + 0x480u + iter * 4u, 1.0f); // 0x7CB97B
+            }
+            else
+            {
+                write_game_value(owner + 0x480u + iter * 4u, product / f1); // 0x7CB96E..0x7CB976
+            }
+
+            if (!(f2 > 0.0f) || !(f5 > 0.0f)) // 0x7CB982..0x7CB9A2
+            {
+                write_game_value(owner + 0x490u + iter * 4u, 1.0f); // 0x7CB9B1
+            }
+            else
+            {
+                write_game_value(owner + 0x490u + iter * 4u, f5 / f2); // 0x7CB9A4..0x7CB9AC
+            }
+        }
+
+        // 0x7CB9DC..0x7CB9E2: clear trailing accumulators.
+        write_game_value(owner + 0x4A0u, 0.0f);
+        write_game_value(owner + 0x4A4u, 0.0f);
+    }
+
     // 0x007CBC40 (image base 0x00400000), __thiscall (ECX=owner), 7 stack args, RET 0x1C.
     // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
     // Full flare-selection/submission body. Not wired into existing call paths.
