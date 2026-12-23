@@ -590,8 +590,9 @@
       "address": "0x00609F50",
       "name": "fast_mem::assign_to_free",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт 0x00609F50 сверён с assign_to_free по ev_6fdde57b: padding 0x10, drain 0x20, split_or_expand, LIFO push (size-1)>>4, large-free через 0x00476D70/memory::free или allocator vtable+4. Внешние callee 0x006052F0, 0x00476D70/memory::free и allocator vtable+4 учитываются отдельно. Защитные отличия проекта: безусловная pre-placement проверка, size==0 в malloc/free, used_<=bytes_ в drain."
     },
     {
       "address": "0x0060A020",

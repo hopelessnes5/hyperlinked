@@ -95,6 +95,14 @@ namespace hyper
         }
     }
 
+    // Native 0x00609F50 (fast_mem::assign_to_free), evidence ev_6fdde57bac82146980e3d41720c0f74548fb3937eef35b9e5a4bf84fad89a57f.
+    // Native path: if no room, pad one 0x10 when bytes_-used_>0x10 && (used_&0x1f)!=0, drain 0x20 blocks while bytes_-used_>0x20,
+    // then call split_or_expand(size) (0x006052F0) and return 0 on failure; place at block_+used_, used_+=size; size<0x401 => LIFO
+    // push to free_lists_[(size-1)>>4] and return 1; else allocator_==0 => 0x00476D70(ptr) else (*(*allocator_+4))(ptr,0), return 1.
+    // Project defensive differences (not native): (1) unconditional pre-placement bounds/block null check after expansion in this
+    // function; (2) fast_mem::free/malloc (called for placement) reject size==0, whereas native assign_to_free would compute
+    // (0-1)>>4 for a zero-sized small block; (3) drain conditions also require used_ <= bytes_. Internal recursive
+    // assign_to_free(0x10/0x20) return values are ignored, matching native.
     bool fast_mem::assign_to_free(std::uint32_t size)
     {
         if (this->used_ > this->bytes_ || size > this->bytes_ - this->used_)
@@ -294,6 +302,10 @@ namespace hyper
 #endif
     }
 
+    // Native large-block free: 0x00476D70 (large-block free path, reconstructed as memory::free), evidence
+    // ev_0f86e10ce57e8b65244e4404b64cda6e200c6e177cf858fd1c74cbc3f0bafd68; used when allocator_ == nullptr. EA path:
+    // allocator_ vtable+4(ptr, 0) (native (**(*allocator + 4))(ptr, 0)). Contract 0x00476D70 (pool lookup by
+    // 0xA84B24..0xA84C24, magic checks) is reconstructed separately in memory::free.
     void fast_mem::core_free(void* ptr)
     {
         if (this->allocator_ == nullptr)
