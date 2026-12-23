@@ -1378,9 +1378,9 @@
       "address": "0x0074D330",
       "name": "eRenderLightFlare",
       "subsystem": "Камера и свет",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Контракт: __cdecl 10 аргументов, 9x return 0 / 1x return 1 (EAX не читается вызывающими). В flare_renderer.cpp приняты все подтверждённые сектора: 00A6B984, defensive camera guard, 00B42E80, texture_key==0, flags&4 pow, естественный порядок RGBA с sentinel по R, normalize_direction по 0x0046F760 в обоих местах. Остались задокументированные границы: result-policy 00816DF0, порядок трансформаций при local_world != nullptr (текущие вызывающие передают nullptr), scratch 00710B20, косвенная таблица 00B4BD1C и побайтовый формат commit."
+      "note": "Собственное тело инициализации блика в submit_flare (__cdecl 10 аргументов, 0/1 возврат не читается вызывающими): 00A6B984, defensive camera guard, 00B42E80, texture_key==0 skip, flags&4 pow, естественный RGBA с sentinel по R, normalize_direction по 0046F760, refl stretch, commit. Внешние зависимости учтены отдельно: 00749D00/commit (0xB4CF28, stride 0xB0), 0055DF50/0055CFD0/0055A100 (таблица 00B4BD10 из 5 ключей 00A6B990), 00816DF0, 00710B20 (scratch), visibility/camera/rain/param-map. Осознанные расхождения: defensive return при отказе 00816DF0 (натив читает незаписанный *param_2), порядок трансформаций при local_world != nullptr (все вызывающие передают nullptr), ключ->get_texture_page_range вместо prelinked pointer. x87-точность и полный байтовый layout пула не доказаны."
     },
     {
       "address": "0x0074E350",
