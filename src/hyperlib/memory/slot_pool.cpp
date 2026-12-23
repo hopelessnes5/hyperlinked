@@ -391,6 +391,21 @@ namespace hyper
         return result;
     }
 
+    // Native 0x004770C0 (ev_92535d78821198e71e26053a23bef3e6f3f5e6e7240ff50f692ac57f3580f76f, __thiscall void(), RET).
+    // Phase 1: for each expansion b in next_, set b->alloc_count_ = b->slot_count_.
+    // Phase 2 (instr ev_f972353b..., 0x4770F0..0x477141): for each candidate b in next_ (base=0),
+    //   scan forward from b over scanned s; index = (uint)((int)e - (int)s - 0x30) / b->slot_size_ (unsigned div);
+    //   if (int)index in [0, s->slot_count_) then if (int)(index+base) in [0, b->slot_count_) b->alloc_count_--,
+    //   else break to next candidate; else base += s->slot_count_ and continue scan.
+    // Phase 3 (0x477143..0x47720E): for curr=next_ with alloc_count_==0, scan forward from curr with base=0 and
+    //   unlink matching slots from root free_ using the same candidate/scanned bounds with candidate=curr;
+    //   then slot_total_ -= curr->slot_count_, prev->next_ = curr->next_, call 0x00476D70(curr).
+    // NOT native: (1) project checks each expansion i only against its own slot_size_/slot_count_ (uintptr_t diff,
+    //   no nested candidate/forward scan with base, no signed index>=0 / (index+base)>=0 or (index+base)<candidate bound;
+    //   relies on unsigned underflow for foreign blocks); equivalent only for uniform layout where a slot lies in its own block.
+    // (2) flush divergence (e4ecb6e, root-linked free list): native trim reads only root free_, so under native
+    //   per-block lists it would leave expansions; project trim removes them as fully free (HYPERLIB_MEMORY_STREAMER.md:108,112).
+    // 0x00476D70 is bFree; memory::free(curr) is its project reconstruction (done, separate dependency).
     void slot_pool::trim()
     {
         if (this->next_ != nullptr)

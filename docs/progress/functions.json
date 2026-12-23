@@ -364,8 +364,9 @@
       "address": "0x004770C0",
       "name": "slot_pool::trim",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/slot_pool.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.cpp",
+      "note": "Самостоятельное C++-тело slot_pool::trim (3 фазы) по 0x004770C0, ev_92535d78... и инструкциям ev_f972353b... (126 инстр.). Проверка принадлежности слота упрощена: без signed index>=0/(index+base)>=0 и без nested candidate/forward-scan с base; эквивалентность логически только для uniform layout/слота в своём блоке. Намеренное расхождение с flush (e4ecb6e, root-linked free list): натив оставил бы expansion под per-block free list, проект удаляет его как полностью свободный (docs/HYPERLIB_MEMORY_STREAMER.md:108,112). Освобождение memory::free(curr) = реконструкция bFree 0x00476D70 (done, отдельная зависимость). Runtime, сборка и тесты не проверялись."
     },
     {
       "address": "0x00477230",
