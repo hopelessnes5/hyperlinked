@@ -41,6 +41,13 @@ namespace hyper
         // #TODO
     }
 
+    // Native 0x0046F470 (ev_730d9ee9d104e0db9cf66b2f1f0f9cf1b11c0727c3ff97630a9d02386653a488):
+    // walks next_ chain, rebuilds a separate free_ list per block, clears alloc_count_ on root only.
+    // Callers (rea-temp/slot-pool-flush-callers-2026-12-23.json): 0x0047759A on a fresh singleton pool;
+    // 0x00474C40 <- call at 0x0078205F inside 0x00782050, followed immediately by 0x00477BD0/0x004778B0
+    // which walks and frees the next_ chain (expansion of that pool at flush time is not proven).
+    // Project keeps a root-linked list across blocks (intentional divergence, e4ecb6e, NOT native);
+    // preserved unchanged: no observed native consumer reads expansion block->free_.
     void slot_pool::flush()
     {
         this->free_ = nullptr;

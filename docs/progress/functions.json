@@ -143,8 +143,9 @@
       "address": "0x0046F470",
       "name": "SlotPool::FlushSlotPool",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/slot_pool.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/slot_pool.cpp",
+      "note": "Нативный контракт 0x0046F470 (ev_730d9ee9..., инструкции ev_43331a06...) сверён: обход next_, отдельный free_ для каждого блока, alloc_count_=0 только у корня. Два call-site: 0x0047759A (одиночный пул), 0x00474C40 <- 0x0078205F в 0x00782050 (далее 0x00477BD0/0x004778B0 освобождают цепочку). Намеренное расхождение commit e4ecb6e (not native): проектный root-linked список слотов всех блоков; известные потребители читают root free_. Недоказаны расширенность пула в момент flush и поведение 0x00477BE0 в путях с flush."
     },
     {
       "address": "0x0046F4C0",
