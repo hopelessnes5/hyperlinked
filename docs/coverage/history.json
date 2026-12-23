@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      199,
+      201,
       321
     ],
     "partial": [
-      40,
+      38,
       321
     ],
     "studied": [
@@ -46,7 +46,7 @@
   "groups": {
     "done": {
       "Память": [
-        46,
+        48,
         57
       ],
       "Игровые системы и UI": [
@@ -80,7 +80,7 @@
     },
     "partial": {
       "Память": [
-        6,
+        4,
         57
       ],
       "Игровые системы и UI": [
@@ -191,9 +191,7 @@
       "0x00557F80 · frame_pool::current_buffer_size · Только адрес",
       "0x00557F90 · frame_pool::allocate_buffers · Только адрес",
       "0x00557FF0 · frame_pool::free_buffers · Только адрес",
-      "0x00558040 · frame_pool::reset_buffers · Только адрес",
-      "0x006052F0 · fast_mem::split_or_expand · Частично",
-      "0x0060A020 · fast_mem::create_block · Частично"
+      "0x00558040 · frame_pool::reset_buffers · Только адрес"
     ],
     "Игровые системы и UI": [
       "0x0042ADF0 · gps::render · Только адрес",
@@ -1176,14 +1174,14 @@
     },
     {
       "date": "2026-12-23",
-      "commit": "63483c1a207c3e7f83774edcd56f9a35f798c83a",
+      "commit": "3958ef01f0f879a2886089953bdef84f3d1833ab",
       "values": {
         "done": [
-          199,
+          201,
           321
         ],
         "partial": [
-          40,
+          38,
           321
         ],
         "studied": [
@@ -1198,7 +1196,7 @@
       "groups": {
         "done": {
           "Память": [
-            46,
+            48,
             57
           ],
           "Игровые системы и UI": [
@@ -1232,7 +1230,7 @@
         },
         "partial": {
           "Память": [
-            6,
+            4,
             57
           ],
           "Игровые системы и UI": [
@@ -2008,7 +2006,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::split_or_expand",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -2035,7 +2033,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::create_block",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
