@@ -3,6 +3,8 @@
 
 namespace hyper
 {
+    // Native 0x00698FB0 (fast_mem::emergency_initialization), evidence ev_7b8e9130765eefa1f902d9bf7d24abf72e21d893b5867cd4dfc472aa46becc60.
+    // Native path: writes bytes = 0x232000, name = "gFastMem" @ 0x009E2F64, expansion_size = 0x2000, track_max = 0x19C.
     void fast_mem::emergency_initialization(std::uint32_t& bytes, const char*& name, std::uint32_t& expansion_size, std::uint32_t& track_max)
     {
         bytes = 0x232000u;
@@ -11,6 +13,13 @@ namespace hyper
         track_max = 0x19Cu;
     }
 
+    // Native 0x00609D20 (fast_mem::core_setup), evidence ev_42edfd42ab8a54199817e43b570af9bf0a0c8ba9463b3f8068ef3a98d476cce0.
+    // Native path: zero 0x40 dwords in free_lists_ (+0x00), alloc_ (+0x120), avail_ (+0x220); block_ = 0x00605240(bytes_ @ +0x114, name_ @ +0x100);
+    // if expansion_size_ (+0x104) != 0: block_->next = 0, block_->size = bytes_, used_ (+0x118) = 0x10; always inited_ (+0x10C) = 1.
+    // Native has no bytes_ < sizeof(block_desc) check and no null check on block_. Project defensive differences (not native):
+    // (1) early return when bytes_ < sizeof(block_desc) (block_ = nullptr, inited_ = false);
+    // (2) if core_alloc returns nullptr, return with inited_ = false, used_ = 0 instead of native unconditional inited_ = 1 and, when expansion_size_ != 0, a null dereference.
+    // Separate dependency: 0x00605240 (core_alloc) contract confirmed by static disassembly (rea-temp/native_00605240.txt), tracked separately.
     void fast_mem::core_setup()
     {
         if (this->bytes_ < sizeof(fast_mem::block_desc))

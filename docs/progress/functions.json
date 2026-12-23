@@ -583,8 +583,9 @@
       "address": "0x00609D20",
       "name": "fast_mem::core_setup",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Контракт 0x00609D20 (ev_42edfd42..., инструкции ev_5e0732eb...) сверён с core_setup: обнуление 0x40 dword в free_lists_/alloc_/avail_, core_alloc 0x00605240(bytes_,name_), при expansion_size_!=0 запись next=0/size=bytes_/used_=0x10, безусловно inited_=1. Внешняя зависимость 0x00605240 (done) учитывается отдельно. Защитные отличия проекта: ранний выход при bytes_<sizeof(block_desc) и при core_alloc==nullptr (inited_=false, used_=0) вместо нативного null-deref."
     },
     {
       "address": "0x00609F50",
@@ -635,8 +636,9 @@
       "address": "0x00698FB0",
       "name": "fast_mem::emergency_initialization",
       "subsystem": "Память",
-      "status": "partial",
-      "source": "src/hyperlib/memory/fast_mem.cpp"
+      "status": "done",
+      "source": "src/hyperlib/memory/fast_mem.cpp",
+      "note": "Полное побитовое совпадение с 0x00698FB0 (ev_7b8e9130..., инструкции ev_46ab35f6...): bytes=0x232000, name=gFastMem @0x009E2F64, expansion_size=0x2000, track_max=0x19C. Внешних зависимостей нет."
     },
     {
       "address": "0x00699320",
