@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      201,
+      202,
       321
     ],
     "partial": [
@@ -39,7 +39,7 @@
       321
     ],
     "unknown": [
-      66,
+      65,
       321
     ]
   },
@@ -70,7 +70,7 @@
         61
       ],
       "Мир": [
-        5,
+        6,
         9
       ],
       "Стриминг": [
@@ -172,7 +172,7 @@
         61
       ],
       "Мир": [
-        4,
+        3,
         9
       ],
       "Стриминг": [
@@ -309,8 +309,7 @@
     "Мир": [
       "0x006A1590 · Освобождение памяти (free) · Только адрес",
       "0x007AF8F0 · world::notify_sky_loader · Только адрес",
-      "0x007BBE70 · world::init · Только адрес",
-      "0x00816DF0 · collision::manager::get_world_height_at_point_rigorous · Только адрес"
+      "0x007BBE70 · world::init · Только адрес"
     ],
     "Стриминг": [
       "0x0079DC60 · track_path::manager::find_zone · Только адрес",
@@ -1174,10 +1173,10 @@
     },
     {
       "date": "2026-12-23",
-      "commit": "3958ef01f0f879a2886089953bdef84f3d1833ab",
+      "commit": "da51d15e641c1cb27a006fffe4989d896a25dc04",
       "values": {
         "done": [
-          201,
+          202,
           321
         ],
         "partial": [
@@ -1189,7 +1188,7 @@
           321
         ],
         "unknown": [
-          66,
+          65,
           321
         ]
       },
@@ -1220,7 +1219,7 @@
             61
           ],
           "Мир": [
-            5,
+            6,
             9
           ],
           "Стриминг": [
@@ -1322,7 +1321,7 @@
             61
           ],
           "Мир": [
-            4,
+            3,
             9
           ],
           "Стриминг": [
@@ -4175,7 +4174,7 @@
       "group": "Мир",
       "module": "collision",
       "name": "collision::manager::get_world_height_at_point_rigorous",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/world/collision.cpp"
     },
     {
