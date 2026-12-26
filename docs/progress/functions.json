@@ -73,6 +73,30 @@
       "source": "src/hyperlib/assets/world_anims.cpp"
     },
     {
+      "address": "0x00461340",
+      "name": "attrib::instance::instance",
+      "subsystem": "Ядро",
+      "status": "done",
+      "source": "src/hyperlib/vault/attrib.cpp",
+      "note": "Инициализирует четыре поля экземпляра и увеличивает 16-битный счётчик непустой коллекции. Публичный конструктор использует порт 0."
+    },
+    {
+      "address": "0x00468CC0",
+      "name": "enqueue_collection",
+      "subsystem": "Ядро",
+      "status": "partial",
+      "source": "src/hyperlib/vault/attrib.cpp",
+      "note": "Добавляет отсутствующую коллекцию в хвост списка базы. При отказе fast_mem сообщает об ошибке и оставляет коллекцию вне очереди. EXE после диагностики аварийно пишет по нулевому адресу."
+    },
+    {
+      "address": "0x00469870",
+      "name": "attrib::instance::~instance",
+      "subsystem": "Ядро",
+      "status": "done",
+      "source": "src/hyperlib/vault/attrib.cpp",
+      "note": "При счётчике выше единицы снимает ссылку, при 0 или 1 обнуляет счётчик и передаёт коллекцию в очередь базы через 00468CC0."
+    },
+    {
       "address": "0x0046CE30",
       "name": "utils::init_ticker",
       "subsystem": "Ядро",

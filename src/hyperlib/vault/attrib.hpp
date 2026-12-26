@@ -317,15 +317,9 @@ namespace hyper
             {
             }
 
-            inline instance(attrib::collection* with_collection)
-            {
-                reinterpret_cast<void(__thiscall*)(decltype(this), attrib::collection*, std::uint32_t)>(0x00461340)(this, with_collection, 0);
-            }
+            instance(attrib::collection* with_collection);
 
-            inline ~instance()
-            {
-                reinterpret_cast<void(__thiscall*)(decltype(this))>(0x00469870)(this);
-            }
+            ~instance();
 
             template <typename T> inline auto attribute(std::uint32_t key) const -> T*
             {

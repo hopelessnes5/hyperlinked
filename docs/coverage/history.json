@@ -27,20 +27,20 @@
   ],
   "current": {
     "done": [
-      219,
-      322
+      221,
+      325
     ],
     "partial": [
-      38,
-      322
+      39,
+      325
     ],
     "studied": [
       8,
-      322
+      325
     ],
     "unknown": [
       57,
-      322
+      325
     ]
   },
   "groups": {
@@ -62,8 +62,8 @@
         82
       ],
       "Ядро": [
-        3,
-        9
+        5,
+        12
       ],
       "Камера и свет": [
         40,
@@ -96,8 +96,8 @@
         82
       ],
       "Ядро": [
-        0,
-        9
+        1,
+        12
       ],
       "Камера и свет": [
         13,
@@ -131,7 +131,7 @@
       ],
       "Ядро": [
         0,
-        9
+        12
       ],
       "Камера и свет": [
         4,
@@ -165,7 +165,7 @@
       ],
       "Ядро": [
         6,
-        9
+        12
       ],
       "Камера и свет": [
         4,
@@ -260,6 +260,7 @@
       "0x009C00B0 · thunk_00754170 · Изучено"
     ],
     "Ядро": [
+      "0x00468CC0 · enqueue_collection · Частично",
       "0x0046CE30 · utils::init_ticker · Только адрес",
       "0x0046CEC0 · utils::get_ticker · Только адрес",
       "0x0046CEF0 · utils::get_ticker_difference · Только адрес",
@@ -1317,23 +1318,23 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "580e54aad4545950095741301ee2871e349835c2",
+      "commit": "7207e02221b8107c19b120f8773cbe75c61c6891",
       "values": {
         "done": [
-          218,
-          321
+          219,
+          322
         ],
         "partial": [
           38,
-          321
+          322
         ],
         "studied": [
           8,
-          321
+          322
         ],
         "unknown": [
           57,
-          321
+          322
         ]
       },
       "groups": {
@@ -1347,8 +1348,8 @@
             6
           ],
           "Ресурсы": [
-            17,
-            29
+            18,
+            30
           ],
           "Рендер": [
             36,
@@ -1382,7 +1383,7 @@
           ],
           "Ресурсы": [
             2,
-            29
+            30
           ],
           "Рендер": [
             18,
@@ -1416,7 +1417,7 @@
           ],
           "Ресурсы": [
             0,
-            29
+            30
           ],
           "Рендер": [
             4,
@@ -1450,7 +1451,7 @@
           ],
           "Ресурсы": [
             10,
-            29
+            30
           ],
           "Рендер": [
             24,
@@ -1557,6 +1558,33 @@
       "name": "WorldAnimUnloader",
       "status": "done",
       "source": "src/hyperlib/assets/world_anims.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00461340",
+      "group": "Ядро",
+      "module": "attrib",
+      "name": "attrib::instance::instance",
+      "status": "done",
+      "source": "src/hyperlib/vault/attrib.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00468CC0",
+      "group": "Ядро",
+      "module": "attrib",
+      "name": "enqueue_collection",
+      "status": "partial",
+      "source": "src/hyperlib/vault/attrib.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00469870",
+      "group": "Ядро",
+      "module": "attrib",
+      "name": "attrib::instance::~instance",
+      "status": "done",
+      "source": "src/hyperlib/vault/attrib.cpp"
     },
     {
       "image": "NFSC",
