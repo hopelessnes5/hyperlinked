@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      222,
+      223,
       325
     ],
     "partial": [
-      39,
+      38,
       325
     ],
     "studied": [
@@ -58,7 +58,7 @@
         30
       ],
       "Рендер": [
-        36,
+        37,
         82
       ],
       "Ядро": [
@@ -92,7 +92,7 @@
         30
       ],
       "Рендер": [
-        18,
+        17,
         82
       ],
       "Ядро": [
@@ -246,7 +246,6 @@
       "0x0079FA60 · draw_a_scenery · Частично",
       "0x0079FDB0 · tree_cull · Частично",
       "0x007A1330 · renderer::update_animations · Только адрес",
-      "0x007A4900 · what_sections_should_we_draw · Частично",
       "0x007A4BA0 · do_culling · Частично",
       "0x007C8130 · Интерполяция параметров тумана по расстоянию · Только адрес",
       "0x007D1C40 · model_renderer::render · Только адрес",
@@ -1317,14 +1316,14 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "5c5389036c1af43dc13e97074653fa6d61deb1e3",
+      "commit": "7d617968e2af93d0eb8ae25e13df66296ecd1fcb",
       "values": {
         "done": [
-          222,
+          223,
           325
         ],
         "partial": [
-          39,
+          38,
           325
         ],
         "studied": [
@@ -1351,7 +1350,7 @@
             30
           ],
           "Рендер": [
-            36,
+            37,
             82
           ],
           "Ядро": [
@@ -1385,7 +1384,7 @@
             30
           ],
           "Рендер": [
-            18,
+            17,
             82
           ],
           "Ядро": [
@@ -3832,7 +3831,7 @@
       "group": "Рендер",
       "module": "culling",
       "name": "what_sections_should_we_draw",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
