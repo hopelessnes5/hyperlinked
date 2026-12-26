@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      201,
+      205,
       321
     ],
     "partial": [
-      39,
+      40,
       321
     ],
     "studied": [
@@ -39,7 +39,7 @@
       321
     ],
     "unknown": [
-      65,
+      60,
       321
     ]
   },
@@ -54,7 +54,7 @@
         6
       ],
       "Ресурсы": [
-        16,
+        17,
         29
       ],
       "Рендер": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        28,
+        31,
         61
       ],
       "Мир": [
@@ -88,7 +88,7 @@
         6
       ],
       "Ресурсы": [
-        1,
+        2,
         29
       ],
       "Рендер": [
@@ -156,7 +156,7 @@
         6
       ],
       "Ресурсы": [
-        12,
+        10,
         29
       ],
       "Рендер": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        8,
+        5,
         61
       ],
       "Мир": [
@@ -204,8 +204,7 @@
       "0x0045C740 · world_anim::tree_pool::alloc_tree · Только адрес",
       "0x0045DC80 · world_anim::tree_pool::dealloc_tree · Только адрес",
       "0x0055A100 · texture::get_texture_page_range · Только адрес",
-      "0x0055CFD0 · texture::get_texture_info · Только адрес",
-      "0x0055DF50 · texture::set_e_texture_key · Только адрес",
+      "0x0055CFD0 · texture::get_texture_info · Частично",
       "0x00699320 · CallChunkLoader · Только адрес",
       "0x006997A0 · loader::set_delayed_resource_callback · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
@@ -297,11 +296,8 @@
       "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
-      "0x007D9A50 · FUN_007D9A50 · Только адрес",
-      "0x007D9A70 · FUN_007D9A70 · Только адрес",
       "0x007DE460 · FUN_007DE460 · Изучено",
       "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
-      "0x007E2FD0 · FUN_007E2FD0 · Только адрес",
       "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
       "0x007E6410 · FUN_007E6410 · Изучено",
       "0x007E6F20 · FUN_007E6F20 · Изучено",
@@ -1334,14 +1330,14 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "4e36b630244af01a8177b3c9423454acbf284964",
+      "commit": "d7ad2b2bae2f0d223712dfeef4f8e1d0c0c52676",
       "values": {
         "done": [
-          201,
+          205,
           321
         ],
         "partial": [
-          39,
+          40,
           321
         ],
         "studied": [
@@ -1349,7 +1345,7 @@
           321
         ],
         "unknown": [
-          65,
+          60,
           321
         ]
       },
@@ -1364,7 +1360,7 @@
             6
           ],
           "Ресурсы": [
-            16,
+            17,
             29
           ],
           "Рендер": [
@@ -1376,7 +1372,7 @@
             9
           ],
           "Камера и свет": [
-            28,
+            31,
             61
           ],
           "Мир": [
@@ -1398,7 +1394,7 @@
             6
           ],
           "Ресурсы": [
-            1,
+            2,
             29
           ],
           "Рендер": [
@@ -1466,7 +1462,7 @@
             6
           ],
           "Ресурсы": [
-            12,
+            10,
             29
           ],
           "Рендер": [
@@ -1478,7 +1474,7 @@
             9
           ],
           "Камера и свет": [
-            8,
+            5,
             61
           ],
           "Мир": [
@@ -2130,7 +2126,7 @@
       "group": "Ресурсы",
       "module": "textures",
       "name": "texture::get_texture_info",
-      "status": "unknown",
+      "status": "partial",
       "source": "src/hyperlib/assets/textures.cpp"
     },
     {
@@ -2139,7 +2135,7 @@
       "group": "Ресурсы",
       "module": "textures",
       "name": "texture::set_e_texture_key",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/assets/textures.cpp"
     },
     {
@@ -4189,19 +4185,19 @@
       "image": "NFSC",
       "address": "0x007D9A50",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007D9A50",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::point_owner::destroy",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
       "address": "0x007D9A70",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007D9A70",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::frontend_entry::destroy",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
@@ -4225,10 +4221,10 @@
       "image": "NFSC",
       "address": "0x007E2FD0",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007E2FD0",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::world_object::release_render_resources",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
