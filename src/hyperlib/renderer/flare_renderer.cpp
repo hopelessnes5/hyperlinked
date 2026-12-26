@@ -352,16 +352,16 @@ namespace hyper
                     case view_id::env_x_neg:
                     case view_id::env_y_pos:
                     case view_id::env_y_neg:
-                        flare_renderer::submit_flare(view, flare, nullptr, intensity, flare::reflection::none, flare::render::env, horiz_scaling, 0.0f, flare.tint, 1.0f);
+                        flare_renderer::submit_flare(view, flare, &matrix4x4::identity(), intensity, flare::reflection::none, flare::render::env, horiz_scaling, 0.0f, flare.tint, 1.0f);
                         break;
 
                     case view_id::player1_reflection:
                     case view_id::player2_reflection:
-                        flare_renderer::submit_flare(view, flare, nullptr, intensity, flare::reflection::fast, flare::render::refl, horiz_scaling, 0.0f, flare.tint, 1.0f);
+                        flare_renderer::submit_flare(view, flare, &matrix4x4::identity(), intensity, flare::reflection::fast, flare::render::refl, horiz_scaling, 0.0f, flare.tint, 1.0f);
                         break;
 
                     default:
-                        flare_renderer::submit_flare(view, flare, nullptr, 1.0f, flare::reflection::none, flare::render::norm, horiz_scaling, 0.0f, flare.tint, 1.0f);
+                        flare_renderer::submit_flare(view, flare, &matrix4x4::identity(), 1.0f, flare::reflection::none, flare::render::norm, horiz_scaling, 0.0f, flare.tint, 1.0f);
                         break;
                 }
             }
@@ -386,7 +386,7 @@ namespace hyper
                             {
                                 for (flare::instance* flare = flares->flare_list.begin(); flare != flares->flare_list.end(); flare = flare->next())
                                 {
-                                    flare_renderer::submit_flare(view, *flare, nullptr, 1.0f, flare::reflection::none, type, 1.0f, 0.0f, color32::clear(), 1.0f);
+                                    flare_renderer::submit_flare(view, *flare, &matrix4x4::identity(), 1.0f, flare::reflection::none, type, 1.0f, 0.0f, color32::clear(), 1.0f);
                                 }
                             }
                         }
@@ -440,16 +440,19 @@ namespace hyper
                 return;
             }
 
+            // Native submissions require a transform. World-space callers pass identity.
+            if (!local_world)
+            {
+                return;
+            }
+
             flare::type type = flare.type;
             flare::flags flag = flare.flags;
 
             vector3 position(flare.position);
             vector3 direction(flare.direction);
 
-            if (local_world != nullptr)
-            {
-                math::transform_point(*local_world, position);
-            }
+            math::transform_point(*local_world, position);
 
             if (id == view_id::player1_reflection || id == view_id::player2_reflection)
             {
@@ -601,10 +604,7 @@ namespace hyper
                     alpha_factor -= (to_camera_dist2 - min_dist) / (max_dist - min_dist);
                 }
 
-                if (local_world != nullptr)
-                {
-                    math::transform_vector(*local_world, direction);
-                }
+                math::transform_vector(*local_world, direction);
 
                 // 0x74D8E0..0x74D8EA / 0x0046F760: native returns (1,0,0) for zero-length input.
                 to_camera_dir = math::normalize_direction(to_camera_dir);

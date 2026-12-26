@@ -51,34 +51,6 @@ namespace hyper
         // Rebuild the two per-car light records from the live world-object list.
         static void __cdecl update_world_car_lights();
 
-        // 0x007CBC40 (image base 0x00400000), confirmed pulse-intensity branches only.
-        // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
-        // `offset` is the phase offset pushed from 0x00B74C58 (keys 0x41489594/0x1E4150B4)
-        // or 0x00B75074 (keys 0x6A52A241/0xE662C161); `base` is the current fStack_50/fStack_44
-        // state. Updates pulsed_state only for 0x1E4150B4 and 0xE662C161; 0x41489594/0x6A52A241
-        // store intensity only (0x7CC315, 0x7CC3CD). The caller must still advance the native
-        // phase counter 0x00B77B70 = (old + 1) % [0x00A73250] for the four pulse keys
-        // (0x7CC226/2C8/380/534, not for 0x28CD78F5), and
-        // must skip the node / submit according to the 0.0f result. Not wired into existing
-        // call paths.
-        static auto flare_pulse_intensity(std::uint32_t key, float base, float phase,
-            float period_a, float period_b, float offset, float& pulsed_state) -> float;
-
-        // 0x007CBC40 (image base 0x00400000), per-node intensity selection for the confirmed key set.
-        // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
-        // Reuses flare_pulse_intensity for pulse keys (41489594, 1E4150B4, 6A52A241, E662C161, 28CD78F5).
-        // Caller responsibilities (not performed here): advance 00B77B70 = (old + 1) % [00A73250]
-        // for pulse keys 0x41489594/0x1E4150B4/0x6A52A241/0xE662C161 and for 0xB4348DBA
-        // (0x7CC207/2A8/361/428/51E), but NOT for 0x28CD78F5 or the direct/conditional keys;
-        // advance 00B77B6C = (old + 1) % [00A73250] only for 0xB4348DBA (0x7CC45E).
-        // Node type/mask filtering and the final 0x0074D330 submission / node skip stay with the caller.
-        // Not wired into existing call paths.
-        static auto flare_node_intensity(std::uint32_t key, float phase, float phase_factor, bool use_alt_gate,
-            std::int32_t node_index, float period_a, float period_b, float offset_a, float offset_b,
-            float direct_54, float direct_58, float direct_5c, float direct_48, float direct_4c,
-            float direct_64, float direct_60, float state_50, float state_44, float state_3c,
-            float& pulsed_state_50, float& pulsed_state_44) -> float;
-
         // 0x0074D330 (image base 0x00400000), 10-argument __cdecl flare submission.
         // Evidence: 0x7CC641 CALL + ADD ESP,0x28 in 0x007CBC40; detour in patches/renderer/flare_renderer.cpp:20-56.
         // mode_flag is param_5 and node_mask is param_6 from the 0x007CBC40 caller; owner is in_ECX.
