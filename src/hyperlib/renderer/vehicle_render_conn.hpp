@@ -21,6 +21,8 @@ namespace hyper
         struct point_owner
         {
             point_owner() = delete;
+            // The return value is the original address, even after storage release.
+            auto destroy(std::uint32_t flags) -> std::uintptr_t;
             void initialize_points(const vector4* points);
 
             // 0x007CB9F0 (image base 0x00400000), __thiscall, no arguments.
@@ -40,6 +42,19 @@ namespace hyper
             void flare_submission_body(std::uintptr_t context, const vector3* position, const matrix4x4* transform,
                 std::uint32_t mode_mask, std::uint32_t reflection_flag, std::uint32_t node_mask,
                 std::uint32_t fallback_flag);
+        };
+
+        // Views over distinct, game-owned objects. Neither operation frees its receiver.
+        struct frontend_entry
+        {
+            frontend_entry() = delete;
+            void destroy();
+        };
+
+        struct world_object
+        {
+            world_object() = delete;
+            void release_render_resources();
         };
 
         static void render_fe(const view::instance& view, bool reflection);

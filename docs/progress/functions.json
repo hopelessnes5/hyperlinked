@@ -546,17 +546,17 @@
       "address": "0x0055CFD0",
       "name": "texture::get_texture_info",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "partial",
       "source": "src/hyperlib/assets/textures.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Кэш, поиск в пакетах, перенос пакета вперёд и запасные записи. При отсутствии default C++ возвращает nullptr, EXE пишет по нулевому адресу."
     },
     {
       "address": "0x0055DF50",
       "name": "texture::set_e_texture_key",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/assets/textures.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "При смене ключа снимает старую связь, обнуляет текстуру либо добавляет узел в пакет или очередь ожидающих."
     },
     {
       "address": "0x005E3D60",
@@ -2320,19 +2320,19 @@
     },
     {
       "address": "0x007D9A50",
-      "name": "FUN_007D9A50",
+      "name": "vehicle_render_conn::point_owner::destroy",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "После внешнего деструктора 007D5280 освобождает память по младшему биту флагов и возвращает исходный адрес."
     },
     {
       "address": "0x007D9A70",
-      "name": "FUN_007D9A70",
+      "name": "vehicle_render_conn::frontend_entry::destroy",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Освобождает машину, возвращает модель в пул, связывает соседей и разрушает встроенные настройки. Саму запись освобождает владелец."
     },
     {
       "address": "0x007DE460",
@@ -2352,11 +2352,11 @@
     },
     {
       "address": "0x007E2FD0",
-      "name": "FUN_007E2FD0",
+      "name": "vehicle_render_conn::world_object::release_render_resources",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "При активном объекте освобождает машину, перечитывает настройки после снятия ссылки, возвращает бит слота и сбрасывает активность."
     },
     {
       "address": "0x007E55E0",

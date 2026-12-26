@@ -502,6 +502,100 @@ namespace hyper
         call_function<submit>(0x0074D330)(context, node, slot, intensity, refl_type, render_type, 1.0f, reflection_override, 0u, 1.0f);
     }
 
+    namespace
+    {
+        void free_vehicle_storage(std::uintptr_t address)
+        {
+            call_function<void(__cdecl*)(std::uintptr_t)>(0x006A1590)(address);
+        }
+
+        void destroy_vehicle_settings(std::uintptr_t settings)
+        {
+            call_function<void(__thiscall*)(std::uintptr_t)>(0x007CE110)(settings);
+        }
+
+        // The unwind handler at 0x009AD670 also destroys the embedded settings.
+        struct frontend_settings_guard
+        {
+            std::uintptr_t settings;
+
+            ~frontend_settings_guard() noexcept(false)
+            {
+                destroy_vehicle_settings(settings);
+            }
+        };
+    }
+
+    auto vehicle_render_conn::point_owner::destroy(std::uint32_t flags) -> std::uintptr_t
+    {
+        const auto address = reinterpret_cast<std::uintptr_t>(this);
+        // 0x007D5280 owns the light pack, marker lists and model registrations.
+        call_function<void(__thiscall*)(point_owner*)>(0x007D5280)(this);
+        if (flags & 1u)
+        {
+            free_vehicle_storage(address);
+        }
+        return address;
+    }
+
+    void vehicle_render_conn::frontend_entry::destroy()
+    {
+        const auto entry = reinterpret_cast<std::uintptr_t>(this);
+        frontend_settings_guard cleanup{entry + 8};
+        call_function<void(__thiscall*)(frontend_entry*)>(0x00732840)(this);
+        if (auto* car = read_game_value<point_owner*>(entry + 0xBF8))
+        {
+            car->destroy(1);
+            write_game_value(entry + 0xBF8, std::uintptr_t{0});
+        }
+        if (auto* model = read_game_value<geometry::model*>(entry + 0xE50))
+        {
+            call_function<void(__thiscall*)(geometry::model*)>(0x0055BF70)(model);
+            using release_slot = void(__cdecl*)(void*, geometry::model*);
+            call_function<release_slot>(0x0046F420)(geometry::model::pool, model);
+            write_game_value(entry + 0xE50, std::uintptr_t{0});
+        }
+
+        const auto previous = read_game_value<std::uintptr_t>(entry + 4);
+        const auto next = read_game_value<std::uintptr_t>(entry);
+        write_game_value(previous, next);
+        write_game_value(next + 4, previous);
+    }
+
+    void vehicle_render_conn::world_object::release_render_resources()
+    {
+        const auto object = reinterpret_cast<std::uintptr_t>(this);
+        if (!read_game_value<std::uint32_t>(object + 0x24))
+        {
+            return;
+        }
+        if (auto* car = read_game_value<point_owner*>(object + 0x40))
+        {
+            car->destroy(1);
+            write_game_value(object + 0x40, std::uintptr_t{0});
+        }
+        if (const auto settings = read_game_value<std::uintptr_t>(object + 0x3C))
+        {
+            using release_reference = void(__thiscall*)(std::uintptr_t, std::uint32_t);
+            call_function<release_reference>(0x007E1B00)(0x00B77018, read_game_value<std::uint32_t>(settings + 0x474));
+            if (const auto remaining = read_game_value<std::uintptr_t>(object + 0x3C))
+            {
+                destroy_vehicle_settings(remaining);
+                free_vehicle_storage(remaining);
+            }
+            const auto slot = read_game_value<std::uint32_t>(object + 0x68);
+            write_game_value(object + 0x3C, std::uintptr_t{0});
+            if (slot)
+            {
+                auto& available = *reinterpret_cast<std::uint32_t*>(0x00A732A4);
+                available |= 1u << ((slot - 1u) & 31u);
+                write_game_value(object + 0x68, 0u);
+            }
+        }
+        call_function<void(__thiscall*)(std::uintptr_t)>(0x0080A450)(object + 0x2C);
+        write_game_value(object + 0x24, 0u);
+    }
+
     void vehicle_render_conn::point_list::clear()
     {
         const auto sentinel = reinterpret_cast<std::uintptr_t>(this);

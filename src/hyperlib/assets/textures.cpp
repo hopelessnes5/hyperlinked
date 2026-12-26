@@ -129,9 +129,90 @@ namespace hyper
         return *reinterpret_cast<std::uint32_t*>(this);
     }
 
+    namespace
+    {
+        auto find_in_pack(const texture::pack& source, std::uint32_t key, bool include_unloaded) -> texture::info*
+        {
+            // The loaded-only path (0x0055CBF0) rechecks the bucket for each pack.
+            if (!include_unloaded && !texture::loaded_table.is_loaded(key))
+            {
+                return nullptr;
+            }
+            const auto* header = source.header;
+            if (!header || !header->texture_index_entry_table)
+            {
+                return nullptr;
+            }
+            using search = texture::index_entry*(__cdecl*)(std::uint32_t, texture::index_entry*,
+                std::uint32_t, std::uint32_t, std::uint32_t);
+            const auto* entry = call_function<search>(0x00558360)(key, header->texture_index_entry_table,
+                source.textures_count, 0, sizeof(texture::index_entry));
+            auto* found = entry ? entry->texture : nullptr;
+            if (!found || include_unloaded)
+            {
+                return found;
+            }
+            if (!found->image_data || (found->palette_size && !found->weights))
+            {
+                return nullptr;
+            }
+            return found;
+        }
+    }
+
     auto texture::get_texture_info(std::uint32_t key, bool default_if_not_found, bool include_unloaded) -> texture::info*
     {
-        return call_function<texture::info*(__cdecl*)(std::uint32_t, bool, bool)>(0x0055CFD0)(key, default_if_not_found, include_unloaded);
+        // 0x0055CFD0 checks the direct cache before testing pack residency.
+        auto* const cache = reinterpret_cast<info**>(0x00A8F208);
+        auto* const cached_keys = reinterpret_cast<std::uint32_t*>(0x00A8F608);
+        auto& packs = *reinterpret_cast<linked_list<pack>*>(0x00A90084);
+        if (key != 0)
+        {
+            auto* cached = cache[key & 0xFFu];
+            if (cached && cached->key == key)
+            {
+                return cached;
+            }
+
+            if (!packs.empty() && loaded_table.is_loaded(key))
+            {
+                for (auto* current = packs.begin(); current != packs.end(); current = current->next())
+                {
+                    if (auto* found = find_in_pack(*current, key, include_unloaded))
+                    {
+                        packs.move_front(current);
+                        const auto slot = found->key & 0xFFu;
+                        found->used_flag = 1;
+                        cache[slot] = found;
+                        cached_keys[slot] = found->key;
+                        return found;
+                    }
+                }
+            }
+
+            using lookup = info*(__cdecl*)(std::uint32_t);
+            if (auto* alternate = call_function<lookup>(0x00732860)(key))
+            {
+                return alternate;
+            }
+            const auto count = *reinterpret_cast<const std::uint32_t*>(0x00A8FF5C);
+            const auto* keys = reinterpret_cast<const std::uint32_t*>(0x00A8FA08);
+            auto* const entries = reinterpret_cast<info**>(0x00A8FAA8);
+            for (std::uint32_t i = 0; i < count; ++i)
+            {
+                if (keys[i] == key)
+                {
+                    if (entries[i])
+                    {
+                        return entries[i];
+                    }
+                    break;
+                }
+            }
+        }
+
+        // The game assumes a default was installed. Never write through null on a miss.
+        return default_if_not_found ? default_texture : nullptr;
     }
 
     auto texture::get_texture_page_range(std::uint32_t key, std::int32_t bucket) -> texture::page_range*
@@ -141,7 +222,25 @@ namespace hyper
 
     void texture::set_e_texture_key(e_texture& texture, std::uint32_t texture_key)
     {
-        call_function<void(__thiscall*)(e_texture*, std::uint32_t)>(0x0055DF50)(&texture, texture_key);
+        if (texture.key == texture_key)
+        {
+            return;
+        }
+        if (texture.key)
+        {
+            texture.disconnect();
+        }
+        texture.key = texture_key;
+        if (!texture_key)
+        {
+            texture.texture = nullptr;
+            return;
+        }
+
+        texture.texture = get_texture_info(texture_key, false, false);
+        auto& pending = *reinterpret_cast<linked_list<e_texture>*>(0x00A941FC);
+        auto& bindings = texture.texture ? texture.texture->pack->e_texture_list : pending;
+        bindings.add(&texture);
     }
 
     auto texture::get_scroll_s(const texture::info& info, float delta_time) -> float

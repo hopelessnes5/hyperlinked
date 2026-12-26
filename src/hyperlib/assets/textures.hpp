@@ -11,6 +11,7 @@ namespace hyper
     {
     public:
         struct info;
+        struct pack;
 
         struct render_state
         {
