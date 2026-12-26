@@ -6,6 +6,12 @@ namespace hyper
 
     vector_string vector_string::empty_{};
 
+    bool vector_string::uses_shared_empty_buffer() const
+    {
+        // Native names constructed by 0x00683430 can reach the effect detour.
+        return this->begin_ == vector_string::empty_array_ || this->begin_ == reinterpret_cast<const char*>(0x00A853A8);
+    }
+
     vector_string::vector_string()
     {
         this->begin_ = vector_string::empty_array_;
@@ -23,11 +29,12 @@ namespace hyper
         }
         else
         {
-            this->reserve(other.capacity());
-
-            ::memcpy(this->begin_, other.begin_, other.capacity());
-
-            this->end_ = this->begin_ + other.length();
+            // 0x00725640 copies the logical range, including any embedded zeros.
+            const size_t length = other.length();
+            this->reserve(length + 1u);
+            ::memcpy(this->begin_, other.begin_, length);
+            this->end_ = this->begin_ + length;
+            *this->end_ = 0;
         }
     }
 
@@ -72,7 +79,7 @@ namespace hyper
 
             if (other_length == 0u)
             {
-                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
+                if (this->begin_ != nullptr && !this->uses_shared_empty_buffer())
                 {
                     this->free(this->begin_, this->capacity());
                 }
@@ -90,7 +97,7 @@ namespace hyper
                     new_capacity = other_length + 1u;
                 }
 
-                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_ && this->capacity() >= new_capacity)
+                if (this->begin_ != nullptr && !this->uses_shared_empty_buffer() && this->capacity() >= new_capacity)
                 {
                     ::memcpy(this->begin_, other.begin_, other_length);
                     this->begin_[other_length] = 0;
@@ -108,7 +115,7 @@ namespace hyper
                 ::memcpy(new_begin, other.begin_, other_length);
                 new_begin[other_length] = 0;
 
-                if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
+                if (this->begin_ != nullptr && !this->uses_shared_empty_buffer())
                 {
                     this->free(this->begin_, this->capacity());
                 }
@@ -126,12 +133,12 @@ namespace hyper
     {
         if (this != &other)
         {
-            if (this->begin_ != nullptr && this->begin_ != vector_string::empty_array_)
+            if (this->begin_ != nullptr && !this->uses_shared_empty_buffer())
             {
                 this->free(this->begin_, this->capacity());
             }
 
-            if (other.begin_ != nullptr && other.begin_ != vector_string::empty_array_)
+            if (other.begin_ != nullptr && !other.uses_shared_empty_buffer())
             {
                 this->begin_ = other.begin_;
                 this->end_ = other.end_;
@@ -159,7 +166,7 @@ namespace hyper
 
     vector_string::~vector_string()
     {
-        if (this->begin_ == vector_string::empty_array_)
+        if (this->uses_shared_empty_buffer())
         {
             this->begin_ = nullptr;
             this->end_ = nullptr;

@@ -124,6 +124,7 @@ namespace hyper
 
         struct table : public eastl::vector<technique>
         {
+            void append_copy(const technique& entry);
         };
 
         struct param_index_pair

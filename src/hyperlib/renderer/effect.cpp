@@ -729,6 +729,73 @@ namespace hyper
 
     namespace
     {
+        // 0x0072E020 appends copies from both tables before either table is cleared.
+        struct technique_node : linked_node<technique_node>
+        {
+            explicit technique_node(const effect::technique& source) : value(source) {}
+
+            effect::technique value;
+        };
+
+        ASSERT_SIZE(technique_node, 0x20);
+
+        class technique_snapshot
+        {
+        public:
+            technique_snapshot() = default;
+            technique_snapshot(const technique_snapshot&) = delete;
+            technique_snapshot& operator=(const technique_snapshot&) = delete;
+
+            ~technique_snapshot()
+            {
+                auto* node = entries_.head.begin();
+                while (node != entries_.head.end())
+                {
+                    auto* next = node->next();
+                    node->~technique_node();
+                    entries_.allocator.deallocate(node, sizeof(technique_node));
+                    node = next;
+                }
+            }
+
+            bool append(const effect::table& source)
+            {
+                for (const auto& entry : source)
+                {
+                    void* storage = entries_.allocator.allocate(sizeof(technique_node), 0u);
+                    if (!storage)
+                    {
+                        // Project fast_mem can return null. Both input tables are still intact.
+                        return false;
+                    }
+                    try
+                    {
+                        entries_.head.add(::new(storage) technique_node(entry));
+                        ++entries_.size;
+                    }
+                    catch (...)
+                    {
+                        entries_.allocator.deallocate(storage, sizeof(technique_node));
+                        throw;
+                    }
+                }
+                return true;
+            }
+
+            void distribute(effect::table& unsupported, effect::table& supported, std::int32_t threshold) const
+            {
+                for (auto* node = entries_.head.begin(); node != entries_.head.end(); node = node->next())
+                {
+                    const auto& entry = node->value;
+                    auto& destination = static_cast<std::int32_t>(entry.detail_level) <= threshold ? supported : unsupported;
+                    destination.append_copy(entry);
+                }
+            }
+
+        private:
+            eastl::list<technique_node> entries_{};
+        };
+
         constexpr size_t insertion_limit = 28u;
 
         std::int32_t technique_level(const effect::technique* entry)
@@ -823,7 +890,7 @@ namespace hyper
                 && partition_techniques(entries, left, depth - 1u);
         }
 
-        bool order_large_technique_table(effect::table& table, eastl::vector<effect::technique>& scratch)
+        bool order_large_technique_table(effect::table& table)
         {
             // Keep the input intact until every unguarded native scan has a valid stop.
             eastl::vector<effect::technique*> order;
@@ -859,9 +926,11 @@ namespace hyper
                 order[position] = key;
             }
 
-            for (size_t i = 0u; i < order.size(); ++i)
+            eastl::vector<effect::technique> scratch;
+            scratch.reserve(order.size());
+            for (auto* entry : order)
             {
-                scratch[i] = std::move(*order[i]);
+                scratch.push_back(std::move(*entry));
             }
             for (size_t i = 0u; i < order.size(); ++i)
             {
@@ -871,38 +940,39 @@ namespace hyper
         }
     }
 
+    void effect::table::append_copy(const technique& entry)
+    {
+        // 0x0072EEA0 delegates a full table to 0x0072DC60. Existing names
+        // are copied first, so even an entry from this table stays readable.
+        if (this->size() < this->capacity())
+        {
+            this->push_back(entry);
+            return;
+        }
+
+        table expanded;
+        expanded.reserve(this->get_new_capacity(this->capacity()));
+        for (const auto& current : *this)
+        {
+            expanded.push_back(current);
+        }
+        expanded.push_back(entry);
+        // Growth replaces only the storage triple, preserving the allocator metadata.
+        std::swap(this->begin_, expanded.begin_);
+        std::swap(this->end_, expanded.end_);
+        std::swap(this->capacity_, expanded.capacity_);
+    }
+
     void effect::recompute_techniques_by_detail(std::uint32_t detail_level)
     {
-        eastl::vector<technique> all_techniques;
-
-        all_techniques.reserve(this->unsupported_table_.size() + this->supported_table_.size());
-
-        for (technique* i = this->unsupported_table_.begin(); i != this->unsupported_table_.end(); ++i)
+        technique_snapshot snapshot;
+        if (!snapshot.append(this->unsupported_table_) || !snapshot.append(this->supported_table_))
         {
-            all_techniques.push_back(std::move(*i));
+            return;
         }
-
-        for (technique* i = this->supported_table_.begin(); i != this->supported_table_.end(); ++i)
-        {
-            all_techniques.push_back(std::move(*i));
-        }
-
         this->unsupported_table_.clear();
         this->supported_table_.clear();
-
-        for (size_t i = 0u; i < all_techniques.size(); ++i)
-        {
-            technique& tech = all_techniques[i];
-
-            if (static_cast<std::int32_t>(tech.detail_level) <= static_cast<std::int32_t>(detail_level))
-            {
-                this->supported_table_.push_back(std::move(tech));
-            }
-            else
-            {
-                this->unsupported_table_.push_back(std::move(tech));
-            }
-        }
+        snapshot.distribute(this->unsupported_table_, this->supported_table_, static_cast<std::int32_t>(detail_level));
 
         const size_t supported_count = this->supported_table_.size();
 
@@ -931,7 +1001,7 @@ namespace hyper
                 }
             }
         }
-        else if (!order_large_technique_table(this->supported_table_, all_techniques))
+        else if (!order_large_technique_table(this->supported_table_))
         {
             // No defined native tie order when a scan escapes its range.
             std::stable_sort(this->supported_table_.begin(), this->supported_table_.end(), [](const technique& lhs, const technique& rhs) -> bool

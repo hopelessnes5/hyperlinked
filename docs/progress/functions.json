@@ -1099,18 +1099,20 @@
     },
     {
       "address": "0x0072E020",
-      "name": "FUN_0072E020",
+      "name": "technique_snapshot::append",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Копирует диапазон в хвост временного списка. Не моделирует выходной итератор EXE, при отказе узла сохраняет обе таблицы.",
       "module": "смежные"
     },
     {
       "address": "0x0072EEA0",
-      "name": "FUN_0072EEA0",
+      "name": "effect::table::append_copy",
       "subsystem": "Рендер",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Копирует имя, индекс и уровень, при росте сохраняет источник до конца копирования. Отличается момент изменения конца таблицы при исключении.",
       "module": "смежные"
     },
     {
@@ -1133,7 +1135,8 @@
       "name": "eEffect::RecomputeTechniquesByDetail",
       "subsystem": "Рендер",
       "status": "partial",
-      "source": "src/hyperlib/renderer/effect.cpp"
+      "source": "src/hyperlib/renderer/effect.cpp",
+      "note": "Обе таблицы копируются до очистки, затем распределяются по знаковому порогу. Открыты исключения и сортировка при выходе поиска за диапазон."
     },
     {
       "address": "0x00730CB0",

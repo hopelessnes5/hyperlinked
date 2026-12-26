@@ -24,6 +24,8 @@ namespace hyper
         static auto empty() -> const vector_string&;
 
     private:
+        bool uses_shared_empty_buffer() const;
+
         static char empty_array_[1];
 
         static vector_string empty_;

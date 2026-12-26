@@ -31,7 +31,7 @@
       321
     ],
     "partial": [
-      36,
+      38,
       321
     ],
     "studied": [
@@ -39,7 +39,7 @@
       321
     ],
     "unknown": [
-      59,
+      57,
       321
     ]
   },
@@ -92,7 +92,7 @@
         29
       ],
       "Рендер": [
-        16,
+        18,
         82
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         29
       ],
       "Рендер": [
-        26,
+        24,
         82
       ],
       "Ядро": [
@@ -231,8 +231,8 @@
       "0x0072BE50 · Разбор кучи · Частично",
       "0x0072C660 · Разбиение техник · Частично",
       "0x0072DE90 · partition_techniques · Частично",
-      "0x0072E020 · FUN_0072E020 · Только адрес",
-      "0x0072EEA0 · FUN_0072EEA0 · Только адрес",
+      "0x0072E020 · technique_snapshot::append · Частично",
+      "0x0072EEA0 · effect::table::append_copy · Частично",
       "0x0072EF40 · sort_techniques · Частично",
       "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
       "0x00730CB0 · renderer::render_fe · Только адрес",
@@ -1317,7 +1317,7 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "e36b3540dc834247aaf9c54819035f63fa282661",
+      "commit": "2197dd97f5b303bbd85bab2439acff58341c96ce",
       "values": {
         "done": [
           218,
@@ -2751,18 +2751,18 @@
       "address": "0x0072E020",
       "group": "Рендер",
       "module": "смежные",
-      "name": "FUN_0072E020",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "name": "technique_snapshot::append",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/effect.cpp"
     },
     {
       "image": "NFSC",
       "address": "0x0072EEA0",
       "group": "Рендер",
       "module": "смежные",
-      "name": "FUN_0072EEA0",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "name": "effect::table::append_copy",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/effect.cpp"
     },
     {
       "image": "NFSC",
