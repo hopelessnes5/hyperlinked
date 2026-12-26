@@ -48,12 +48,18 @@ namespace hyper
         struct frontend_entry
         {
             frontend_entry() = delete;
+            auto initialize(std::uintptr_t settings_source, std::uint32_t context) -> frontend_entry*;
+            void replace_car(std::uintptr_t settings_source);
             void destroy();
         };
 
         struct world_object
         {
             world_object() = delete;
+            auto headlight_category() const -> std::uint32_t;
+            auto both_headlights_enabled() const -> bool;
+            // Requires a live render owner, including after deferred selection.
+            auto headlight_color() const -> std::uint32_t;
             void release_render_resources();
         };
 

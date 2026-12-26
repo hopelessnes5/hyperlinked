@@ -538,6 +538,86 @@ namespace hyper
         return address;
     }
 
+    void vehicle_render_conn::frontend_entry::replace_car(std::uintptr_t settings_source)
+    {
+        const auto entry = reinterpret_cast<std::uintptr_t>(this);
+        const auto slot = entry + 0xBF8;
+        if (auto* previous = read_game_value<point_owner*>(slot))
+        {
+            previous->destroy(1);
+            write_game_value(slot, std::uintptr_t{0});
+        }
+        if (!settings_source)
+        {
+            return;
+        }
+
+        const auto settings = entry + 8;
+        using update_settings = void(__thiscall*)(std::uintptr_t, std::uintptr_t);
+        call_function<update_settings>(0x007B0430)(settings, settings_source);
+        auto* storage = call_function<void*(__cdecl*)(std::uint32_t)>(0x006A1560)(0x3260);
+        point_owner* car = nullptr;
+        if (storage)
+        {
+            try
+            {
+                using construct = point_owner*(__thiscall*)(void*, std::uintptr_t);
+                car = call_function<construct>(0x007E55E0)(storage, settings);
+            }
+            catch (...)
+            {
+                // The constructor unwind action at 0x009ADE40 releases raw storage only.
+                using discard = void(__cdecl*)(void*, const void*, int);
+                call_function<discard>(0x006A15D0)(storage, reinterpret_cast<const void*>(0x009F26C0), 0);
+                throw;
+            }
+        }
+        write_game_value(slot, car);
+    }
+
+    auto vehicle_render_conn::frontend_entry::initialize(std::uintptr_t settings_source, std::uint32_t context) -> frontend_entry*
+    {
+        const auto entry = reinterpret_cast<std::uintptr_t>(this);
+        call_function<void(__thiscall*)(std::uintptr_t)>(0x00412350)(entry + 8);
+        write_game_value(entry + 0xBF8, std::uintptr_t{0});
+        try
+        {
+            this->replace_car(settings_source);
+        }
+        catch (...)
+        {
+            destroy_vehicle_settings(entry + 8);
+            throw;
+        }
+
+        write_game_value(entry + 0xBFC, context);
+        // Only the three position components are initialized. Padding at +0xC0C survives.
+        write_game_value(entry + 0xC00, vector3(0.0f, 0.0f, 0.0f));
+        const matrix4x4 identity(
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f);
+        for (std::size_t i = 0; i < 9; ++i)
+        {
+            write_game_value(entry + 0xC10 + i * sizeof(matrix4x4), identity);
+        }
+        write_game_value(entry + 0xE50, std::uintptr_t{0});
+        write_game_value(entry + 0xE5C, 0u);
+        write_game_value(entry + 0xE60, 0u);
+        write_game_value(entry + 0xE64, 0u);
+        write_game_value(entry + 0xE54, 1u);
+        write_game_value(entry + 0xE58, 1u);
+
+        constexpr std::uintptr_t sentinel = 0x00B77970;
+        const auto tail = read_game_value<std::uintptr_t>(sentinel + 4);
+        write_game_value(tail, entry);
+        write_game_value(sentinel + 4, entry);
+        write_game_value(entry + 4, tail);
+        write_game_value(entry, sentinel);
+        return this;
+    }
+
     void vehicle_render_conn::frontend_entry::destroy()
     {
         const auto entry = reinterpret_cast<std::uintptr_t>(this);
@@ -560,6 +640,24 @@ namespace hyper
         const auto next = read_game_value<std::uintptr_t>(entry);
         write_game_value(previous, next);
         write_game_value(next + 4, previous);
+    }
+
+    auto vehicle_render_conn::world_object::headlight_category() const -> std::uint32_t
+    {
+        const auto settings = read_game_value<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this) + 0x3C);
+        return settings ? read_game_value<std::uint32_t>(settings + 0x478) : 8u;
+    }
+
+    auto vehicle_render_conn::world_object::both_headlights_enabled() const -> bool
+    {
+        const auto owner = read_game_value<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this) + 0x40);
+        return owner && (read_game_value<std::uint32_t>(owner + 0x30C0) & 3u) == 3u;
+    }
+
+    auto vehicle_render_conn::world_object::headlight_color() const -> std::uint32_t
+    {
+        const auto owner = read_game_value<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this) + 0x40);
+        return read_game_value<std::uint32_t>(owner + 0x14E4);
     }
 
     void vehicle_render_conn::world_object::release_render_resources()

@@ -1252,11 +1252,11 @@
     },
     {
       "address": "0x0073FA00",
-      "name": "Преобразование младших тетрад цвета в float",
+      "name": "renderer::update_headlight_views::set_candidate_color",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "done",
+      "source": "src/hyperlib/renderer/renderer.cpp",
+      "note": "Существующее тело проверено по инструкциям. В четыре float слота записываются младшие тетрады байтов от младшего байта к старшему."
     },
     {
       "address": "0x00743380",
@@ -2152,27 +2152,27 @@
     },
     {
       "address": "0x007AE6F0",
-      "name": "Чтение значения выбора камеры фары",
+      "name": "vehicle_render_conn::world_object::headlight_category",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Читает категорию из настроек +478 или возвращает 8 при отсутствии настроек."
     },
     {
       "address": "0x007AE710",
-      "name": "Чтение флагов выбора камеры фары",
+      "name": "vehicle_render_conn::world_object::both_headlights_enabled",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "При наличии владельца требует оба младших бита +30C0. Потребитель проверяет AL."
     },
     {
       "address": "0x007AE740",
-      "name": "Чтение байтов цвета объекта",
+      "name": "vehicle_render_conn::world_object::headlight_color",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Читает 32 бита +14E4 у текущего владельца. Проверка владельца остаётся у вызывающего кода проекта."
     },
     {
       "address": "0x007AF8F0",
@@ -2377,20 +2377,19 @@
     },
     {
       "address": "0x007E6F20",
-      "name": "FUN_007E6F20",
+      "name": "vehicle_render_conn::frontend_entry::replace_car",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RENDER_CAMERA_LIGHTS.md",
-      "module": "анализ",
-      "note": "Удаляет прежний объект через 007D5280 и очищает слот +BF8 перед заменой."
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Снимает прежнюю машину до проверки источника, обновляет настройки и сохраняет результат конструктора либо ноль. При исключении освобождает сырую память."
     },
     {
       "address": "0x007E7270",
-      "name": "FUN_007E7270",
+      "name": "vehicle_render_conn::frontend_entry::initialize",
       "subsystem": "Камера и свет",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "смежные"
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Создаёт настройки, задаёт машину, позицию и девять единичных матриц, сохраняет +C0C и добавляет запись в конец списка B77970."
     },
     {
       "address": "0x007F0C00",

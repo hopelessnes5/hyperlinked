@@ -4,6 +4,7 @@
 #include <hyperlib/gameplay/photo.hpp>
 #include <hyperlib/gameplay/game_flow.hpp>
 #include <hyperlib/renderer/renderer.hpp>
+#include <hyperlib/renderer/vehicle_render_conn.hpp>
 #include <hyperlib/renderer/targets.hpp>
 #include <hyperlib/renderer/window.hpp>
 #include <hyperlib/renderer/effect.hpp>
@@ -147,9 +148,7 @@ namespace hyper
 
     void renderer::update_headlight_views()
     {
-        // The EXE stores a flat array of native candidate pointers. Keep only
-        // the scalar offsets established by REA; this intentionally does not
-        // model the candidate as a C++ object.
+        using candidate_object = vehicle_render_conn::world_object;
         const auto read_native = [](std::uintptr_t address, auto& value)
         {
             std::memcpy(&value, reinterpret_cast<const void*>(address), sizeof(value));
@@ -162,12 +161,8 @@ namespace hyper
         constexpr float fallback_distance = 10000.0f;
         constexpr std::uintptr_t candidate_priority_offset = 0x24u;
         constexpr std::uintptr_t candidate_rejected_offset = 0x60u;
-        constexpr std::uintptr_t candidate_category_source_offset = 0x3Cu;
         constexpr std::uintptr_t candidate_owner_offset = 0x40u;
         constexpr std::uintptr_t candidate_world_matrix_offset = 0x30u;
-        constexpr std::uintptr_t owner_flags_offset = 0x30C0u;
-        constexpr std::uintptr_t owner_color_offset = 0x14E4u;
-        constexpr std::uintptr_t category_value_offset = 0x478u;
 
         struct queued_candidate
         {
@@ -184,8 +179,7 @@ namespace hyper
 
         const auto set_candidate_color = [&](std::uint32_t slot, std::uint32_t color)
         {
-            // Native setter 0x73FA00 stores the low nibble of each byte as a
-            // float. Store the same four values without inventing its ABI.
+            // 0x0073FA00 takes slot in ECX and packed color in EAX. No normalization.
             for (std::uint32_t component = 0u; component < 4u; ++component)
             {
                 const std::uint32_t nibble = (color >> (component * 8u)) & 0x0Fu;
@@ -274,12 +268,11 @@ namespace hyper
             // The owner can change between selection and use. As in the native
             // path, the caller must keep it alive throughout this operation.
             std::uint32_t owner = 0u;
-            std::uint32_t color = 0u;
             read_native(candidate.address + candidate_owner_offset, owner);
             if (owner != 0u)
             {
-                read_native(owner + owner_color_offset, color);
-                set_candidate_color(slot, color);
+                const auto* object = reinterpret_cast<const candidate_object*>(candidate.address);
+                set_candidate_color(slot, object->headlight_color());
             }
         };
 
@@ -340,41 +333,18 @@ namespace hyper
                 continue;
             }
 
-            std::uint32_t owner = 0u;
-            read_native(candidate_address + candidate_owner_offset, owner);
-            if (owner != 0u)
+            const auto* object = reinterpret_cast<const candidate_object*>(candidate_address);
+            if (object->both_headlights_enabled())
             {
-                std::uint32_t owner_flags = 0u;
-                read_native(owner + owner_flags_offset, owner_flags);
-                if ((owner_flags & 3u) == 3u)
+                if (object->headlight_category() == 0u)
                 {
-                    std::uint32_t category_source = 0u;
-                    std::uint32_t category = 8u;
-                    read_native(candidate_address + candidate_category_source_offset, category_source);
-                    if (category_source != 0u)
-                    {
-                        read_native(category_source + category_value_offset, category);
-                    }
-                    if (category == 0u)
-                    {
-                        update_from_candidate(selected_count, { candidate_address });
-                        ++selected_count;
-                    }
-                    else
-                    {
-                        // The native path calls the category getter again for
-                        // nonzero categories, even when its queue is full.
-                        category = 8u;
-                        read_native(candidate_address + candidate_category_source_offset, category_source);
-                        if (category_source != 0u)
-                        {
-                            read_native(category_source + category_value_offset, category);
-                        }
-                        if (category == 2u && queued_count < 2u)
-                        {
-                            queued[queued_count++] = { candidate_address };
-                        }
-                    }
+                    update_from_candidate(selected_count, { candidate_address });
+                    ++selected_count;
+                }
+                // The second read precedes the capacity check even for a full queue.
+                else if (object->headlight_category() == 2u && queued_count < 2u)
+                {
+                    queued[queued_count++] = { candidate_address };
                 }
             }
 
