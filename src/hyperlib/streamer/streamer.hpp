@@ -237,7 +237,7 @@ namespace hyper
 
         void unload_everything();
 
-        bool unload_least_recently_used_section();
+        auto unload_least_recently_used_section() -> section*;
 
         void unload_section(section& section);
 

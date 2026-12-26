@@ -1699,7 +1699,7 @@
       "subsystem": "Стриминг",
       "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Деактивация или выгрузка секции с учётом кадра рендера."
+      "note": "Деактивация или выгрузка секции с учётом кадра рендера. По листингу 0x0079E700–0x0079E775 (пакет rea-temp/streamer-memory-allocation-2026-12-26.json) поле loaded_size (+0x54) не обнуляется; строка C++ удалена. Остаются прежние расхождения: вызов пустого 0x00732840 и запись байта 0x00A8FF25 не перенесены. Сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x0079E780",
@@ -1729,9 +1729,9 @@
       "address": "0x0079EA00",
       "name": "TrackStreamer::AllocateSectionMemory",
       "subsystem": "Стриминг",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Распределение памяти по фазам и дисковым пакетам, учёт дефицита."
+      "note": "Распределение памяти по фазам и дисковым пакетам, учёт дефицита. Статус понижен до partial по независимому ревью 0x007A7060 и псевдокоду REA ev_801b6d2a...: при раннем возврате местного счётчика >1 C++ пишет *total_needing_allocation (строка 225), а натив 0x0079EA00 out-параметр не пишет; дисковый путь натива аллоцирует общий блок размера файла и учитывает участников в счётчике раньше, чем C++. Требуется отдельная сверка."
     },
     {
       "address": "0x0079ECE0",
@@ -2080,9 +2080,9 @@
       "address": "0x007A7060",
       "name": "TrackStreamer::HandleMemoryAllocation",
       "subsystem": "Стриминг",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Реализована обработка нехватки памяти. В коде оставлен один вызов выгрузки LRU вместо цикла."
+      "note": "C++ handle_memory_allocation воспроизводит 0x007A7060 по листингу и псевдокоду REA 7.2.0 (rea-temp/streamer-memory-allocation-2026-12-26.json): фаза 1 LRU-цикла до loaded_size==0 или nullptr; сброс moved_section_count; основной цикл free→allocate, при out_of_memory==0 переход в tail, при moved_section_count>=0x10 возврат false; повторный free и LRU-выгрузка с накоплением freed и continue при freed>0; jettison-цикл по signed amount_needed+0x4000 > count_free_memory(streamer) с игнорируемым возвратом allocate; безусловный пост-цикл jettison, при nullptr игнорируемый allocate и return true; tail считает memory_safety_margin = free - (out_of_memory + amount_not_rendered) + сумма perm_size по currently_visible==0 && status!=unloaded. Ветка accumulated_unloaded > 0x7FFFFFFF недостижима (signed JG) и не записана, есть комментарий. Независимое ревью PASS с оговоркой: callee 0x0079EA00 (allocate_section_memory) на раннем возврате и дисковом пути расходится с нативом и понижен до partial, поэтому значения amount_needed на этих edge-case не доказаны. Сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x007A7230",

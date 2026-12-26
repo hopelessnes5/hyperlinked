@@ -880,16 +880,31 @@ namespace hyper
     {
         BENCHMARK();
 
-        // while (this->unload_least_recently_used_section());
+        // Native accumulates this value and compares it with 0x7FFFFFFF using a signed
+        // branch that can never be taken for a 32-bit signed value; the total has no other uses.
+        std::int32_t accumulated_unloaded = 0;
+        std::uint32_t amount_needed = 0u;
 
-        this->unload_least_recently_used_section();
+        while (this->section_count > 0u)
+        {
+            streamer::section* best = this->unload_least_recently_used_section();
+
+            if (best == nullptr)
+            {
+                break;
+            }
+
+            if (best->loaded_size == 0u)
+            {
+                break;
+            }
+        }
 
         this->moved_section_count = 0u;
 
-        std::uint32_t amount_needed = 0u;
         std::uint32_t out_of_memory = 0u;
 
-        while (true)
+        for (;;)
         {
             this->free_section_memory();
 
@@ -900,25 +915,79 @@ namespace hyper
                 break;
             }
 
+            if (static_cast<std::int32_t>(this->moved_section_count) >= 0x10)
+            {
+                return false;
+            }
+
             this->free_section_memory();
 
-            if (!this->unload_least_recently_used_section())
+            std::int32_t freed = 0;
+
+            if (this->section_count > 0u)
+            {
+                streamer::section* best = this->unload_least_recently_used_section();
+
+                if (best != nullptr)
+                {
+                    freed = static_cast<std::int32_t>(best->loaded_size);
+                }
+            }
+
+            accumulated_unloaded += freed;
+
+            if (freed > 0)
+            {
+                continue;
+            }
+
+            while (static_cast<std::int32_t>(amount_needed + 0x4000u) > static_cast<std::int32_t>(memory::count_free_memory(memory::pool_type::streamer)))
             {
                 this->current_zone_out_of_memory = true;
 
-                while (amount_needed + 0x4000u > memory::count_free_memory(memory::pool_type::streamer))
+                streamer::section* jettisoned = this->jettison_least_important_section();
+
+                if (jettisoned == nullptr)
                 {
-                    streamer::section* jettisonned = this->jettison_least_important_section();
-
-                    if (jettisonned == nullptr)
-                    {
-                        return false;
-                    }
-
-                    this->jettison_section(*jettisonned);
+                    break;
                 }
+
+                this->jettison_section(*jettisoned);
+                this->allocate_section_memory(&amount_needed);
+                this->free_section_memory();
+            }
+
+            this->current_zone_out_of_memory = true;
+
+            streamer::section* jettisoned = this->jettison_least_important_section();
+
+            if (jettisoned != nullptr)
+            {
+                this->jettison_section(*jettisoned);
+                continue;
+            }
+
+            this->allocate_section_memory(&amount_needed);
+            break;
+        }
+
+        this->memory_safety_margin = 0u;
+
+        const std::int32_t free_memory = static_cast<std::int32_t>(memory::count_free_memory(memory::pool_type::streamer));
+        const std::int32_t not_rendered = static_cast<std::int32_t>(this->amount_not_rendered);
+        std::int32_t result = free_memory - (static_cast<std::int32_t>(out_of_memory) + not_rendered);
+
+        for (std::uint32_t i = 0u; i < this->section_count; ++i)
+        {
+            const streamer::section& section = this->sections[i];
+
+            if (section.currently_visible == 0u && section.status != section::status_type::unloaded)
+            {
+                result += static_cast<std::int32_t>(section.perm_size);
             }
         }
+
+        this->memory_safety_margin = static_cast<std::uint32_t>(result);
 
         return true;
     }
@@ -1657,7 +1726,7 @@ namespace hyper
         this->clear_current_zones();
     }
 
-    bool streamer::unload_least_recently_used_section()
+    auto streamer::unload_least_recently_used_section() -> streamer::section*
     {
         streamer::section* best_to_unload = nullptr;
 
@@ -1681,14 +1750,12 @@ namespace hyper
             }
         }
 
-        if (best_to_unload == nullptr)
+        if (best_to_unload != nullptr)
         {
-            return false;
+            this->unload_section(*best_to_unload);
         }
 
-        this->unload_section(*best_to_unload);
-
-        return true;
+        return best_to_unload;
     }
 
     void streamer::unload_section(streamer::section& section)
@@ -1712,7 +1779,6 @@ namespace hyper
             section.memory = nullptr;
             section.unactivated_frame_count = 0u;
             section.loaded_time = 0;
-            section.loaded_size = 0u;
             section.status = section::status_type::unloaded;
 
             this->loaded_section_count--;
