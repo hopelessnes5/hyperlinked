@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      204,
+      201,
       321
     ],
     "partial": [
-      36,
+      39,
       321
     ],
     "studied": [
@@ -46,7 +46,7 @@
   "groups": {
     "done": {
       "Память": [
-        50,
+        49,
         57
       ],
       "Игровые системы и UI": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        30,
+        28,
         61
       ],
       "Мир": [
@@ -80,7 +80,7 @@
     },
     "partial": {
       "Память": [
-        2,
+        3,
         57
       ],
       "Игровые системы и UI": [
@@ -100,7 +100,7 @@
         9
       ],
       "Камера и свет": [
-        12,
+        14,
         61
       ],
       "Мир": [
@@ -184,6 +184,7 @@
   "pending": {
     "Память": [
       "0x00402850 · frame_pool::malloc_matrix · Только адрес",
+      "0x0046F470 · SlotPool::FlushSlotPool · Частично",
       "0x00476B20 · bWareMalloc · Частично",
       "0x00477900 · bSetMemoryPoolDebugTracing · Частично",
       "0x00557F80 · frame_pool::current_buffer_size · Только адрес",
@@ -283,6 +284,7 @@
       "0x0073FA00 · Преобразование младших тетрад цвета в float · Изучено",
       "0x0074A380 · Настройка камеры фары · Частично",
       "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
+      "0x0074D330 · eRenderLightFlare · Частично",
       "0x0074E540 · streak_renderer::render · Только адрес",
       "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
       "0x007AA370 · fixed_time_flag · Изучено",
@@ -291,6 +293,7 @@
       "0x007AE740 · Чтение байтов цвета объекта · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
+      "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
       "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
       "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
@@ -1328,6 +1331,166 @@
           ]
         }
       }
+    },
+    {
+      "date": "2026-12-26",
+      "commit": "9052edb13be25a40feb4a33e3071a2f82ed891cc",
+      "values": {
+        "done": [
+          201,
+          321
+        ],
+        "partial": [
+          39,
+          321
+        ],
+        "studied": [
+          16,
+          321
+        ],
+        "unknown": [
+          65,
+          321
+        ]
+      },
+      "groups": {
+        "done": {
+          "Память": [
+            49,
+            57
+          ],
+          "Игровые системы и UI": [
+            2,
+            6
+          ],
+          "Ресурсы": [
+            16,
+            29
+          ],
+          "Рендер": [
+            36,
+            82
+          ],
+          "Ядро": [
+            0,
+            9
+          ],
+          "Камера и свет": [
+            28,
+            61
+          ],
+          "Мир": [
+            6,
+            9
+          ],
+          "Стриминг": [
+            64,
+            68
+          ]
+        },
+        "partial": {
+          "Память": [
+            3,
+            57
+          ],
+          "Игровые системы и UI": [
+            0,
+            6
+          ],
+          "Ресурсы": [
+            1,
+            29
+          ],
+          "Рендер": [
+            16,
+            82
+          ],
+          "Ядро": [
+            3,
+            9
+          ],
+          "Камера и свет": [
+            14,
+            61
+          ],
+          "Мир": [
+            0,
+            9
+          ],
+          "Стриминг": [
+            2,
+            68
+          ]
+        },
+        "studied": {
+          "Память": [
+            0,
+            57
+          ],
+          "Игровые системы и UI": [
+            1,
+            6
+          ],
+          "Ресурсы": [
+            0,
+            29
+          ],
+          "Рендер": [
+            4,
+            82
+          ],
+          "Ядро": [
+            0,
+            9
+          ],
+          "Камера и свет": [
+            11,
+            61
+          ],
+          "Мир": [
+            0,
+            9
+          ],
+          "Стриминг": [
+            0,
+            68
+          ]
+        },
+        "unknown": {
+          "Память": [
+            5,
+            57
+          ],
+          "Игровые системы и UI": [
+            3,
+            6
+          ],
+          "Ресурсы": [
+            12,
+            29
+          ],
+          "Рендер": [
+            26,
+            82
+          ],
+          "Ядро": [
+            6,
+            9
+          ],
+          "Камера и свет": [
+            8,
+            61
+          ],
+          "Мир": [
+            3,
+            9
+          ],
+          "Стриминг": [
+            2,
+            68
+          ]
+        }
+      }
     }
   ],
   "functions": [
@@ -1499,7 +1662,7 @@
       "group": "Память",
       "module": "slot pool",
       "name": "SlotPool::FlushSlotPool",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/slot_pool.cpp"
     },
     {
@@ -2957,7 +3120,7 @@
       "group": "Камера и свет",
       "module": "flare renderer",
       "name": "eRenderLightFlare",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/flare_renderer.cpp"
     },
     {
@@ -3947,7 +4110,7 @@
       "group": "Камера и свет",
       "module": "vehicle render conn",
       "name": "vehicle_render_conn::point_owner::flare_submission_body",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
