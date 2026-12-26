@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="604" viewBox="0 0 1000 604" role="img"><title>Hyperlinked · Восстановлено · 67.60% (217/321)</title><style>text{font-family:Arial,sans-serif}.label{font-weight:bold;fill:white;stroke:#0d1117;stroke-width:3;paint-order:stroke;stroke-linejoin:round}</style><rect width="1000" height="604" fill="#0d1117"/>
-<text x="12" y="28" font-size="21" fill="#f0f6fc">Hyperlinked · C++  67.60% (217/321)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="604" viewBox="0 0 1000 604" role="img"><title>Hyperlinked · Восстановлено · 67.91% (218/321)</title><style>text{font-family:Arial,sans-serif}.label{font-weight:bold;fill:white;stroke:#0d1117;stroke-width:3;paint-order:stroke;stroke-linejoin:round}</style><rect width="1000" height="604" fill="#0d1117"/>
+<text x="12" y="28" font-size="21" fill="#f0f6fc">Hyperlinked · C++  67.91% (218/321)</text>
 <rect x="480" y="16" width="12" height="12" fill="#2ea043"/>
-<text x="496" y="27" font-size="13" fill="#f0f6fc">Восстановлено 217</text>
+<text x="496" y="27" font-size="13" fill="#f0f6fc">Восстановлено 218</text>
 <rect x="636" y="16" width="12" height="12" fill="#d29922"/>
 <text x="652" y="27" font-size="13" fill="#f0f6fc">Частично 36</text>
 <rect x="758" y="16" width="12" height="12" fill="#388bfd"/>
-<text x="774" y="27" font-size="13" fill="#f0f6fc">Изучено 9</text>
+<text x="774" y="27" font-size="13" fill="#f0f6fc">Изучено 8</text>
 <rect x="868" y="16" width="12" height="12" fill="#6e7681"/>
 <text x="884" y="27" font-size="13" fill="#f0f6fc">Только адрес 59</text>
 <text x="12" y="66" font-size="18" fill="#f0f6fc">Рендер</text>
@@ -72,8 +72,8 @@
 <g transform="translate(280 495)"><title>math · 100.00% (3/3)</title><rect x="0.00" y="0.00" width="52.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0046F760 · Нормализация вектора для look-at · Восстановлено · src/hyperlib/math.cpp</title></rect><rect x="53.00" y="0.00" width="52.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0046FA90 · Векторное произведение для look-at · Восстановлено · src/hyperlib/math.cpp</title></rect><rect x="106.00" y="0.00" width="52.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0071B430 · Построение матрицы look-at · Восстановлено · src/hyperlib/math.cpp</title></rect><text x="4" y="15" font-size="14" class="label">math</text></g>
 <g transform="translate(441 495)"><title>file · 0.00% (0/1)</title><rect x="0.00" y="0.00" width="51.15" height="61.15" fill="#6e7681"><title>NFSC · 0x006B48B0 · file::add_queued_file · Только адрес · src/hyperlib/utils/file.cpp</title></rect><text x="4" y="15" font-size="14" class="label">file</text></g>
 <text x="507" y="487" font-size="18" fill="#f0f6fc">Игровые системы и UI</text>
-<text x="988" y="487" font-size="18" fill="#f0f6fc" text-anchor="end">33.33% (2/6)</text>
-<g transform="translate(507 495)"><title>g race · 66.67% (2/3)</title><rect x="0.00" y="0.00" width="79.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0047AA00 · g_race::status::is_drift · Восстановлено · src/hyperlib/gameplay/g_race.cpp</title></rect><rect x="80.00" y="0.00" width="79.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0061AAF0 · g_race::status::is_checkpoint · Восстановлено · src/hyperlib/gameplay/g_race.cpp</title></rect><rect x="160.00" y="0.00" width="79.15" height="61.15" fill="#388bfd"><title>NFSC · 0x006136A0 · Получение типа гонки · Изучено · src/hyperlib/gameplay/g_race.cpp</title></rect><text x="4" y="15" font-size="14" class="label">g race</text></g>
+<text x="988" y="487" font-size="18" fill="#f0f6fc" text-anchor="end">50.00% (3/6)</text>
+<g transform="translate(507 495)"><title>g race · 100.00% (3/3)</title><rect x="0.00" y="0.00" width="79.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0047AA00 · g_race::status::is_drift · Восстановлено · src/hyperlib/gameplay/g_race.cpp</title></rect><rect x="80.00" y="0.00" width="79.15" height="61.15" fill="#2ea043"><title>NFSC · 0x006136A0 · Получение типа гонки · Восстановлено · src/hyperlib/gameplay/g_race.cpp</title></rect><rect x="160.00" y="0.00" width="79.15" height="61.15" fill="#2ea043"><title>NFSC · 0x0061AAF0 · g_race::status::is_checkpoint · Восстановлено · src/hyperlib/gameplay/g_race.cpp</title></rect><text x="4" y="15" font-size="14" class="label">g race</text></g>
 <g transform="translate(749 495)"><title>feng hud · 0.00% (0/1)</title><rect x="0.00" y="0.00" width="77.15" height="61.15" fill="#6e7681"><title>NFSC · 0x005E3D60 · feng_hud::should_rvm_be_visible · Только адрес · src/hyperlib/ui/feng_hud.cpp</title></rect><text x="4" y="15" font-size="14" class="label">feng hud</text></g>
 <g transform="translate(829 495)"><title>gps · 0.00% (0/1)</title><rect x="0.00" y="0.00" width="78.15" height="61.15" fill="#6e7681"><title>NFSC · 0x0042ADF0 · gps::render · Только адрес · src/hyperlib/gameplay/gps.cpp</title></rect><text x="4" y="15" font-size="14" class="label">gps</text></g>
 <g transform="translate(910 495)"><title>photo · 0.00% (0/1)</title><rect x="0.00" y="0.00" width="77.15" height="61.15" fill="#6e7681"><title>NFSC · 0x00743380 · photo::mode::take_photo · Только адрес · src/hyperlib/gameplay/photo.cpp</title></rect><text x="4" y="15" font-size="14" class="label">photo</text></g>
