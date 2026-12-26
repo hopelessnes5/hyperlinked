@@ -15,6 +15,7 @@
 - [REMIX_CAMERA.md](REMIX_CAMERA.md) — исследование передачи камеры в RTX Remix: путь матриц в D3D9, условие записи в `eEffect::SetTransforms`, профили FX и неподтверждённые причины проблем с камерой.
 - [REMIX_PLUS.md](REMIX_PLUS.md) — путь ресурсов Carbon через x86 Bridge в RT-сцену Plus, ограничения камеры и границы кадра.
 - [REMIX_PLUS_HANDOFF.md](REMIX_PLUS_HANDOFF.md) — продолжение интеграции, открытые вопросы и критерии первого кадра.
+- [ENGINE_MODERNIZATION.md](ENGINE_MODERNIZATION.md) — ревизия движка, риски в C++ и план модернизации стриминга, памяти и рендера.
 
 ## Карта кодовой базы
 
