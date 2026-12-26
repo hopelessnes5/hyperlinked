@@ -1729,9 +1729,9 @@
       "address": "0x0079EA00",
       "name": "TrackStreamer::AllocateSectionMemory",
       "subsystem": "Стриминг",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Распределение памяти по фазам и дисковым пакетам, учёт дефицита. Статус понижен до partial по независимому ревью 0x007A7060 и псевдокоду REA ev_801b6d2a...: при раннем возврате местного счётчика >1 C++ пишет *total_needing_allocation (строка 225), а натив 0x0079EA00 out-параметр не пишет; дисковый путь натива аллоцирует общий блок размера файла и учитывает участников в счётчике раньше, чем C++. Требуется отдельная сверка."
+      "note": "Дисковый проход (phase==5, discs<last_disc; только при совпадении всех участников и file_size<=largest_malloc(streamer); счётчик на участника; total+=file_size; без раннего возврата) и проход текущих секций (status==unloaded; special set 0x9C4/0x960/0x8FC/0x834/0xA28 вне фазового фильтра; total+=size до largest_malloc; 0x9C4 всегда malloc 0x2000; иначе size<=largest ? malloc 0x2087 : out_of_memory+=size, out_of_memory_section_count++; при счётчике>1 ранний возврат без записи *param_1; финал incomplete=false, *param_1=total). Сверено по листингу 0x0079EA00–0x0079EC88 и псевдокоду REA, независимое ревью PASS с оговорками. Осознанные отличия: дисковый путь — индивидуальный memory::malloc вместо резервирования общего диапазона 0x79DEF0/0x79E180 и размещения base+offset*0x80; ASSERT вместо записи по нулю; member_count беззнаковый; сравнения размеров беззнаковые."
     },
     {
       "address": "0x0079ECE0",

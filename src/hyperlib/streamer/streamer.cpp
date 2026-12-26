@@ -131,115 +131,165 @@ namespace hyper
 
         std::uint32_t total_out_of_memory = 0u;
         std::uint32_t total_memory_allocated = 0u;
-        std::uint32_t total_sections_alloced = 0u;
+        std::uint32_t allocated_section_count = 0u; // 0x79EA00: local_10
 
+        // 0x0079EA0A..0x0079EB49: disc-bundle pass, only while allocating regular sections (phase == 5).
         if (this->phase == loading_phase::allocating_regular_sections && this->discs < this->last_disc)
         {
             disc_bundle* current = this->discs;
 
             do
             {
+                const std::uint32_t member_count = current->member_count; // 0x79EA2B: signed byte in native; struct field is uint8_t
                 std::uint32_t matching = 0u;
 
-                for (std::uint32_t i = 0u; i < current->member_count; ++i)
+                if (member_count > 0u)
                 {
-                    streamer::section* section = current->members[i].section;
-
-                    if (section->currently_visible == 0u || section->status != section::status_type::unloaded)
-                    {
-                        break;
-                    }
-
-                    matching++;
-                }
-
-                if (matching == current->member_count)
-                {
-                    std::uint32_t params = memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
-
-                    for (std::uint32_t i = 0u; i < current->member_count; ++i)
+                    for (std::uint32_t i = 0u; i < member_count; ++i)
                     {
                         streamer::section* section = current->members[i].section;
-#if defined(_DEBUG)
-                        section->memory = memory::malloc_debug(section->size, params, __FILE__, __LINE__);
-#else
-                        section->memory = memory::malloc(section->size, params);
-#endif
-                        section->disc = current;
-                        section->status = section::status_type::allocated;
-                    }
 
-                    total_memory_allocated += current->file_size;
-                    total_sections_alloced++;
+                        // 0x79EA40..0x79EA4A: break when currently_visible == 0 or status != unloaded.
+                        if (section->currently_visible == 0u || section->status != section::status_type::unloaded)
+                        {
+                            break;
+                        }
+
+                        ++matching;
+                    }
                 }
 
-                uintptr_t address = reinterpret_cast<uintptr_t>(current);
+                // 0x79EA62: allocate only when every member matched.
+                if (matching == member_count)
+                {
+                    const std::uint32_t file_size = current->file_size;
+                    const std::uint32_t largest =
+                        memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer)); // 0x79EA6F: FUN_0079E2B0
 
-                address += (sizeof(disc_bundle) - sizeof(disc_bundle::members)) + current->member_count * sizeof(disc_bundle::member);
+                    // 0x79EA74: signed CMP/JG in native; file_size > largest skips the bundle.
+                    if (file_size <= largest)
+                    {
+                        // Project deviation from 0x79EA76..0x79EB30:
+                        // native reserves/frees the whole disc range via 0x79DEF0/0x79E180 and places
+                        // member memory at base + (int16)file_offset * 0x80, then fixed-places each
+                        // section via 0x79DEF0(size, name, 0, 0, mem). Hyperlinked does not reconstruct
+                        // that internal allocator (ts_memory_pool has a different model); allocate each
+                        // member individually instead. The file_size/largest gate and per-member
+                        // accounting are preserved; base+offset placement is not reproduced.
+                        const std::uint32_t params =
+                            memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
 
-                current = reinterpret_cast<disc_bundle*>(address);
+                        for (std::uint32_t i = 0u; i < member_count; ++i)
+                        {
+                            streamer::section* section = current->members[i].section;
+
+                            section->disc = current;
+#if defined(_DEBUG)
+                            section->memory = memory::malloc_debug(section->size, params, __FILE__, __LINE__);
+#else
+                            section->memory = memory::malloc(section->size, params);
+#endif
+                            section->status = section::status_type::allocated;
+                            ++allocated_section_count; // 0x79EB30: per-member increment
+                        }
+
+                        total_memory_allocated += file_size; // 0x79EB3A
+                    }
+                }
+
+                // 0x79EB40..0x79EB49: advance by sizeof(disc_bundle header) + member_count * sizeof(member).
+                const uintptr_t address = reinterpret_cast<uintptr_t>(current);
+
+                current = reinterpret_cast<disc_bundle*>(
+                    address + (sizeof(disc_bundle) - sizeof(disc_bundle::members)) + member_count * sizeof(disc_bundle::member));
             }
             while (current < this->last_disc);
         }
 
+        // 0x0079EB4F..0x0079EC88: current-section pass.
         for (std::uint32_t i = 0u; i < this->current_section_count; ++i)
         {
             streamer::section* section = this->current_sections[i];
 
             if (section->status == section::status_type::unloaded)
             {
-                std::uint16_t section_number = section->number;
+                const std::uint16_t section_number = section->number;
 
-                if (!game_provider::is_shared_section_number(section_number))
+                // 0x79EB7C..0x79EBD8: special set bypasses phase gating; others are phase-gated.
+                // Native special set includes 2100 (0x0834) and 2300 (0x08FC), which are not in
+                // game_provider::is_shared_section_number().
+                const bool special_section =
+                    section_number == game_provider::shared_texture_section || // 0x09C4 (2500)
+                    section_number == game_provider::shared_solid_section   || // 0x0960 (2400)
+                    section_number == 0x08FCu                               || // 2300
+                    section_number == 0x0834u                               || // 2100
+                    section_number == game_provider::shared_scenery_section;   // 0x0A28 (2600)
+
+                const bool phase_allows_section =
+                    (this->phase != loading_phase::allocating_texture_sections || game_provider::is_textures_asset_section(section_number)) &&
+                    (this->phase != loading_phase::allocating_geometry_sections || game_provider::is_geometry_asset_section(section_number));
+
+                if (!special_section && !phase_allows_section)
                 {
-                    if (this->phase == loading_phase::allocating_texture_sections && !game_provider::is_textures_asset_section(section_number))
-                    {
-                        continue;
-                    }
-
-                    if (this->phase == loading_phase::allocating_geometry_sections && !game_provider::is_geometry_asset_section(section_number))
-                    {
-                        continue;
-                    }
+                    continue;
                 }
 
-                std::uint32_t params = memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
-
+                // 0x79EBDE: accumulated before the largest/size gate.
                 total_memory_allocated += section->size;
 
-                if (section->size <= memory::largest_malloc(params))
+                // 0x79EBE8..0x79EBF6: largest queried for every eligible section.
+                const alloc_size_t largest =
+                    memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer)); // 0x004750F0(7)
+
+                if (section_number == game_provider::shared_texture_section) // 0x79EBF6: 0x09C4
                 {
+                    // 0x79EC0F: native allocates shared texture (2500) with params 0x2000
+                    // (pool main, !top, !best_fit, align 0x80) and ignores largest/null result.
+                    const std::uint32_t shared_texture_params =
+                        memory::create_allocation_params(memory::pool_type::main, false, false, 0x80u, 0x00u);
+#if defined(_DEBUG)
+                    section->memory = memory::malloc_debug(section->size, shared_texture_params, __FILE__, __LINE__);
+#else
+                    section->memory = memory::malloc(section->size, shared_texture_params);
+#endif
+                }
+                else if (section->size <= largest)
+                {
+                    // 0x79EC29: streamer pool, !top, best_fit, align 0x80 (0x2087).
+                    const std::uint32_t params =
+                        memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
 #if defined(_DEBUG)
                     section->memory = memory::malloc_debug(section->size, params, __FILE__, __LINE__);
 #else
                     section->memory = memory::malloc(section->size, params);
 #endif
+                    // Native writes through null on allocation failure (0x79EC4E..0x79EC54);
+                    // keep the existing project guard instead of dereferencing a null pointer.
                     ASSERT(section->memory);
-
-                    section->status = section::status_type::allocated;
-
-                    if (++total_sections_alloced >= 2)
-                    {
-                        this->current_zone_allocated_but_incomplete = true;
-
-                        *total_needing_allocation = total_memory_allocated;
-
-                        return total_out_of_memory;
-                    }
                 }
                 else
                 {
+                    // 0x79EC5E..0x79EC71: out-of-memory, no allocation/status change.
                     total_out_of_memory += section->size;
+                    ++this->out_of_memory_section_count;
+                    continue;
+                }
 
-                    this->out_of_memory_section_count++;
+                section->status = section::status_type::allocated; // 0x79EC3A
+                ++allocated_section_count;                          // 0x79EC45
+
+                // 0x79EC74..0x79EC83: early return does NOT write *total_needing_allocation.
+                if (allocated_section_count > 1u)
+                {
+                    this->current_zone_allocated_but_incomplete = true;
+                    return total_out_of_memory;
                 }
             }
         }
 
+        // 0x79EC89..0x79EC9C
         this->current_zone_allocated_but_incomplete = false;
-
         *total_needing_allocation = total_memory_allocated;
-
         return total_out_of_memory;
     }
 
