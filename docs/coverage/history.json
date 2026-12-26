@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      211,
+      214,
       321
     ],
     "partial": [
-      40,
+      37,
       321
     ],
     "studied": [
@@ -62,7 +62,7 @@
         82
       ],
       "Ядро": [
-        0,
+        3,
         9
       ],
       "Камера и свет": [
@@ -96,7 +96,7 @@
         82
       ],
       "Ядро": [
-        3,
+        0,
         9
       ],
       "Камера и свет": [
@@ -265,11 +265,8 @@
       "0x0046CEC0 · utils::get_ticker · Только адрес",
       "0x0046CEF0 · utils::get_ticker_difference · Только адрес",
       "0x0046D0E0 · utils::thread_yield · Только адрес",
-      "0x0046F760 · Нормализация вектора для look-at · Частично",
-      "0x0046FA90 · Векторное произведение для look-at · Частично",
       "0x00473170 · utils::get_ticker_difference · Только адрес",
-      "0x006B48B0 · file::add_queued_file · Только адрес",
-      "0x0071B430 · Построение матрицы look-at · Частично"
+      "0x006B48B0 · file::add_queued_file · Только адрес"
     ],
     "Камера и свет": [
       "0x00678410 · Резервные данные атрибута освещения · Только адрес",
@@ -1324,14 +1321,14 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "9fbd8e680dae62525cbfbe538e8d4ebc96cc4b96",
+      "commit": "7d27f8768d6243bd6d4bbd401cedf1c3f1b2c1a2",
       "values": {
         "done": [
-          211,
+          214,
           321
         ],
         "partial": [
-          40,
+          37,
           321
         ],
         "studied": [
@@ -1362,7 +1359,7 @@
             82
           ],
           "Ядро": [
-            0,
+            3,
             9
           ],
           "Камера и свет": [
@@ -1396,7 +1393,7 @@
             82
           ],
           "Ядро": [
-            3,
+            0,
             9
           ],
           "Камера и свет": [
@@ -1670,7 +1667,7 @@
       "group": "Ядро",
       "module": "math",
       "name": "Нормализация вектора для look-at",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/math.cpp"
     },
     {
@@ -1679,7 +1676,7 @@
       "group": "Ядро",
       "module": "math",
       "name": "Векторное произведение для look-at",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/math.cpp"
     },
     {
@@ -2408,7 +2405,7 @@
       "group": "Ядро",
       "module": "math",
       "name": "Построение матрицы look-at",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/math.cpp"
     },
     {
