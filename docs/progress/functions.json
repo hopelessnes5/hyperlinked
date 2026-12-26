@@ -550,7 +550,7 @@
       "subsystem": "Ресурсы",
       "status": "partial",
       "source": "src/hyperlib/assets/textures.cpp",
-      "note": "Кэш, поиск в пакетах, перенос пакета вперёд и запасные записи. При отсутствии default C++ возвращает nullptr, EXE пишет по нулевому адресу."
+      "note": "Поиск на C++ по ev_06fd329cc68c7d464e19614b9108aebbea9aafb7d3dd2cc344d7665092dc6a6f (0x55CFD0..0x55D0FE, 300 байт, 102 инструкции; пакет rea-temp/texture-lookup-2026-12-26.json): cache-hit [A8F208 + (key&0xFF)*4] с [hit+0xC]==key возвращается без side effects; обход пакетов только при непустом A90084 и A921B4[key&0x1FFF]!=0; include_unloaded==0 -> 0x0055CBF0 (thiscall ECX=pack, RET 4) с гейтами image_data/palette_size/weights, include_unloaded!=0 -> 0x00558360 и entry->texture без data-check; found => move_front (unlink+front), used_flag=1, cache/cached_keys по found->key&0xFF; затем 0x00732860 и таблица A8FF5C/A8FA08/A8FAA8. Осознанное отличие: при default_if_not_found!=0 и A8FFB0==null native делает MOV [0x00000000],EAX и возвращает 0, C++ возвращает nullptr. Независимое ревью PASS; сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x0055DF50",

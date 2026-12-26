@@ -131,38 +131,41 @@ namespace hyper
 
     namespace
     {
-        auto find_in_pack(const texture::pack& source, std::uint32_t key, bool include_unloaded) -> texture::info*
+        // Native 0x0055CFD0 has two pack lookups selected by its third argument (include_unloaded).
+        // Evidence: ev_06fd329cc68c7d464e19614b9108aebbea9aafb7d3dd2cc344d7665092dc6a6f
+        // (0x55CFD0..0x55D0FE, 300 bytes, 102 instructions) and the helper dossiers in
+        // rea-temp/race-type-2026-12-26.json.
+        auto find_in_pack(texture::pack* source, std::uint32_t key, bool include_unloaded) -> texture::info*
         {
-            // The loaded-only path (0x0055CBF0) rechecks the bucket for each pack.
-            if (!include_unloaded && !texture::loaded_table.is_loaded(key))
+            if (!include_unloaded)
             {
-                return nullptr;
+                // include_unloaded == 0 calls 0x0055CBF0(pack, key) (__thiscall, RET 4) for each pack.
+                // That helper rechecks the loaded bucket 0x00A921B4[key & 0x1FFF], requires the pack
+                // header index table, searches it through 0x00558360 and accepts only a texture with
+                // non-null image_data and, when palette_size != 0, non-null weights.
+                using loaded_lookup = texture::info*(__thiscall*)(texture::pack*, std::uint32_t);
+                return call_function<loaded_lookup>(0x0055CBF0)(source, key);
             }
-            const auto* header = source.header;
-            if (!header || !header->texture_index_entry_table)
+
+            // include_unloaded != 0 searches the pack index directly through 0x00558360 and takes
+            // entry->texture without the image_data/palette/weights checks.
+            const auto* header = source->header;
+            if (header == nullptr || header->texture_index_entry_table == nullptr)
             {
                 return nullptr;
             }
             using search = texture::index_entry*(__cdecl*)(std::uint32_t, texture::index_entry*,
                 std::uint32_t, std::uint32_t, std::uint32_t);
             const auto* entry = call_function<search>(0x00558360)(key, header->texture_index_entry_table,
-                source.textures_count, 0, sizeof(texture::index_entry));
-            auto* found = entry ? entry->texture : nullptr;
-            if (!found || include_unloaded)
-            {
-                return found;
-            }
-            if (!found->image_data || (found->palette_size && !found->weights))
-            {
-                return nullptr;
-            }
-            return found;
+                source->textures_count, 0, sizeof(texture::index_entry));
+            return entry != nullptr ? entry->texture : nullptr;
         }
     }
 
     auto texture::get_texture_info(std::uint32_t key, bool default_if_not_found, bool include_unloaded) -> texture::info*
     {
-        // 0x0055CFD0 checks the direct cache before testing pack residency.
+        // 0x0055CFD0 checks the direct cache before testing pack residency. A cache hit is returned
+        // as is, even for include_unloaded == false; nothing is written back on that path.
         auto* const cache = reinterpret_cast<info**>(0x00A8F208);
         auto* const cached_keys = reinterpret_cast<std::uint32_t*>(0x00A8F608);
         auto& packs = *reinterpret_cast<linked_list<pack>*>(0x00A90084);
@@ -178,8 +181,10 @@ namespace hyper
             {
                 for (auto* current = packs.begin(); current != packs.end(); current = current->next())
                 {
-                    if (auto* found = find_in_pack(*current, key, include_unloaded))
+                    if (auto* found = find_in_pack(current, key, include_unloaded))
                     {
+                        // Native unlinks the pack node and reinserts it at the front of the list
+                        // before caching the found texture under its own key & 0xFF.
                         packs.move_front(current);
                         const auto slot = found->key & 0xFFu;
                         found->used_flag = 1;
@@ -211,7 +216,9 @@ namespace hyper
             }
         }
 
-        // The game assumes a default was installed. Never write through null on a miss.
+        // Native, when default_if_not_found is nonzero and 0x00A8FFB0 is still null, executes
+        // `MOV [0x00000000], EAX` (0x55D0F3) and then returns 0. The project assumes a default was
+        // installed and returns nullptr instead of writing through null: a deliberate divergence.
         return default_if_not_found ? default_texture : nullptr;
     }
 
