@@ -189,80 +189,88 @@ namespace hyper
             }
         };
 
+        // 0x0074A380 receives the candidate in ECX and the selected view in EAX.
+        const auto configure_headlight_camera = [&](camera& headlight_camera, std::uintptr_t candidate_address)
+        {
+            // Candidate +0x30 points to a 4x4 native matrix. Only the three
+            // vectors observed by 0x74A380 are read, as individual scalars.
+            const auto& matrix_slot = *reinterpret_cast<const volatile std::uintptr_t*>(candidate_address + candidate_world_matrix_offset);
+            const auto translation_address = matrix_slot;
+            vector3 translation;
+            vector3 forward;
+            vector3 up;
+            read_native(translation_address + 0x38u, translation.z);
+            read_native(translation_address + 0x34u, translation.y);
+            read_native(translation_address + 0x30u, translation.x);
+
+            // 0x0074A3AC reloads the basis pointer after capturing the translation.
+            const auto basis_address = matrix_slot;
+            read_native(basis_address + 0x08u, forward.z);
+            read_native(basis_address + 0x04u, forward.y);
+            read_native(basis_address + 0x00u, forward.x);
+            read_native(basis_address + 0x20u, up.x);
+            read_native(basis_address + 0x28u, up.z);
+            read_native(basis_address + 0x24u, up.y);
+
+            float direction_scale = 0.0f;
+            read_native(headlight_direction_scale_address, direction_scale);
+
+            // x87 reloads the rounded X product for both sums, and the
+            // rounded Z product only for the target. Y stays on the stack.
+            const float eye_x_offset = static_cast<float>(up.x * direction_scale);
+            const double eye_y_offset = static_cast<double>(up.y) * direction_scale;
+            const double eye_z_offset = static_cast<double>(up.z) * direction_scale;
+            const vector3 eye =
+            {
+                translation.x + eye_x_offset,
+                static_cast<float>(translation.y + eye_y_offset),
+                static_cast<float>(translation.z + eye_z_offset),
+            };
+
+            const vector3 target_base =
+            {
+                static_cast<float>(translation.x + forward.x),
+                static_cast<float>(translation.y + forward.y),
+                static_cast<float>(translation.z + forward.z),
+            };
+            const vector3 target =
+            {
+                target_base.x + eye_x_offset,
+                static_cast<float>(target_base.y + eye_y_offset),
+                static_cast<float>(target_base.z + static_cast<float>(eye_z_offset)),
+            };
+
+            matrix4x4 world_to_camera;
+            // The original uses x87 intermediates; this C++ path preserves
+            // observed stores but may differ at the last rounded bits.
+            math::create_look_at_matrix(eye, target, up, world_to_camera);
+
+            headlight_camera.set_camera_matrix(world_to_camera, 0.0f);
+            const volatile auto& stop_updating = camera::stop_updating;
+            if (!stop_updating)
+            {
+                std::uint32_t zero = 0u;
+                // Native code clears the dword at camera+0x2E0, even though
+                // the project's named field there is narrower.
+                std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(&headlight_camera) + 0x2E0u), &zero, sizeof(zero));
+                if (!stop_updating)
+                {
+                    headlight_camera.current_key.focal_distance = 0.0f;
+                }
+            }
+            headlight_camera.current_key.near_clip = 1.0f;
+            headlight_camera.current_key.far_clip = 100.0f;
+            if (!stop_updating)
+            {
+                headlight_camera.current_key.horizontal_fov = 0x390Au;
+            }
+        };
+
         const auto update_from_candidate = [&](std::uint32_t slot, const queued_candidate& candidate)
         {
-            view::instance& headlight_view = view_for_slot(slot);
-            camera* const headlight_camera = headlight_view.camera;
-
-            if (headlight_camera != nullptr)
+            if (auto* headlight_camera = view_for_slot(slot).camera)
             {
-                // Candidate +0x30 points to a 4x4 native matrix. Only the three
-                // vectors observed by 0x74A380 are read, as individual scalars.
-                std::uint32_t world_matrix_address = 0u;
-                read_native(candidate.address + candidate_world_matrix_offset, world_matrix_address);
-                vector3 translation;
-                vector3 forward;
-                vector3 up;
-                read_native(world_matrix_address + 0x30u, translation.x);
-                read_native(world_matrix_address + 0x34u, translation.y);
-                read_native(world_matrix_address + 0x38u, translation.z);
-                read_native(world_matrix_address + 0x00u, forward.x);
-                read_native(world_matrix_address + 0x04u, forward.y);
-                read_native(world_matrix_address + 0x08u, forward.z);
-                read_native(world_matrix_address + 0x20u, up.x);
-                read_native(world_matrix_address + 0x24u, up.y);
-                read_native(world_matrix_address + 0x28u, up.z);
-
-                float direction_scale = 0.0f;
-                read_native(headlight_direction_scale_address, direction_scale);
-
-                const float eye_x_offset = static_cast<float>(up.x * direction_scale);
-                const double eye_y_offset = static_cast<double>(up.y) * direction_scale;
-                const double eye_z_offset = static_cast<double>(up.z) * direction_scale;
-                const vector3 eye =
-                {
-                    translation.x + eye_x_offset,
-                    static_cast<float>(translation.y + eye_y_offset),
-                    static_cast<float>(translation.z + eye_z_offset),
-                };
-
-                const vector3 target_base =
-                {
-                    static_cast<float>(translation.x + forward.x),
-                    static_cast<float>(translation.y + forward.y),
-                    static_cast<float>(translation.z + forward.z),
-                };
-                const float target_x_offset = eye_x_offset;
-                const vector3 target =
-                {
-                    target_base.x + target_x_offset,
-                    static_cast<float>(target_base.y + eye_y_offset),
-                    static_cast<float>(target_base.z + static_cast<float>(eye_z_offset)),
-                };
-
-                matrix4x4 world_to_camera;
-                // The original uses x87 intermediates; this C++ path preserves
-                // observed stores but may differ at the last rounded bits.
-                math::create_look_at_matrix(eye, target, up, world_to_camera);
-
-                headlight_camera->set_camera_matrix(world_to_camera, 0.0f);
-                if (!camera::stop_updating)
-                {
-                    std::uint32_t zero = 0u;
-                    // Native code clears the dword at camera+0x2E0, even though
-                    // the project's named field there is narrower.
-                    std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(headlight_camera) + 0x2E0u), &zero, sizeof(zero));
-                    if (!camera::stop_updating)
-                    {
-                        headlight_camera->current_key.focal_distance = 0.0f;
-                    }
-                }
-                headlight_camera->current_key.near_clip = 1.0f;
-                headlight_camera->current_key.far_clip = 100.0f;
-                if (!camera::stop_updating)
-                {
-                    headlight_camera->current_key.horizontal_fov = 0x390Au;
-                }
+                configure_headlight_camera(*headlight_camera, candidate.address);
             }
 
             // The owner can change between selection and use. As in the native

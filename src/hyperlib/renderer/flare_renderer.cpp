@@ -246,8 +246,8 @@ namespace hyper
     // Evidence: ev_c0439a85fec94b1e2a60afbefe915cdb1f8aff7fd355d0d5d9c83db396e0b598 (instructions
     // 0x73A1F0..0x73A2EB, 252 bytes, caller 0x73A3B0); thresholds 0.5f/0.4f/0.45f/0.33f.
     // The project additionally clears its expanded 1000-slot pool state (active_flare_count_,
-    // flare_mask_); native 0x0073A1F0 knows only the 300-slot pool. long double requests x87 80-bit
-    // precision on MSVC x86 (==double on x64/ARM); actual codegen/spills, bit-exact match and
+    // flare_mask_); native 0x0073A1F0 knows only the 300-slot pool. MSVC long double uses binary64,
+    // including on x86. Native x87 precision, generated instructions, bit-exact match and
     // in-game behavior were not verified. No hook at 0x0073A1F0 beyond the project reset detour.
     void flare_renderer::reset()
     {

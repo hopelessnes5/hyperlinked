@@ -900,7 +900,7 @@ namespace hyper
     }
 
     // 0x0046F760 math::normalize_direction (cdecl out, in; param_1=out, param_2=in, raw float pointers).
-    // x87: S = (x*x + y*y) + z*z in 80-bit extended (0x46F764..0x46F77A: x^2, y^2, faddp, z^2, faddp),
+    // x87: S = (x*x + y*y) + z*z in x87 registers (0x46F764..0x46F77A: x^2, y^2, faddp, z^2, faddp),
     // then L = fsqrt(S) (0x46F77C). Compare fucompp L, float [0x009C248C] (0.0f, bytes 00 00 00 00);
     // fnstsw ax; test ah, 0x44; jnp 0x46F7C0 (0x46F784..0x46F793): take (1,0,0) only on equal.
     // Equal sets AH&0x44 = 0x40 (odd parity -> PF=0 -> JNP taken); unordered (NaN) sets C3 and C2
@@ -911,8 +911,8 @@ namespace hyper
     // Evidence (pseudocode):   ev_dd5389b6d61364648b9ee8bce7ac7d03c4afe8b41f30c146114b571861c65182
     // Constants evidence: 0x009C248C ev_dcab0d050638d9a11a72ead47e3315c0b542c2d55d2940a05022ae1cdeb6d1e8,
     // 0x009C2478 ev_736ad162d5327ee91ac80ba1c847fb17df250f8573615e075df95bcdd794a37b.
-    // Note: long double requests x87 80-bit extended precision (80-bit on MSVC x86, ==double on x64/ARM);
-    // actual codegen/spills, bit-exact match and in-game behavior were not verified. No hook at 0x0046F760.
+    // Note: MSVC uses binary64 for long double, including x86. Native x87 precision depends on its control word.
+    // Actual codegen/spills, bit-exact match and in-game behavior were not verified. No hook at 0x0046F760.
     auto math::normalize_direction(const vector3& value) -> vector3
     {
         const long double x = static_cast<long double>(value.x);
@@ -933,12 +933,11 @@ namespace hyper
 
     // 0x0046FA90 (cdecl out, a, b; [esp+4]=out, [esp+8]=a=param_2, [esp+0xC]=b=param_3): 3D cross product.
     // out = a x b = (a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x).
-    // Pure x87, no branches: each product and subtraction in 80-bit extended; each result rounded to float on store.
+    // Pure x87, no branches: products and differences stay in registers; each result rounded to float on store.
     // Evidence (instructions): ev_338a72293bfd1021c972d610e271dfabdcd1015ee1d7f937d9ffa577a004eaf9
     // Evidence (pseudocode):   ev_9df28b5c84bb6f211ac7f21cab9f92b045bca83aa910c1e4352c0f737acf5fcc
-    // Note: no hook/detour at 0x0046FA90; used only through direct C++ calls. long double requests x87 80-bit
-    // extended precision (80-bit on MSVC x86, ==double on x64/ARM); actual codegen/spills, bit-exact match
-    // and in-game behavior not verified.
+    // Note: no hook/detour at 0x0046FA90; used only through direct C++ calls. MSVC long double has double precision.
+    // Native x87 rounding, generated instructions and in-game behavior remain unverified.
     static auto cross_look_at(const vector3& a, const vector3& b) -> vector3
     {
         return vector3(
@@ -965,8 +964,8 @@ namespace hyper
     // Evidence (pseudocode):   ev_ce642095063b1b44595c3b94e8b7e8a390a713fc6f49d55773f1ac31f1844b4a
     // Thunk evidence:          ev_8540ebd926a75b20cf32a584fe1377b29c2a4c4ee175d961342875b76670b2b6
     // Notes: no hook/detour at 0x0071B430; C++ arg order differs from native but VA is not hooked.
-    // long double requests x87 80-bit extended precision (80-bit on MSVC x86, ==double on x64/ARM);
-    // actual codegen/spills, bit-exact match and in-game behavior not verified.
+    // MSVC uses binary64 for long double, including x86. Native x87 precision depends on its control word.
+    // Actual codegen/spills, bit-exact match and in-game behavior not verified.
     void math::create_look_at_matrix(const vector3& from, const vector3& to, const vector3& up, matrix4x4& result)
     {
         const vector3 forward = normalize_direction(to - from);
