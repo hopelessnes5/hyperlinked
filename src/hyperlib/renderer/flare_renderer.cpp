@@ -251,13 +251,18 @@ namespace hyper
     // in-game behavior were not verified. No hook at 0x0073A1F0 beyond the project reset detour.
     void flare_renderer::reset()
     {
-        for (std::uint32_t i = 0u; i < std::size(blink_times); ++i)
+        // 0x0073A1F0 stores all four sums before it toggles any channel.
+        // Only channel zero keeps the original sum for the threshold comparison.
+        const long double first_elapsed = static_cast<long double>(blink_times[0]) + global::world_time_elapsed;
+        blink_times[0] = static_cast<float>(first_elapsed);
+        for (std::size_t i = 1; i < std::size(blink_times); ++i)
         {
-            // Only the first channel is compared before reloading the rounded float.
-            const long double elapsed = static_cast<long double>(blink_times[i]) +
-                                        static_cast<long double>(global::world_time_elapsed);
-            blink_times[i] = static_cast<float>(elapsed);
-            const long double compared = i == 0u ? elapsed : static_cast<long double>(blink_times[i]);
+            blink_times[i] += global::world_time_elapsed;
+        }
+
+        for (std::size_t i = 0; i < std::size(blink_times); ++i)
+        {
+            const long double compared = i == 0 ? first_elapsed : blink_times[i];
             if (compared > static_cast<long double>(blink_periods[i]))
             {
                 blink_times[i] = 0.0f;

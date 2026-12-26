@@ -550,7 +550,7 @@
       "subsystem": "Ресурсы",
       "status": "partial",
       "source": "src/hyperlib/assets/textures.cpp",
-      "note": "Поиск на C++ по ev_06fd329cc68c7d464e19614b9108aebbea9aafb7d3dd2cc344d7665092dc6a6f (0x55CFD0..0x55D0FE, 300 байт, 102 инструкции; пакет rea-temp/texture-lookup-2026-12-26.json): cache-hit [A8F208 + (key&0xFF)*4] с [hit+0xC]==key возвращается без side effects; обход пакетов только при непустом A90084 и A921B4[key&0x1FFF]!=0; include_unloaded==0 -> 0x0055CBF0 (thiscall ECX=pack, RET 4) с гейтами image_data/palette_size/weights, include_unloaded!=0 -> 0x00558360 и entry->texture без data-check; found => move_front (unlink+front), used_flag=1, cache/cached_keys по found->key&0xFF; затем 0x00732860 и таблица A8FF5C/A8FA08/A8FAA8. Осознанное отличие: при default_if_not_found!=0 и A8FFB0==null native делает MOV [0x00000000],EAX и возвращает 0, C++ возвращает nullptr. Независимое ревью PASS; сборка, тесты и игра не проверялись."
+      "note": "Поиск по кэшу и пакетам. Ветка 0055CBF0 восстановлена в find_loaded_texture, обе ветви используют внешний поиск индекса 00558360. При пустой замене C++ возвращает nullptr, EXE пытается писать через нулевой указатель."
     },
     {
       "address": "0x0055DF50",
@@ -1185,14 +1185,16 @@
       "name": "flare_renderer::get_next_flare",
       "subsystem": "Камера и свет",
       "status": "partial",
-      "source": "src/hyperlib/renderer/flare_renderer.cpp"
+      "source": "src/hyperlib/renderer/flare_renderer.cpp",
+      "note": "EXE отказывает при счётчике 300. Проект использует собственные маски и пул на 1000 элементов, отказывает при count >= 1000. Счётчик отказов общий."
     },
     {
       "address": "0x0073A170",
       "name": "eInitLightFlarePool",
       "subsystem": "Камера и свет",
       "status": "partial",
-      "source": "src/hyperlib/renderer/flare_renderer.cpp"
+      "source": "src/hyperlib/renderer/flare_renderer.cpp",
+      "note": "Проект инициализирует расширенный пул без пяти постоянных привязок B4BD10. Время их жизни при выгрузке не установлено."
     },
     {
       "address": "0x0073A1F0",
@@ -1200,7 +1202,7 @@
       "subsystem": "Камера и свет",
       "status": "done",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "C++ flare_renderer::reset воспроизводит 0x0073A1F0 (REA 7.2.0, ev_c0439a85..., 55 инструкций, 0x73A1F0..0x73A2EB, 252 байта, пакет rea-temp/flare-blink-reset-2026-12-26.json): 4 таймера += 0x00A996F8 (FLD/FADD/FST), FCOMP с порогами 0.5/0.4/0.45/0.33 и TEST AH,0x41/JNZ пропускает <= и unordered (NaN), NOT каналов 0x00B42F08..14, сброс таймера в 0; канал 0 сравнивает extended-сумму, каналы 1-3 - перезагруженный float; обнуление 0x00B42EF8/0x00B42EFC/0x00B42F00. C++ использует long double (в MSVC та же точность, что у double); кодоген/спиллы/побитовое совпадение/игра не проверялись. Дополнительно очищает проектное состояние расширенного 1000-слотового пула (active_flare_count_, flare_mask_), в native только 300-слотовый пул. Независимое ревью PASS."
+      "note": "Сначала обновляет четыре таймера, затем сравнивает первый до округления и остальные после записи float. При строгом превышении инвертирует DWORD и обнуляет таймер. Сбрасывает счётчики и маски EXE и расширенного пула. Точность x87 в игре не проверена."
     },
     {
       "address": "0x0073A2F0",

@@ -131,25 +131,9 @@ namespace hyper
 
     namespace
     {
-        // Native 0x0055CFD0 has two pack lookups selected by its third argument (include_unloaded).
-        // Evidence: ev_06fd329cc68c7d464e19614b9108aebbea9aafb7d3dd2cc344d7665092dc6a6f
-        // (0x55CFD0..0x55D0FE, 300 bytes, 102 instructions) and the helper dossiers in
-        // rea-temp/race-type-2026-12-26.json.
-        auto find_in_pack(texture::pack* source, std::uint32_t key, bool include_unloaded) -> texture::info*
+        auto find_indexed_texture(const texture::pack& source, std::uint32_t key) -> texture::info*
         {
-            if (!include_unloaded)
-            {
-                // include_unloaded == 0 calls 0x0055CBF0(pack, key) (__thiscall, RET 4) for each pack.
-                // That helper rechecks the loaded bucket 0x00A921B4[key & 0x1FFF], requires the pack
-                // header index table, searches it through 0x00558360 and accepts only a texture with
-                // non-null image_data and, when palette_size != 0, non-null weights.
-                using loaded_lookup = texture::info*(__thiscall*)(texture::pack*, std::uint32_t);
-                return call_function<loaded_lookup>(0x0055CBF0)(source, key);
-            }
-
-            // include_unloaded != 0 searches the pack index directly through 0x00558360 and takes
-            // entry->texture without the image_data/palette/weights checks.
-            const auto* header = source->header;
+            const auto* header = source.header;
             if (header == nullptr || header->texture_index_entry_table == nullptr)
             {
                 return nullptr;
@@ -157,8 +141,24 @@ namespace hyper
             using search = texture::index_entry*(__cdecl*)(std::uint32_t, texture::index_entry*,
                 std::uint32_t, std::uint32_t, std::uint32_t);
             const auto* entry = call_function<search>(0x00558360)(key, header->texture_index_entry_table,
-                source->textures_count, 0, sizeof(texture::index_entry));
+                source.textures_count, 0, sizeof(texture::index_entry));
             return entry != nullptr ? entry->texture : nullptr;
+        }
+
+        // 0x0055CBF0 repeats the bucket check for each pack, even after the outer lookup.
+        auto find_loaded_texture(const texture::pack& source, std::uint32_t key) -> texture::info*
+        {
+            if (!texture::loaded_table.is_loaded(key))
+            {
+                return nullptr;
+            }
+
+            auto* found = find_indexed_texture(source, key);
+            if (!found || !found->image_data || (found->palette_size && !found->weights))
+            {
+                return nullptr;
+            }
+            return found;
         }
     }
 
@@ -181,7 +181,8 @@ namespace hyper
             {
                 for (auto* current = packs.begin(); current != packs.end(); current = current->next())
                 {
-                    if (auto* found = find_in_pack(current, key, include_unloaded))
+                    auto* found = include_unloaded ? find_indexed_texture(*current, key) : find_loaded_texture(*current, key);
+                    if (found)
                     {
                         // Native unlinks the pack node and reinserts it at the front of the list
                         // before caching the found texture under its own key & 0xFF.
