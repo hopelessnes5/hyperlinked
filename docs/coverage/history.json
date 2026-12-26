@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      214,
+      216,
       321
     ],
     "partial": [
@@ -35,7 +35,7 @@
       321
     ],
     "studied": [
-      11,
+      9,
       321
     ],
     "unknown": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        37,
+        39,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        6,
+        4,
         61
       ],
       "Мир": [
@@ -270,7 +270,6 @@
     ],
     "Камера и свет": [
       "0x00678410 · Резервные данные атрибута освещения · Только адрес",
-      "0x00710B10 · visual_treatment_enabled · Изучено",
       "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Только адрес",
       "0x00716060 · Проверка shadow bbox относительно frustum · Только адрес",
       "0x007381A0 · light_renderer::query_light_internal · Частично",
@@ -282,7 +281,6 @@
       "0x0074D330 · eRenderLightFlare · Частично",
       "0x0074E540 · streak_renderer::render · Только адрес",
       "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
-      "0x007AA370 · fixed_time_flag · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
       "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
@@ -1321,10 +1319,10 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "7d27f8768d6243bd6d4bbd401cedf1c3f1b2c1a2",
+      "commit": "7552def40449d963b6a395ccec1c293c39a2d310",
       "values": {
         "done": [
-          214,
+          216,
           321
         ],
         "partial": [
@@ -1332,7 +1330,7 @@
           321
         ],
         "studied": [
-          11,
+          9,
           321
         ],
         "unknown": [
@@ -1363,7 +1361,7 @@
             9
           ],
           "Камера и свет": [
-            37,
+            39,
             61
           ],
           "Мир": [
@@ -1431,7 +1429,7 @@
             9
           ],
           "Камера и свет": [
-            6,
+            4,
             61
           ],
           "Мир": [
@@ -2360,7 +2358,7 @@
       "group": "Камера и свет",
       "module": "time of day",
       "name": "visual_treatment_enabled",
-      "status": "studied",
+      "status": "done",
       "source": "src/hyperlib/renderer/time_of_day.cpp"
     },
     {
@@ -3980,7 +3978,7 @@
       "group": "Камера и свет",
       "module": "time of day",
       "name": "fixed_time_flag",
-      "status": "studied",
+      "status": "done",
       "source": "src/hyperlib/renderer/time_of_day.cpp"
     },
     {
