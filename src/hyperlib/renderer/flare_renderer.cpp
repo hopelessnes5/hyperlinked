@@ -649,22 +649,16 @@ namespace hyper
                         camera_trs.column(1u, camera_up);
                         camera_trs.column(2u, camera_forward);
 
-                        std::uint32_t tex_id = params->texture_id;
-
-                        if (render_type == flare::render::refl)
+                        const auto tex_id = render_type == flare::render::refl ? 2u : params->texture_id;
+                        if (tex_id >= sizeof(flare_texture_keys_) / sizeof(flare_texture_keys_[0]))
                         {
-                            // 0x74DAEE..0x74DB43 (ev_d6fa73188b0f962dc38eff3c96e45084049379e68e9d786ff0e9a67eef684aea): native one-time init
-                            // DAT_00B4CFC8 bit0 / DAT_00B4CFC4 via 0x005824B0(0x3394FE62=hash("HEADLIGHTGLOW"), ECX=0x00B4CFB8) when param_6==2;
-                            // equivalent to tex_id=2 + flare_texture_keys_[2] (same hash). Non-refl native reads (&DAT_00B4BD1C)[texture_id*4]
-                            // (16-byte records, dword0=key); project uses flare_texture_keys_[params->texture_id] (5 keys) — table match inferred, not byte-proven (BSS).
-                            tex_id = 2u; // HEADLIGHTGLOW forced
+                            continue;
                         }
 
-                        std::uint32_t texture_key = flare_renderer::flare_texture_keys_[tex_id];
-
-                        // 0x74DB43..0x74DB49: TEST EAX,EAX / JZ 0x74E10F skips intensity, 0x00B42E80
-                        // write and commit when the texture key is zero, continuing the params loop.
-                        if (texture_key == 0u)
+                        // 0x0074DB43 checks the resolved texture. Our pool init replaces the
+                        // native binding table, so resolve the resource without a default.
+                        const auto* resource = texture::get_texture_info(flare_texture_keys_[tex_id], false, false);
+                        if (!resource)
                         {
                             continue;
                         }
@@ -776,7 +770,7 @@ namespace hyper
                             // 0x00749D00 (ev_506428146a6cc4310d00cd1e6b8103b201dd084af21ecc40f9b194141be0b3e0, THIS=0x00B4CF28, 8 stack args):
                             // writes 4 vertices stride 0xB0; brightness `(type==13 || type>16)` matches (lamppost || >=blinking_amber),
                             // 0x009C9DFC=0.017453292f matches degree_angle*0.017453292f. Correspondence by these invariants; byte-level pool format not proven.
-                            flare_renderer::instance.commit(true_flare_pos, texture_key, type, flare_color, horizontal_scale, vertical_scale, degree_angle);
+                            flare_renderer::instance.commit(true_flare_pos, resource->key, type, flare_color, horizontal_scale, vertical_scale, degree_angle);
                         }
                     }
                 }

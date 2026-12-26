@@ -3,6 +3,7 @@
 #include <hyperlib/streamer/sections.hpp>
 #include <hyperlib/world/collision.hpp>
 #include <hyperlib/world/grid.hpp>
+#include <cstring>
 
 namespace hyper
 {
@@ -10,7 +11,7 @@ namespace hyper
     {
         // 0x00816DF0 (RET 0xC, 3 stack args).
         // Evidence: ev_e4971c556da8bd20b79a75eae91ece0745397116e6792c328d74342c4470a079
-        // (rea-temp/native_00816df0.txt, 134 asm lines; world-height-rigorous-2026-12-23.json).
+        // Local instruction listing: rea-temp/native_00816df0.txt.
         auto* maker = *reinterpret_cast<grid::maker**>(0x00B77EB8); // 0x00816DF0..0x00816DFD
         if (maker == nullptr || maker->the_grid == nullptr) // 0x00816DFB..0x00816E0C (JZ / CMP [EAX],0)
         {
@@ -40,7 +41,7 @@ namespace hyper
 
         // Result buffer (0x58 bytes), initialized by 0x00404A20 (ECX = result, __thiscall void).
         // Evidence: ev_805a3c3342656aeca3e03ed4ea850450f1d9b8481798bd3d6ff9cfd6195644aa (48 instructions).
-        std::uint8_t result[0x58] {}; // 0x00816E69
+        alignas(16) std::uint8_t result[0x58] {};
         call_function<void(__thiscall*)(void*)>(0x00404A20)(result); // 0x00816E97
 
         // Context {0, 3} passed as ECX to 0x00814D70(ray, result, 1), RET 0xC, 3 stack args.
@@ -56,10 +57,10 @@ namespace hyper
             return false; // 0x00816EFC..0x00816F07 (*height not written)
         }
 
-        height = *reinterpret_cast<const float*>(result + 0x04); // 0x00816ED2..0x00816ED6
+        std::memcpy(&height, result + 0x04, sizeof(height));
         if (normal != nullptr) // 0x00816ED0/0x00816ED8
         {
-            *normal = *reinterpret_cast<const vector3*>(result + 0x10); // 0x00816EDA..0x00816EEB
+            std::memcpy(normal, result + 0x10, sizeof(*normal));
         }
 
         return true; // 0x00816EEE..0x00816EF9

@@ -143,9 +143,9 @@
       "address": "0x0046F470",
       "name": "SlotPool::FlushSlotPool",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/slot_pool.cpp",
-      "note": "Нативный контракт 0x0046F470 (ev_730d9ee9..., инструкции ev_43331a06...) сверён: обход next_, отдельный free_ для каждого блока, alloc_count_=0 только у корня. Два call-site: 0x0047759A (одиночный пул), 0x00474C40 <- 0x0078205F в 0x00782050 (далее 0x00477BD0/0x004778B0 освобождают цепочку). Намеренное расхождение commit e4ecb6e (not native): проектный root-linked список слотов всех блоков; известные потребители читают root free_. Недоказаны расширенность пула в момент flush и поведение 0x00477BE0 в путях с flush."
+      "note": "В расширенном пуле проект связывает свободные слоты всех блоков через голову корня. EXE строит отдельную цепочку на каждый блок. При одном блоке результат совпадает. Достижимость расширенной цепочки на известных путях EXE не доказана."
     },
     {
       "address": "0x0046F4C0",
@@ -604,7 +604,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x0060A020 (ev_73a6ce9d..., инструкции ev_7d6f3ff..., 84 инструкции, RET 0x4) сверён: lazy init 00698FB0/00609D20, block_size=(idx+1)*0x10, non-pow2 -> assign_to_free, паддинги 0x10/0x20(<=3)/0x40, финальный assign_to_free(block_size); проверка паддингов по AL, XOR AL,AL при отказе. Пять намеренных защитных отличий commit 6d44afa (not native): post-init guard, pre-fit, salvage 0x20/0x10, fresh_padding+block_size перед split_or_expand, полный bool вместо AL only. Внешние callee 00605240/00609F50/00698FB0/00609D20/006052F0 учтены отдельно."
+      "note": "Контракт 0x0060A020 (ev_73a6ce9d..., инструкции ev_7d6f3ff..., 84 инструкции, RET 0x4) сверён: lazy init 00698FB0/00609D20, block_size=(idx+1)*0x10, non-pow2 -> assign_to_free, паддинги 0x10/0x20(<=3)/0x40, финальный assign_to_free(block_size); проверка паддингов по AL, XOR AL,AL при отказе. Четыре защитных отличия в 6d44afa (not native): post-init guard, pre-fit, salvage 0x20/0x10, fresh_padding+block_size перед split_or_expand. Для bool значим AL. Внешние callee 00605240/00609F50/00698FB0/00609D20/006052F0 учтены отдельно."
     },
     {
       "address": "0x0060BA70",
@@ -612,7 +612,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x0060BA70 (ev_91605e...) сверён: size<=0x400 -> idx=(size-1)>>4, create_block при пустом списке, LIFO pop; >0x400 -> core_alloc 0x00605240; обнуление size байт. Внешние callee 0x0060A020 (create_block, partial), 0x00605240 (core_alloc, done), 0x00475BD0 (OOM diagnostic + crash) учитываются отдельно. Защитные отличия проекта: size==0 -> nullptr, отказы create_block/core_alloc -> nullptr вместо 00475BD0+null-deref, memset вместо dword+tail."
+      "note": "Контракт 0x0060BA70 (ev_91605e...) сверён: size<=0x400 -> idx=(size-1)>>4, create_block при пустом списке, LIFO pop; >0x400 -> core_alloc 0x00605240; обнуление size байт. Внешние callee 0x0060A020 (create_block), 0x00605240 (core_alloc, done), 0x00475BD0 (OOM diagnostic + crash) учитываются отдельно. Защитные отличия проекта: size==0 -> nullptr, отказы create_block/core_alloc -> nullptr вместо 00475BD0+null-deref, memset вместо dword+tail."
     },
     {
       "address": "0x006136A0",
@@ -1386,9 +1386,9 @@
       "address": "0x0074D330",
       "name": "eRenderLightFlare",
       "subsystem": "Камера и свет",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Собственное тело инициализации блика в submit_flare (__cdecl 10 аргументов, 0/1 возврат не читается вызывающими): 00A6B984, defensive camera guard, 00B42E80, texture_key==0 skip, flags&4 pow, естественный RGBA с sentinel по R, normalize_direction по 0046F760, refl stretch, commit. Внешние зависимости учтены отдельно: 00749D00/commit (0xB4CF28, stride 0xB0), 0055DF50/0055CFD0/0055A100 (таблица 00B4BD10 из 5 ключей 00A6B990), 00816DF0, 00710B20 (scratch), visibility/camera/rain/param-map. Осознанные расхождения: defensive return при отказе 00816DF0 (натив читает незаписанный *param_2), порядок трансформаций при local_world != nullptr (все вызывающие передают nullptr), ключ->get_texture_page_range вместо prelinked pointer. x87-точность и полный байтовый layout пула не доказаны."
+      "note": "Проверяется наличие texture::info перед записью интенсивности. Поиск при отправке заменяет нативную привязку при инициализации. Вызов 007CC641 передаёт ненулевую матрицу. Порядок преобразований и обработка неудачного запроса высоты требуют отдельной сверки."
     },
     {
       "address": "0x0074E350",
@@ -2250,9 +2250,9 @@
       "address": "0x007CBC40",
       "name": "vehicle_render_conn::point_owner::flare_submission_body",
       "subsystem": "Камера и свет",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
-      "note": "Полное тело 0x007CBC40: префильтр, слот 00A8FF34/38/44/48, обход owner+0x458, фильтр типов, счётчики и вызовы flare_node_intensity/flare_submit_node. Не подключено к путям; внешние нативные callee (0075CF60/0044B400/007BE170/00559C60/0070FB50/00559BD0/007C2890/007AE010/0074D330) учитываются отдельно; x87-точность не доказана."
+      "note": "Исправлены выбор первого узла камеры и __thiscall 00559C60 с видом в ECX. Остаются различия в моменте обновления счётчика 00B77B6C и точности промежуточных вычислений. Проходы машин продолжают вызывать EXE."
     },
     {
       "address": "0x007CC670",

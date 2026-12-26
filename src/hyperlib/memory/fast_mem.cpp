@@ -187,8 +187,8 @@ namespace hyper
 
     // Native 0x0060A020 (fast_mem::create_block), evidence ev_73a6ce9d079ab8c8b4c829fd00492a62b9cb287c58f7fccee7caacae250d2385.
     // Instruction listing ev_7d6f3ff139b6d350f152316a3fd8949fb209043e7cb2727ffa489bda23a0661d (84 instructions, RET 0x4).
-    // Native signature: __thiscall uint(param_1 = list_index).
-    // Native path: if inited_ (+0x10C) == 0: 0x00698FB0(&bytes_ (+0x114), &name_ (+0x100), &expansion_size_ (+0x104), &alloc_over_ (+0x32C)),
+    // Native callers consume the success flag in AL (__thiscall, one list index).
+    // Native path: if inited_ (+0x10C) == 0: 0x00698FB0(&bytes_ (+0x114), &name_ (+0x100), &expansion_size_ (+0x104), &track_max_ (+0x32C)),
     //   then 0x00609D20(); block_size = (param_1 + 1) * 0x10;
     //   if ((block_size & (block_size - 1)) != 0) return 0x00609F50(block_size);
     //   else: if (param_1 > 0 && (used_ (+0x118) & 0x1F) != 0) call 0x00609F50(0x10) (on failure: XOR AL,AL; RET 4);
@@ -198,14 +198,14 @@ namespace hyper
     // Native checks padding returns by AL only (TEST AL,AL / char cast); on padding failure returns uVar3 & 0xFFFFFF00
     // (AL cleared, upper EAX bytes not zeroed; native 0x00609F50 also sets AL only on success). Native has no post-init
     // checks of inited_/block_/used_ alignment (used_ & 0xF),
-    // no full-EAX padding return normalization, and no pre-fit/salvage loop.
+    // and no pre-fit/salvage loop.
     // Project defensive differences (not native, commit 6d44afa "Correct fast memory alignment across expansions"):
     // (1) early return when !inited_ || block_ == nullptr || !is_aligned(used_, 0x10) after init();
     // (2) pre-fit check `padding = (align - used_%align)%align; padding <= available && block_size <= available - padding`
     //     before alignment calls, with failure when any padding call returns false;
     // (3) salvage loop draining tail as 0x20/0x10 instead of native direct assign_to_free(block_size) on shortage;
     // (4) check fresh_padding + block_size before split_or_expand instead of native implicit expansion without alignment accounting;
-    // (5) return false (full EAX = 0) on refusal instead of native XOR AL,AL only.
+    // The bool result is consumed through AL. No value is assumed for the upper bytes of EAX.
     // Separate dependencies (contracts tracked separately): 0x00605240 (core_alloc), 0x00609F50 (assign_to_free),
     // 0x00698FB0 (emergency_initialization), 0x00609D20 (core_setup), 0x006052F0 (split_or_expand, this file).
     bool fast_mem::create_block(std::uint32_t list_index)

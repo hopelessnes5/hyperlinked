@@ -398,7 +398,7 @@ namespace hyper
             const float sin1 = math::sin((two_pi / period_a) * phase + half_pi);
             const float sin2 = math::sin((two_pi / period_b) * phase + offset + half_pi);
             float intensity;
-            if (sin2 <= gate) // 0x7CC257/0x7CC2F9/0x7CC3B1/0x7CC56F: FCOMP 0.2f, JNZ on <= (C0/C3)
+            if (!(sin2 > gate)) // FCOMP also takes the inactive branch for unordered inputs.
             {
                 intensity = zero * base; // 0x7CC280/0x7CC31E/0x7CC3D6/0x7CC595
             }
@@ -942,7 +942,7 @@ namespace hyper
 
     // 0x007CBC40 (image base 0x00400000), __thiscall (ECX=owner), 7 stack args, RET 0x1C.
     // Evidence: ev_683b3f51120e03bad8e39a041f757f0071901c427097c9a0b84f3707e6c7fdc9 (rea-temp/native_007cbc40.txt).
-    // Full flare-selection/submission body. Not wired into existing call paths.
+    // Standalone reconstruction. Live vehicle passes still use the native entry.
     void vehicle_render_conn::point_owner::flare_submission_body(std::uintptr_t context, const vector3* position,
         const matrix4x4* transform, std::uint32_t mode_mask, std::uint32_t reflection_flag,
         std::uint32_t node_mask, std::uint32_t fallback_flag)
@@ -950,11 +950,11 @@ namespace hyper
         const auto owner = reinterpret_cast<std::uintptr_t>(this);
 
         // 0x7CBC49..0x7CBC91: optional camera-mover gate through intrusive list at context+0x44.
-        const auto head = read_game_value<std::uintptr_t>(context + 0x44u);
+        const auto head = context + 0x44u;
         const auto candidate = read_game_value<std::uintptr_t>(head);
         if (candidate != head && candidate != 0u && candidate != 4u)
         {
-            const auto entry = (candidate == head || candidate == 0u) ? 0u : (candidate - 4u);
+            const auto entry = candidate - 4u;
             const auto cv = call_function<std::uint8_t(__thiscall*)(std::uintptr_t)>(
                 read_game_value<std::uintptr_t>(read_game_value<std::uintptr_t>(entry) + 0x2Cu))(entry);
             if (cv == 0u && read_game_value<std::uintptr_t>(read_game_value<std::uintptr_t>(owner + 0x3F0u) + 0x478u) == 0u)
@@ -1024,14 +1024,13 @@ namespace hyper
         }
 
         // 0x7CBDFC..0x7CBE2D: LOD gate.
-        std::int32_t lod = call_function<std::int32_t(__cdecl*)(const vector3*, std::uintptr_t)>(0x00559C60)(
-            position, read_game_value<std::uintptr_t>(owner + 0x30D8u));
-        if (call_function<std::int32_t(__cdecl*)()>(0x0070FB50)() == 3)
-        {
-            // 0x7CBE1C..0x7CBE25: FILD+CALL 0087EAC0 (_ftol2). Float-cast is an equivalent C form;
-            // exact x87 rounding is not reproduced here.
-            lod = static_cast<std::int32_t>(static_cast<float>(lod));
-        }
+        // 0x007CBE02 loads the view into ECX. The callee pops the point and radius.
+        using projected_size = std::int32_t(__thiscall*)(std::uintptr_t, const vector3*, float);
+        const auto radius = read_game_value<float>(owner + 0x30D8u);
+        const auto lod = call_function<projected_size>(0x00559C60)(context, position, radius);
+        // Mode 3 only round-trips the integer through FILD and _ftol2.
+        // Preserve the mode query without narrowing the value to float.
+        call_function<std::int32_t(__cdecl*)()>(0x0070FB50)();
         if (lod < read_game_value<std::int32_t>(context + 0x2Cu))
         {
             return;
