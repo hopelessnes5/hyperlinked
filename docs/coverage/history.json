@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      216,
+      217,
       321
     ],
     "partial": [
-      37,
+      36,
       321
     ],
     "studied": [
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        39,
+        40,
         61
       ],
       "Мир": [
@@ -100,7 +100,7 @@
         9
       ],
       "Камера и свет": [
-        14,
+        13,
         61
       ],
       "Мир": [
@@ -275,7 +275,6 @@
       "0x007381A0 · light_renderer::query_light_internal · Частично",
       "0x0073A120 · flare_renderer::get_next_flare · Частично",
       "0x0073A170 · eInitLightFlarePool · Частично",
-      "0x0073A1F0 · flare_renderer::reset · Частично",
       "0x0074A380 · Настройка камеры фары · Частично",
       "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
       "0x0074D330 · eRenderLightFlare · Частично",
@@ -1319,14 +1318,14 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "7552def40449d963b6a395ccec1c293c39a2d310",
+      "commit": "af3d39b3ddde41423bdc6c78b525b00fc819c0bc",
       "values": {
         "done": [
-          216,
+          217,
           321
         ],
         "partial": [
-          37,
+          36,
           321
         ],
         "studied": [
@@ -1361,7 +1360,7 @@
             9
           ],
           "Камера и свет": [
-            39,
+            40,
             61
           ],
           "Мир": [
@@ -1395,7 +1394,7 @@
             9
           ],
           "Камера и свет": [
-            14,
+            13,
             61
           ],
           "Мир": [
@@ -2871,7 +2870,7 @@
       "group": "Камера и свет",
       "module": "flare renderer",
       "name": "flare_renderer::reset",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/renderer/flare_renderer.cpp"
     },
     {
