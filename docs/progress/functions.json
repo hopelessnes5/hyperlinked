@@ -158,15 +158,17 @@
       "address": "0x0046F760",
       "name": "Нормализация вектора для look-at",
       "subsystem": "Ядро",
-      "status": "partial",
-      "source": "src/hyperlib/math.cpp"
+      "status": "done",
+      "source": "src/hyperlib/math.cpp",
+      "note": "Самостоятельная C++-реализация math::normalize_direction по REA/Ghidra x86: 0x0046F760, инструкции ev_a3e86d0a... (44), псевдокод ev_dd5389b6...; константы 0x009C248C=0.0f (ev_dcab0d05...), 0x009C2478=1.0f (ev_736ad162...). Ветка (1,0,0) по fucompp/fnstsw/test ah,0x44/jnp 0x46F7C0 только при равенстве; unordered (NaN) даёт 0x44 (чётный паритет) и уходит в деление, как в C++ (length == zero_length). long double запрашивает x87 80-bit на MSVC x86, но codegen/spills, побитовое совпадение и поведение в игре не проверялись; hook/detour на VA нет."
     },
     {
       "address": "0x0046FA90",
       "name": "Векторное произведение для look-at",
       "subsystem": "Ядро",
-      "status": "partial",
-      "source": "src/hyperlib/math.cpp"
+      "status": "done",
+      "source": "src/hyperlib/math.cpp",
+      "note": "Самостоятельная C++-реализация cross_look_at (out = a x b) по REA/Ghidra x86: 0x0046FA90, инструкции ev_338a7229... (23), псевдокод ev_9df28b5c.... cdecl out, a, b; порядок произведений/вычитаний совпадает с x87; вызывается только напрямую из C++, hook/detour на VA нет. long double запрашивает x87 80-bit на MSVC x86, но codegen/spills, побитовое совпадение и поведение в игре не проверялись."
     },
     {
       "address": "0x00470D80",
@@ -797,8 +799,9 @@
       "address": "0x0071B430",
       "name": "Построение матрицы look-at",
       "subsystem": "Ядро",
-      "status": "partial",
-      "source": "src/hyperlib/math.cpp"
+      "status": "done",
+      "source": "src/hyperlib/math.cpp",
+      "note": "Самостоятельная C++-реализация math::create_look_at_matrix по REA/Ghidra x86: 0x0071B430, инструкции ev_a61910a1... (120), псевдокод ev_ce642095.... Нативный cdecl-порядок (out, from, to, up) отличается от C++ (from, to, up, result), VA не хукается; фазы, запись колонок, -from и D3DXMatrixMultiply(out, translation, orientation) через thunk 0x0086B296 (ev_8540ebd9...) совпадают. long double запрашивает x87 80-bit на MSVC x86, codegen/spills, побитовое совпадение и поведение в игре не проверялись."
     },
     {
       "address": "0x0071B780",
