@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      205,
+      211,
       321
     ],
     "partial": [
@@ -35,11 +35,11 @@
       321
     ],
     "studied": [
-      16,
+      11,
       321
     ],
     "unknown": [
-      60,
+      59,
       321
     ]
   },
@@ -66,7 +66,7 @@
         9
       ],
       "Камера и свет": [
-        31,
+        37,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         9
       ],
       "Камера и свет": [
-        11,
+        6,
         61
       ],
       "Мир": [
@@ -168,7 +168,7 @@
         9
       ],
       "Камера и свет": [
-        5,
+        4,
         61
       ],
       "Мир": [
@@ -280,16 +280,12 @@
       "0x0073A120 · flare_renderer::get_next_flare · Частично",
       "0x0073A170 · eInitLightFlarePool · Частично",
       "0x0073A1F0 · flare_renderer::reset · Частично",
-      "0x0073FA00 · Преобразование младших тетрад цвета в float · Изучено",
       "0x0074A380 · Настройка камеры фары · Частично",
       "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
       "0x0074D330 · eRenderLightFlare · Частично",
       "0x0074E540 · streak_renderer::render · Только адрес",
       "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
       "0x007AA370 · fixed_time_flag · Изучено",
-      "0x007AE6F0 · Чтение значения выбора камеры фары · Изучено",
-      "0x007AE710 · Чтение флагов выбора камеры фары · Изучено",
-      "0x007AE740 · Чтение байтов цвета объекта · Изучено",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
       "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
@@ -299,9 +295,7 @@
       "0x007DE460 · FUN_007DE460 · Изучено",
       "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
       "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
-      "0x007E6410 · FUN_007E6410 · Изучено",
-      "0x007E6F20 · FUN_007E6F20 · Изучено",
-      "0x007E7270 · FUN_007E7270 · Только адрес"
+      "0x007E6410 · FUN_007E6410 · Изучено"
     ],
     "Мир": [
       "0x006A1590 · Освобождение памяти (free) · Только адрес",
@@ -1330,10 +1324,10 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "d7ad2b2bae2f0d223712dfeef4f8e1d0c0c52676",
+      "commit": "9fbd8e680dae62525cbfbe538e8d4ebc96cc4b96",
       "values": {
         "done": [
-          205,
+          211,
           321
         ],
         "partial": [
@@ -1341,11 +1335,11 @@
           321
         ],
         "studied": [
-          16,
+          11,
           321
         ],
         "unknown": [
-          60,
+          59,
           321
         ]
       },
@@ -1372,7 +1366,7 @@
             9
           ],
           "Камера и свет": [
-            31,
+            37,
             61
           ],
           "Мир": [
@@ -1440,7 +1434,7 @@
             9
           ],
           "Камера и свет": [
-            11,
+            6,
             61
           ],
           "Мир": [
@@ -1474,7 +1468,7 @@
             9
           ],
           "Камера и свет": [
-            5,
+            4,
             61
           ],
           "Мир": [
@@ -2952,10 +2946,10 @@
       "image": "NFSC",
       "address": "0x0073FA00",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Преобразование младших тетрад цвета в float",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "renderer",
+      "name": "renderer::update_headlight_views::set_candidate_color",
+      "status": "done",
+      "source": "src/hyperlib/renderer/renderer.cpp"
     },
     {
       "image": "NFSC",
@@ -3996,28 +3990,28 @@
       "image": "NFSC",
       "address": "0x007AE6F0",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Чтение значения выбора камеры фары",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::world_object::headlight_category",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
       "address": "0x007AE710",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Чтение флагов выбора камеры фары",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::world_object::both_headlights_enabled",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
       "address": "0x007AE740",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Чтение байтов цвета объекта",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::world_object::headlight_color",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
@@ -4248,19 +4242,19 @@
       "image": "NFSC",
       "address": "0x007E6F20",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "FUN_007E6F20",
-      "status": "studied",
-      "source": "docs/RENDER_CAMERA_LIGHTS.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::frontend_entry::replace_car",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
       "address": "0x007E7270",
       "group": "Камера и свет",
-      "module": "смежные",
-      "name": "FUN_007E7270",
-      "status": "unknown",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "vehicle_render_conn::frontend_entry::initialize",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",
