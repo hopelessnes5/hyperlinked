@@ -19,8 +19,23 @@ namespace hyper
         auto& minimum_sun_height = *reinterpret_cast<float*>(0x009F2E88);
         auto& cloud_intensity_override = *reinterpret_cast<float*>(0x00A7AD38);
         auto& frame_delta = *reinterpret_cast<float*>(0x00A99A5C);          // per-frame time delta; exact owner not yet identified
-        // The object at 0x00B74DD0 holds OnlineRacer slots. Only the effect on time is known.
-        const auto& fixed_time_flag = *reinterpret_cast<const std::uint8_t*>(0x00B74DF9);
+
+        // 0x00710B10: no arguments, reads the whole DWORD options::visual_treatment (0x00A65394) and
+        // returns AL = (value != 0). Evidence: ev_ae409199ca1f36ebaee8f6b94549076bd3a4b3868357e18034eb18a58b86a09c.
+        bool visual_treatment_enabled()
+        {
+            return options::visual_treatment != 0u;
+        }
+
+        // 0x007AA370: __thiscall getter, returns AL = byte [ECX + 0x29], no side effects.
+        // 0x007F1080 passes 0x00B74DD0 (the object holding OnlineRacer slots), so +0x29 is 0x00B74DF9.
+        // Only the effect on time is known. Evidence: ev_887b1fdda7921563fe6e9648197185e63cda2a80a0d8eb879b1064088c3f8100.
+        std::uint8_t fixed_time_flag(const void* owner)
+        {
+            return *reinterpret_cast<const std::uint8_t*>(static_cast<const std::uint8_t*>(owner) + 0x29);
+        }
+
+        constexpr std::uintptr_t online_racer_slots = 0x00B74DD0;
 
         float sin_radians(float radians)
         {
@@ -148,7 +163,7 @@ namespace hyper
             ? 0.35f
             : 0.05f;
 
-        if (fixed_time_flag != 0u)
+        if (fixed_time_flag(reinterpret_cast<const void*>(online_racer_slots)) != 0u)
         {
             this->current_time_of_day = 0.5f;
         }
@@ -230,7 +245,7 @@ namespace hyper
         lighting_params buffer_a;
         lighting_params buffer_b;
 
-        if (options::visual_treatment != 0u)
+        if (visual_treatment_enabled())
         {
             sample_lighting(buffer_a, this->cloud_intensity, this->dusk_sunny, this->dusk_overcast);
             sample_lighting(buffer_b, this->cloud_intensity, this->sunny, this->overcast);

@@ -760,8 +760,9 @@
       "address": "0x00710B10",
       "name": "visual_treatment_enabled",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "src/hyperlib/renderer/time_of_day.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/time_of_day.cpp",
+      "note": "C++ helper visual_treatment_enabled() в анонимном namespace time_of_day.cpp воспроизводит 0x00710B10: DWORD [0x00A65394] != 0 -> AL 0/1, без аргументов и побочных эффектов (REA 7.2.0, ev_ae409199..., 5 инструкций, псевдокод; пакет rea-temp/lighting-common-reads-2026-12-26.json). В 0x007F12A0 (CALL 0x710B10 в 0x7F132B) используется в time_of_day::update. hook/detour на VA нет; сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x00713EE0",
@@ -2150,8 +2151,9 @@
       "address": "0x007AA370",
       "name": "fixed_time_flag",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "src/hyperlib/renderer/time_of_day.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/time_of_day.cpp",
+      "note": "C++ helper fixed_time_flag(owner) в анонимном namespace time_of_day.cpp воспроизводит 0x007AA370: thiscall-геттер AL = byte [ECX+0x29], без побочных эффектов (REA 7.2.0, ev_887b1fdd..., MOV AL,[ECX+0x29]; RET; пакет rea-temp/lighting-common-reads-2026-12-26.json). 0x007F1080 в 0x7F10A2 передаёт 0x00B74DD0, что даёт 0x00B74DF9; time_of_day::update_time сравнивает байт с нулём. hook/detour на VA нет; семантика объекта 0x00B74DD0 неизвестна; сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x007AE6F0",
