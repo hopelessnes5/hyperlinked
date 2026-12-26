@@ -237,14 +237,28 @@ namespace hyper
         }
     }
 
+    // 0x0073A1F0: adds the float delta 0x00A996F8 to the four blink timers 0x00B4CF98..0x00B4CFA4
+    // with x87 FLD/FADD/FST, flips the matching channel 0x00B42F08..0x00B42F14 (NOT) and clears the
+    // timer only when FCOMP reports ordered greater than the period. TEST AH,0x41/JNZ also skips
+    // equal, less and unordered (NaN) results. The first channel compares the extended sum; the
+    // other three reload the rounded float (FSTP + FLD) before FCOMP. Finally clears the failed
+    // reservation counter (0x00B42EF8) and the native counter/mask (0x00B42EFC/0x00B42F00).
+    // Evidence: ev_c0439a85fec94b1e2a60afbefe915cdb1f8aff7fd355d0d5d9c83db396e0b598 (instructions
+    // 0x73A1F0..0x73A2EB, 252 bytes, caller 0x73A3B0); thresholds 0.5f/0.4f/0.45f/0.33f.
+    // The project additionally clears its expanded 1000-slot pool state (active_flare_count_,
+    // flare_mask_); native 0x0073A1F0 knows only the 300-slot pool. long double requests x87 80-bit
+    // precision on MSVC x86 (==double on x64/ARM); actual codegen/spills, bit-exact match and
+    // in-game behavior were not verified. No hook at 0x0073A1F0 beyond the project reset detour.
     void flare_renderer::reset()
     {
         for (std::uint32_t i = 0u; i < std::size(blink_times); ++i)
         {
             // Only the first channel is compared before reloading the rounded float.
-            const double elapsed = static_cast<double>(blink_times[i]) + global::world_time_elapsed;
+            const long double elapsed = static_cast<long double>(blink_times[i]) +
+                                        static_cast<long double>(global::world_time_elapsed);
             blink_times[i] = static_cast<float>(elapsed);
-            if ((i == 0u ? elapsed : blink_times[i]) > blink_periods[i])
+            const long double compared = i == 0u ? elapsed : static_cast<long double>(blink_times[i]);
+            if (compared > static_cast<long double>(blink_periods[i]))
             {
                 blink_times[i] = 0.0f;
                 blink_states[i] = ~blink_states[i];

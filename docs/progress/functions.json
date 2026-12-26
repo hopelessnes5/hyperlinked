@@ -1197,8 +1197,9 @@
       "address": "0x0073A1F0",
       "name": "flare_renderer::reset",
       "subsystem": "Камера и свет",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/flare_renderer.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/flare_renderer.cpp",
+      "note": "C++ flare_renderer::reset воспроизводит 0x0073A1F0 (REA 7.2.0, ev_c0439a85..., 55 инструкций, 0x73A1F0..0x73A2EB, 252 байта, пакет rea-temp/flare-blink-reset-2026-12-26.json): 4 таймера += 0x00A996F8 (FLD/FADD/FST), FCOMP с порогами 0.5/0.4/0.45/0.33 и TEST AH,0x41/JNZ пропускает <= и unordered (NaN), NOT каналов 0x00B42F08..14, сброс таймера в 0; канал 0 сравнивает extended-сумму, каналы 1-3 - перезагруженный float; обнуление 0x00B42EF8/0x00B42EFC/0x00B42F00. C++ использует long double (x87 80-bit на MSVC x86); кодоген/спиллы/побитовое совпадение/игра не проверялись. Дополнительно очищает проектное состояние расширенного 1000-слотового пула (active_flare_count_, flare_mask_), в native только 300-слотовый пул. Независимое ревью PASS."
     },
     {
       "address": "0x0073A2F0",
