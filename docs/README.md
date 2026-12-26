@@ -13,6 +13,8 @@
 - [RENDER_CAMERA_LIGHTS.md](RENDER_CAMERA_LIGHTS.md) — данные рендера, камер, видов и освещения, точки наблюдения и ограничения.
 - [SHADERS.md](SHADERS.md) — хранение, загрузка и привязка шейдеров; таблица `shader_lib`, техники, параметры. Декомпилированные HLSL лежат в [shaders/README.md](../shaders/README.md).
 - [REMIX_CAMERA.md](REMIX_CAMERA.md) — исследование передачи камеры в RTX Remix: путь матриц в D3D9, условие записи в `eEffect::SetTransforms`, профили FX и неподтверждённые причины проблем с камерой.
+- [REMIX_PLUS.md](REMIX_PLUS.md) — путь ресурсов Carbon через x86 Bridge в RT-сцену Plus, ограничения камеры и границы кадра.
+- [REMIX_PLUS_HANDOFF.md](REMIX_PLUS_HANDOFF.md) — продолжение интеграции, открытые вопросы и критерии первого кадра.
 
 ## Карта кодовой базы
 
