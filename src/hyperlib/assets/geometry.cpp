@@ -80,21 +80,28 @@ namespace hyper
 
     void geometry::model::uninit()
     {
+        this->release_bindings();
+        this->lod_level = -1;
+    }
+
+    // 0x0055BF70 leaves the LOD and the slot itself to the owner.
+    void geometry::model::release_bindings()
+    {
         if (this->key != 0u || this->solid != nullptr)
         {
             this->disconnect();
         }
+
+        this->solid = nullptr;
+        this->key = 0u;
 
         if (this->replacement_textures != nullptr)
         {
             release_replacement_textures(this->replacement_textures);
         }
 
-        this->key = 0u;
-        this->solid = nullptr;
         this->replacement_textures = nullptr;
         this->replacement_texture_count = 0u;
-        this->lod_level = -1;
     }
 
     void geometry::model::connect(geometry::solid* solid_to_connect)

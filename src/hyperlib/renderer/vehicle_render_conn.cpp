@@ -630,7 +630,7 @@ namespace hyper
         }
         if (auto* model = read_game_value<geometry::model*>(entry + 0xE50))
         {
-            call_function<void(__thiscall*)(geometry::model*)>(0x0055BF70)(model);
+            model->release_bindings();
             using release_slot = void(__cdecl*)(void*, geometry::model*);
             call_function<release_slot>(0x0046F420)(geometry::model::pool, model);
             write_game_value(entry + 0xE50, std::uintptr_t{0});

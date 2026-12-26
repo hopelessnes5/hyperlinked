@@ -957,10 +957,18 @@ namespace hyper
             expanded.push_back(current);
         }
         expanded.push_back(entry);
-        // Growth replaces only the storage triple, preserving the allocator metadata.
-        std::swap(this->begin_, expanded.begin_);
-        std::swap(this->end_, expanded.end_);
-        std::swap(this->capacity_, expanded.capacity_);
+        // 0x0072DE00 releases the old names and backing store before publishing
+        // the replacement. The allocator still sees the original table here.
+        if (this->begin_ != nullptr)
+        {
+            std::destroy(this->begin_, this->end_);
+            this->free(this->begin_, this->capacity());
+        }
+
+        this->end_ = expanded.end_;
+        this->begin_ = expanded.begin_;
+        this->capacity_ = expanded.capacity_;
+        expanded.reset_lose_memory();
     }
 
     void effect::recompute_techniques_by_detail(std::uint32_t detail_level)

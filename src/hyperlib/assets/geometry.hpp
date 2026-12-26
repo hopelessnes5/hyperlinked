@@ -326,6 +326,8 @@ namespace hyper
 
             void uninit();
 
+            void release_bindings();
+
             void connect(solid* solid_to_connect);
 
             bool is_lit() const;
