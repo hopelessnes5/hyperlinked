@@ -2,6 +2,7 @@
 #include <hyperlib/assets/lights.hpp>
 #include <hyperlib/assets/geometry.hpp>
 #include <hyperlib/memory/fast_mem.hpp>
+#include <hyperlib/vault/attrib.hpp>
 #include <hyperlib/math.hpp>
 #include <cstddef>
 #include <cmath>
@@ -509,6 +510,140 @@ namespace hyper
             call_function<void(__cdecl*)(std::uintptr_t)>(0x006A1590)(address);
         }
 
+        void release_material_storage(light_material::instance* material)
+        {
+            if (material->info)
+            {
+                read_game_value<slot_pool*>(0x00AB0974)->free(material->info);
+            }
+        }
+
+        void release_car_materials(std::uintptr_t owner)
+        {
+            const auto settings = read_game_value<std::uintptr_t>(owner + 0x3F0);
+            if (settings)
+            {
+                auto& primary = *reinterpret_cast<light_material::instance**>(owner + 0x400);
+                if (read_game_value<std::uint8_t>(settings + 0x470) && primary && primary->info)
+                {
+                    release_material_storage(primary);
+                    primary->info = nullptr;
+                }
+
+                const auto current = read_game_value<std::uintptr_t>(owner + 0x3F0);
+                if (read_game_value<std::uint8_t>(current + 0x471))
+                {
+                    const auto* secondary = read_game_value<light_material::instance*>(owner + 0x40C);
+                    // 0x007D52EB checks the secondary but releases the primary again.
+                    if (secondary && secondary->info)
+                    {
+                        release_material_storage(primary);
+                        primary->info = nullptr;
+                    }
+                }
+            }
+            write_game_value(owner + 0x3F0, std::uintptr_t{0});
+        }
+
+        using tagged_model_slot = std::uint32_t;
+        constexpr unsigned car_part_count = 90;
+        constexpr unsigned lod_count = 5;
+
+        void release_car_models(std::uintptr_t owner)
+        {
+            for (unsigned part = 0; part < car_part_count; ++part)
+            {
+                auto lod = read_game_value<std::int32_t>(owner + 0x30C8);
+                auto slot = owner + 0xCC0 + (part * lod_count + lod) * sizeof(tagged_model_slot);
+                for (; lod <= read_game_value<std::int32_t>(owner + 0x30CC); ++lod, slot += sizeof(tagged_model_slot))
+                {
+                    const auto tagged = read_game_value<tagged_model_slot>(slot);
+                    auto* model = reinterpret_cast<geometry::model*>(tagged & ~std::uintptr_t{3});
+                    if (model && model->key)
+                    {
+                        model->release_bindings();
+                        read_game_value<slot_pool*>(0x00B74C04)->free(model);
+                    }
+                    write_game_value(slot, tagged_model_slot{0});
+                }
+            }
+        }
+
+        void release_car_lights(std::uintptr_t owner)
+        {
+            auto* pack = reinterpret_cast<light::dynamic_pack*>(owner + 0x13E0);
+            light::dynamic_pack::unlink(pack);
+            auto* records = reinterpret_cast<light::dynamic*>(owner + car_light_records_offset);
+            for (std::uint32_t i = 0; i < read_game_value<std::uint32_t>(car_light_profile_count); ++i)
+            {
+                pack->lights.remove(&records[i]);
+            }
+        }
+
+        // Member cleanup follows the reverse array walks at 0x007D5410.
+        struct car_member_cleanup
+        {
+            std::uintptr_t owner;
+
+            ~car_member_cleanup() noexcept(false)
+            {
+                using instance = attrib::instance;
+                reinterpret_cast<instance*>(owner + 0x3248)->~instance();
+                auto* models = reinterpret_cast<geometry::model*>(owner + 0x14FC);
+                for (unsigned i = 252; i != 0; --i)
+                {
+                    models[i - 1].release_bindings();
+                }
+
+                // The two inline light destructors are empty. Only remaining nodes are heap-owned.
+                auto& lights = reinterpret_cast<light::dynamic_pack*>(owner + 0x13E0)->lights;
+                while (!lights.empty())
+                {
+                    free_vehicle_storage(reinterpret_cast<std::uintptr_t>(lights.remove_first()));
+                }
+
+                auto* slots = reinterpret_cast<tagged_model_slot*>(owner + 0xCC0);
+                for (unsigned i = car_part_count * lod_count; i != 0; --i)
+                {
+                    slots[i - 1] = 0;
+                }
+                auto* points = reinterpret_cast<point_list*>(owner + 0x4A8);
+                for (unsigned i = 28; i != 0; --i)
+                {
+                    points[i - 1].clear();
+                }
+
+                const auto sentinel = owner + 0x458;
+                for (auto node = read_game_value<std::uintptr_t>(sentinel); node != sentinel;
+                     node = read_game_value<std::uintptr_t>(sentinel))
+                {
+                    const auto next = read_game_value<std::uintptr_t>(node);
+                    const auto previous = read_game_value<std::uintptr_t>(node + 4);
+                    write_game_value(previous, next);
+                    write_game_value(next + 4, previous);
+                    fast_mem::instance.free(reinterpret_cast<void*>(node), 0x30u, nullptr);
+                }
+            }
+        };
+
+        void destroy_car_contents(std::uintptr_t owner)
+        {
+            car_member_cleanup cleanup{owner};
+            release_car_materials(owner);
+            release_car_models(owner);
+            write_game_value(owner + 0x2CA6, std::uint8_t{0});
+            write_game_value(owner + 0x2CA8, std::uint32_t{0});
+            if (auto object = read_game_value<std::uintptr_t>(owner + 0x44C))
+            {
+                // 0x007E5360 installs 0x009F2654. Its first slot is the deleting destructor.
+                using destroy = std::uintptr_t(__thiscall*)(std::uintptr_t, std::uint32_t);
+                const auto vtable = read_game_value<std::uintptr_t>(object);
+                read_game_value<destroy>(vtable)(object, 1u);
+                write_game_value(owner + 0x44C, std::uintptr_t{0});
+            }
+            release_car_lights(owner);
+        }
+
         void destroy_vehicle_settings(std::uintptr_t settings)
         {
             call_function<void(__thiscall*)(std::uintptr_t)>(0x007CE110)(settings);
@@ -529,8 +664,7 @@ namespace hyper
     auto vehicle_render_conn::point_owner::destroy(std::uint32_t flags) -> std::uintptr_t
     {
         const auto address = reinterpret_cast<std::uintptr_t>(this);
-        // 0x007D5280 owns the light pack, marker lists and model registrations.
-        call_function<void(__thiscall*)(point_owner*)>(0x007D5280)(this);
+        destroy_car_contents(address);
         if (flags & 1u)
         {
             free_vehicle_storage(address);

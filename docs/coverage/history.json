@@ -31,11 +31,11 @@
       325
     ],
     "partial": [
-      39,
+      40,
       325
     ],
     "studied": [
-      8,
+      7,
       325
     ],
     "unknown": [
@@ -100,7 +100,7 @@
         12
       ],
       "Камера и свет": [
-        13,
+        14,
         61
       ],
       "Мир": [
@@ -134,7 +134,7 @@
         12
       ],
       "Камера и свет": [
-        4,
+        3,
         61
       ],
       "Мир": [
@@ -285,7 +285,7 @@
       "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
       "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
       "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
-      "0x007D5280 · Очистка объекта с пакетом Car Lights · Изучено",
+      "0x007D5280 · destroy_car_contents · Частично",
       "0x007DE460 · FUN_007DE460 · Изучено",
       "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
       "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
@@ -1318,23 +1318,23 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "7207e02221b8107c19b120f8773cbe75c61c6891",
+      "commit": "c38f1b26e854b6bcce0367093e96feed9f468083",
       "values": {
         "done": [
-          219,
-          322
+          221,
+          325
         ],
         "partial": [
-          38,
-          322
+          39,
+          325
         ],
         "studied": [
           8,
-          322
+          325
         ],
         "unknown": [
           57,
-          322
+          325
         ]
       },
       "groups": {
@@ -1356,8 +1356,8 @@
             82
           ],
           "Ядро": [
-            3,
-            9
+            5,
+            12
           ],
           "Камера и свет": [
             40,
@@ -1390,8 +1390,8 @@
             82
           ],
           "Ядро": [
-            0,
-            9
+            1,
+            12
           ],
           "Камера и свет": [
             13,
@@ -1425,7 +1425,7 @@
           ],
           "Ядро": [
             0,
-            9
+            12
           ],
           "Камера и свет": [
             4,
@@ -1459,7 +1459,7 @@
           ],
           "Ядро": [
             6,
-            9
+            12
           ],
           "Камера и свет": [
             4,
@@ -4182,10 +4182,10 @@
       "image": "NFSC",
       "address": "0x007D5280",
       "group": "Камера и свет",
-      "module": "анализ",
-      "name": "Очистка объекта с пакетом Car Lights",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "module": "vehicle render conn",
+      "name": "destroy_car_contents",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",

@@ -2342,11 +2342,11 @@
     },
     {
       "address": "0x007D5280",
-      "name": "Очистка объекта с пакетом Car Lights",
+      "name": "destroy_car_contents",
       "subsystem": "Камера и свет",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md",
-      "module": "анализ"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Штатный путь снятия материалов, моделей, пакета света, атрибутов и маркеров. Не подтверждена раскрутка при исключениях внутри очистки массивов."
     },
     {
       "address": "0x007D5C60",
@@ -2370,7 +2370,7 @@
       "subsystem": "Камера и свет",
       "status": "done",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
-      "note": "После внешнего деструктора 007D5280 освобождает память по младшему биту флагов и возвращает исходный адрес."
+      "note": "После destroy_car_contents освобождает память по младшему биту флагов и возвращает исходный адрес."
     },
     {
       "address": "0x007D9A70",
