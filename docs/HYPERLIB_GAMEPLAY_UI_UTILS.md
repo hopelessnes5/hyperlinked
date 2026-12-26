@@ -68,6 +68,8 @@
 
 В фильтре отражателей `00750969` проверки `is_drift` (`0047AA00`) и `is_checkpoint` (`0061AAF0`) заново читают `instance`. Если его или `race_type_source` нет, результат ложный. Иначе `006136A0` получает источник через ECX и возвращает тип в EAX. Сравнение идёт с 11 для drift и 6 для checkpoint. Это отдельные идентификаторы, значения `g_race::mode` здесь неприменимы.
 
+`006136A0` (`ev_eec2488b...`, `0x6136A0..0x61370A`, 107 байт, 33 инструкции) в [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) восстановлен как `get_race_type(void* source)`. Прямой путь: если `[source+4] != 0`, возвращается `MOVSX EAX, byte ptr [EAX+0x2B]` того объекта. Если `[source+4] == 0`, вызываются `0x0063C3C0(source)`, затем `0x00463A80(ECX=[source+8], 0x0F6BCDE1, 0)`; при нулевом результате вызывается `0x00678410(4)` без проверки на null. Первый DWORD результата — указатель на имя гонки; нативный `0x00471280` сравнивает его с именем из таблицы `0x00A61180` (17 пар `{const char*, int32}`, 0 означает совпадение). Тип первой подходящей записи возвращается, иначе `-1`. Четыре внешних помощника остаются нативными вызовами; таблица читается по исходному адресу `0x00A61180`, поэтому указатели имён совпадают с EXE. Если `0x00463A80` и `0x00678410` обе вернут null, C++ падает на чтении первого DWORD, как и оригинал (`MOV EDI,[EAX]`). Сборка, тесты и игра не проверялись.
+
 `is_racing` требует существующего экземпляра и `mode == play_mode::racing`. По `007509D9` запрос погони начинает с нуля и вызывает `dal::manager::instance.get_integer(0x2B02, in_pursuit, -1, -1, -1)`. Если DAL оставляет выход без записи, погоня считается неактивной.
 
 ### `movie`
@@ -134,7 +136,7 @@
 | `0x00A99B9C` | [game_flow.hpp](../src/hyperlib/gameplay/game_flow.hpp) | `game_flow::manager::instance` |
 | `0x0042ADF0` | [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | `gps::render` — вызов оригинала |
 | `0x00A98284` | [g_race.hpp](../src/hyperlib/gameplay/g_race.hpp) | `g_race::status::instance` (указатель) |
-| `0x006136A0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | Чтение типа гонки из `matches_race_type` |
+| `0x006136A0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | `get_race_type(void* source)` — собственное тело (прямой путь + fallback через таблицу), из `matches_race_type`; внешние `0x0063C3C0`, `0x00463A80`, `0x00678410`, `0x00471280` и таблица `0x00A61180` используются по исходным адресам |
 | `0x00A97BB4` | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | `movie::instance` (указатель) |
 | `0x00B479DC` | [photo.hpp](../src/hyperlib/gameplay/photo.hpp) | `photo::mode::instance` |
 | `0x00743380` | [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | `photo::mode::take_photo` — `__thiscall` |
@@ -150,7 +152,7 @@
 | `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` |
 | `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker`, `utils::get_ticker`, обе перегрузки `get_ticker_difference`, `thread_yield`. `is_drift` и `is_checkpoint` содержат собственные проверки с общим нативным чтением типа. `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker`, `utils::get_ticker`, обе перегрузки `get_ticker_difference`, `thread_yield`. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 

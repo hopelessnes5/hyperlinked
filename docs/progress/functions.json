@@ -620,8 +620,9 @@
       "address": "0x006136A0",
       "name": "Получение типа гонки",
       "subsystem": "Игровые системы и UI",
-      "status": "studied",
-      "source": "src/hyperlib/gameplay/g_race.cpp"
+      "status": "done",
+      "source": "src/hyperlib/gameplay/g_race.cpp",
+      "note": "C++ get_race_type в g_race.cpp воспроизводит 0x006136A0 (REA 7.2.0, ev_eec2488b..., 0x6136A0..0x61370A, 107 байт, 33 инструкции; пакет rea-temp/race-type-2026-12-26.json): прямой путь [source+4] != 0 -> MOVSX int8 по [source+4]+0x2B; fallback 0x0063C3C0(ECX=source), 0x00463A80(ECX=[source+8], 0x0F6BCDE1, 0), при null 0x00678410(4), первый DWORD результата сравнивается 0x00471280 с 17 именами таблицы 0x00A61180 (0 = равно), первое совпадение даёт тип, иначе -1; null после 0x00678410/0x00463A80 даёт deref [EAX], как в оригинале. Внешние помощники и таблица используются по нативным адресам; matches_race_type вызывает get_race_type вместо call_function(0x006136A0). Независимое ревью PASS; сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x0061AAF0",
