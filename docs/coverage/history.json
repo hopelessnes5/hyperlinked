@@ -298,8 +298,8 @@
     ],
     "Стриминг": [
       "0x0079DC60 · track_path::manager::find_zone · Только адрес",
+      "0x0079EA00 · TrackStreamer::AllocateSectionMemory · Частично",
       "0x007A2390 · track_path::manager::enable_barriers · Только адрес",
-      "0x007A7060 · TrackStreamer::HandleMemoryAllocation · Частично",
       "0x007A8880 · VisibleSectionManager::Loader · Частично"
     ]
   },
@@ -1318,18 +1318,18 @@
     },
     {
       "date": "2026-12-26",
-      "commit": "c38f1b26e854b6bcce0367093e96feed9f468083",
+      "commit": "41723afc4e0f854d073fe479a6e7ba126550849f",
       "values": {
         "done": [
           221,
           325
         ],
         "partial": [
-          39,
+          40,
           325
         ],
         "studied": [
-          8,
+          7,
           325
         ],
         "unknown": [
@@ -1394,7 +1394,7 @@
             12
           ],
           "Камера и свет": [
-            13,
+            14,
             61
           ],
           "Мир": [
@@ -1428,7 +1428,7 @@
             12
           ],
           "Камера и свет": [
-            4,
+            3,
             61
           ],
           "Мир": [
@@ -3482,7 +3482,7 @@
       "group": "Стриминг",
       "module": "streamer",
       "name": "TrackStreamer::AllocateSectionMemory",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp"
     },
     {
@@ -3887,7 +3887,7 @@
       "group": "Стриминг",
       "module": "streamer",
       "name": "TrackStreamer::HandleMemoryAllocation",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp"
     },
     {
