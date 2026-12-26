@@ -1,4 +1,5 @@
 #include <cmath>
+#include <cstring>
 #include <hyperlib/global_vars.hpp>
 #include <hyperlib/assets/flares.hpp>
 #include <hyperlib/assets/scenery.hpp>
@@ -547,24 +548,29 @@ namespace hyper
             return user == nullptr ? nullptr : user->scenery;
         }
 
-        // 0x0079A850 leaves a hole when hiding an existing section.
-        void toggle_section(std::uint16_t* sections, std::uint32_t& count, std::uint32_t capacity, std::uint16_t section)
+        // 0x0079A850 (size 0x52): scan for a stored section and replace it with a hole, or append.
+        // Native compares the stored int16 sign-extended to the full int32 section (MOVSX/CMP EDI).
+        // On append it writes at count % capacity (signed IDIV) and returns count + 1 even when full.
+        auto toggle_section(std::uint16_t* sections, std::int32_t count, std::int32_t capacity, std::int32_t section) -> std::int32_t
         {
-            for (std::uint32_t i = 0u; i < count && i < capacity; ++i)
+            // Native scans to raw count even when count > capacity; the scan_limit cap is defensive.
+            // With capacity == 0 the scan still runs, but append below avoids the native division by zero.
+            const std::int32_t scan_limit = capacity > 0 && count > capacity ? capacity : count;
+            for (std::int32_t i = 0; i < scan_limit; ++i)
             {
-                if (sections[i] == section)
+                if (static_cast<std::int32_t>(static_cast<std::int16_t>(sections[i])) == section)
                 {
                     sections[i] = std::numeric_limits<std::uint16_t>::max();
-                    return;
+                    return count;
                 }
             }
 
-            // The second toggle must advance to the next slot even after wrapping.
-            if (capacity != 0u)
+            if (capacity != 0)
             {
-                sections[count % capacity] = section;
-                ++count;
+                sections[count % capacity] = static_cast<std::uint16_t>(section);
             }
+
+            return count + 1;
         }
     }
 
@@ -593,6 +599,7 @@ namespace hyper
         const view::instance* camera_view = cull_info.view;
         if (id == view_id::player1_shadowmap || id == view_id::player2_shadowmap)
         {
+            // Shadow-map views use the matching player camera (view::instance::views[player].camera).
             const view_id player = id == view_id::player1_shadowmap ? view_id::player1 : view_id::player2;
             camera_view = &view::instance::views[player];
         }
@@ -608,9 +615,13 @@ namespace hyper
             for (const auto* node = packs.node_begin(); node != packs.node_end() && count < capacity; node = *node->next_ref())
             {
                 const auto* pack = static_cast<const scenery::pack*>(node);
-                if (pack->section_number % 100u < 10u)
+                // Native reads a DWORD at +0x0C (section_number plus 2 bytes of alignment/padding before
+                // polygon_in_memory_count) and uses signed IDIV by 100; for normal 0..2699 this matches.
+                std::int32_t raw_section = 0;
+                std::memcpy(&raw_section, &pack->section_number, sizeof(raw_section));
+                if (raw_section % 100 < 10)
                 {
-                    sections[count++] = pack->section_number;
+                    sections[count++] = static_cast<std::uint16_t>(raw_section);
                 }
             }
         }
@@ -624,14 +635,16 @@ namespace hyper
                 }
             };
 
+            // Common scenery sections (2600..2699): append when a loaded user_info has scenery.
             for (std::uint16_t section = game_provider::shared_scenery_section; section < game_provider::maximum_sections(); ++section)
             {
                 append_loaded(section);
             }
 
-            const auto visible_count = static_cast<std::int16_t>(drivable->visible_section_count);
-            for (std::int32_t i = 0; i < visible_count && count < capacity; ++i)
+            // Native reads the visible-section count as int16 (MOVSX) and rereads it each iteration.
+            for (std::int32_t i = 0; i < static_cast<std::int16_t>(drivable->visible_section_count) && count < capacity; ++i)
             {
+                // Native reads the section as int16 (MOVSX); negative values fall out through loaded_scenery() == nullptr.
                 append_loaded(drivable->visible_sections[i]);
             }
         }
@@ -639,25 +652,42 @@ namespace hyper
         // Shadow maps borrow the player's camera but do not publish its zone.
         if (id == view_id::player1)
         {
-            visible_section::manager::current_zone_number = drivable == nullptr
+            // Native publishes zone only for player1: drivable int16 section_number sign-extended, or -1.
+            const std::uint32_t zone = drivable == nullptr
                 ? std::numeric_limits<std::uint32_t>::max()
-                : static_cast<std::uint32_t>(static_cast<std::int16_t>(drivable->section_number));
-
-            const auto selected = *reinterpret_cast<const std::int32_t*>(0x00B69BD4);
-            if (selected > 0 && selected <= std::numeric_limits<std::int16_t>::max() && ((global::real_time_frames / 5) & 1) != 0)
+                : static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(drivable->section_number)));
+            if (zone != visible_section::manager::current_zone_number)
             {
-                const auto section = static_cast<std::uint16_t>(selected);
-                toggle_section(sections, count, capacity, section);
+                visible_section::manager::current_zone_number = zone;
+            }
 
-                const auto lod = visible_section::manager::section_lod_offset;
-                if (game_provider::is_scenery_section_drivable(section, lod))
+            // Native: toggle selected section only when selected != 0 and (real_time_frames / 5) is odd (signed /5).
+            const std::int32_t selected = *reinterpret_cast<const std::int32_t*>(0x00B69BD4);
+            if (selected != 0 && ((global::real_time_frames / 5) & 1) != 0)
+            {
+                count = static_cast<std::uint32_t>(toggle_section(sections, static_cast<std::int32_t>(count), static_cast<std::int32_t>(capacity), selected));
+
+                // Native reloads the selected section after the first toggle (0x7A4AE1).
+                const std::int32_t selected_after_toggle = *reinterpret_cast<const std::int32_t*>(0x00B69BD4);
+                const std::int32_t quotient = selected_after_toggle / 100; // signed IDIV
+                const std::int32_t remainder = selected_after_toggle % 100; // signed IDIV remainder
+                const std::uint8_t al = static_cast<std::uint8_t>(static_cast<std::uint8_t>(quotient) + 0x40u);
+                const std::int32_t lod = static_cast<std::int32_t>(visible_section::manager::section_lod_offset);
+
+                // Native checks AL (quotient+0x40, low byte only) as a signed byte: >= 0x41 and <= 0x54.
+                // It also requires remainder >= 1 and remainder < lod (signed int32 compare).
+                if (static_cast<std::int8_t>(al) >= 0x41 && static_cast<std::int8_t>(al) <= 0x54 && remainder >= 1 && remainder < lod)
                 {
-                    toggle_section(sections, count, capacity, game_provider::get_lod_from_drivable_number(section, lod));
+                    const std::int32_t section2 = static_cast<std::int32_t>(static_cast<std::uint32_t>(lod) + static_cast<std::uint32_t>(selected_after_toggle));
+                    count = static_cast<std::uint32_t>(toggle_section(sections, static_cast<std::int32_t>(count), static_cast<std::int32_t>(capacity), section2));
+                    // Native returns the raw post-toggle count here (RET 0xC); clamping below is a project guard.
+                    return math::min(count, capacity);
                 }
             }
         }
 
-        // A wrapped selection overwrites a slot, it does not extend the array.
+        // Native returns the raw count (can reach 130 after two toggles on a full 128-slot buffer).
+        // Clamping is a project guard: cull_view indexes sections[0..count) over a 128-entry stack array.
         return math::min(count, capacity);
     }
 

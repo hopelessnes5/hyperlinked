@@ -2035,8 +2035,9 @@
       "address": "0x007A4900",
       "name": "what_sections_should_we_draw",
       "subsystem": "Рендер",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Выбор камеры теней, обход scenery::pack::list вне зоны с чтением DWORD +0xC и знаковым %100<10, загруженные секции 2600–2699 и список видимости с перечитыванием int16-счётчика, публикация зоны только для player1, переключение выбранной секции 00B69BD4 в нечётных группах по пять кадров: повторное чтение после первого toggle, знаковые IDIV 100, AL=(char)quotient+0x40 в 0x41..0x54, remainder>=1 и < section_lod_offset, второй toggle с lod+selected. Сверено по листингу 0x007A4900–0x007A4B2D и 0x0079A850–0x0079A8A1 (ev_c6082c88..., ev_2846f019...), независимое ревью PASS с оговорками и повторная проверка исправлений. Защитные отличия C++: граница таблицы user_infos (<2800), ограничение скана toggle_section ёмкостью, пропуск записи при capacity==0, clamp возврата min(count,capacity) вместо сырого счётчика до 130, ранний выход циклов при заполнении ёмкости."
     },
     {
       "address": "0x007A4B30",
