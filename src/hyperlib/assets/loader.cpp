@@ -38,12 +38,9 @@ namespace hyper
 
     void loader::verify_chunk_integrity(chunk* block, size_t size, std::uint32_t depth)
     {
-        ++depth;
-        if (static_cast<std::int32_t>(depth) > 10)
+        if (++depth > 10u)
         {
-            // Preserve the executable's failure path without a C++ null write.
-            using split_fn = size_t(__cdecl*)(bool, chunk*, size_t, void*, size_t, std::uint32_t);
-            return call_function<split_fn>(0x00699420)(count_temp, block, size, dst, dst_offset, depth - 1u);
+            HYPER_FAIL("Chunks are internally corrupted! Exceeding maximum recursive depth!");
         }
 
         const chunk* end = reinterpret_cast<const chunk*>(reinterpret_cast<uintptr_t>(block) + size);
@@ -84,9 +81,12 @@ namespace hyper
 
     auto loader::split_temp_perm_chunks(bool count_temp, chunk* block, size_t size, void* dst, size_t dst_offset, std::uint32_t depth) -> size_t
     {
-        if (++depth > 10u)
+        ++depth;
+        if (static_cast<std::int32_t>(depth) > 10)
         {
-            HYPER_FAIL("Chunks are internally corrupted! Exceeding maximum recursive depth!");
+            // 0x0069942E faults before inspecting the block.
+            using split_fn = size_t(__cdecl*)(bool, chunk*, size_t, void*, size_t, std::uint32_t);
+            return call_function<split_fn>(0x00699420)(count_temp, block, size, dst, dst_offset, depth - 1u);
         }
 
         const uintptr_t end = reinterpret_cast<uintptr_t>(block) + size;
