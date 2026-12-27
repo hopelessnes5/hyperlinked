@@ -45,47 +45,39 @@ namespace hyper
         call_function<void(__cdecl*)(void*, size_t)>(0x006A83A0)(memory, size);
     }
 
-    void loader::verify_chunk_integrity(chunk* block, size_t size, std::uint32_t depth)
+    void loader::verify_chunk_integrity(chunk* block, size_t size, std::uint32_t)
     {
-        if (++depth > 10u)
+        const uintptr_t begin = reinterpret_cast<uintptr_t>(block);
+        const uintptr_t end = begin + size;
+        if (begin == end)
         {
-            HYPER_FAIL("Chunks are internally corrupted! Exceeding maximum recursive depth!");
+            return;
         }
 
-        const chunk* end = reinterpret_cast<const chunk*>(reinterpret_cast<uintptr_t>(block) + size);
-
-        if (block != end)
+        // 0x006AD870 walks only the outer sequence. It restarts once after
+        // an out-of-range next address, then enters the native failure path.
+        for (int pass = 0; pass < 2; ++pass)
         {
-            chunk* curr = block;
-
+            uintptr_t current = begin;
             while (true)
             {
-                chunk* next = curr->end();
-
-                if (curr->is_container())
-                {
-                    loader::verify_chunk_integrity(reinterpret_cast<chunk*>(curr->data()), curr->size(), depth);
-                }
-
+                const auto* curr = reinterpret_cast<const chunk*>(current);
+                const uintptr_t next = current + sizeof(chunk) + curr->size();
                 if (next == end)
                 {
                     return;
                 }
-
-                if (next < block || next > end)
+                if (next < begin || next > end)
                 {
                     break;
                 }
-
-                curr = next;
+                current = next;
             }
-
-            std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<uintptr_t>(curr) - reinterpret_cast<uintptr_t>(block));
-            std::uint32_t chunkid = static_cast<std::uint32_t>(curr->id());
-            std::uint32_t chunksz = static_cast<std::uint32_t>(curr->size());
-
-            HYPER_FAIL("Error: chunks are corrupted around 0x%08X (chunk ID is 0x%08X, size is 0x%08X)", address, chunkid, chunksz);
         }
+
+        // Loader detours are disabled. Calling the original here preserves
+        // its fault, but repeats reads on malformed input.
+        call_function<void(__cdecl*)(void*, size_t, const char*)>(0x006AD870)(block, size, nullptr);
     }
 
     auto loader::split_temp_perm_chunks(bool count_temp, chunk* block, size_t size, void* dst, size_t dst_offset, std::uint32_t depth) -> size_t
