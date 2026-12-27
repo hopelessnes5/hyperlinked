@@ -10,19 +10,17 @@ namespace hyper
 {
     void texture::render_state::initialize(texture::info* texture)
     {
-        *reinterpret_cast<std::uint32_t*>(this) = 0u; // hard reset (idk why blackbox doesn't do it btw)
-
         std::uint32_t class_key = texture->class_key;
-
-        if (class_key != 0xC509D75Cu && class_key != 0x754F4DE0u) // idk what those are
-        {
-            this->sub_sort_key = true;
-        }
+        // 0x0073B9F2 starts with the existing word and preserves unrelated bits.
+        this->sub_sort_key = true;
+        this->colour_write_alpha = false;
 
         this->alpha_test_enabled = texture->usage_type == texture::alpha_usage_type::punchthru;
 
         if (texture->blend_type > texture::alpha_blend_type::src_copy)
         {
+            this->z_write_enabled = false;
+            this->is_backface_culled = false;
             this->alpha_blend_enabled = true;
 
             switch (texture->blend_type)
@@ -45,8 +43,7 @@ namespace hyper
                     break;
                 
                 case texture::alpha_blend_type::overbright:
-                    this->alpha_blend_src = ::D3DBLEND_SRCALPHA;
-                    this->alpha_blend_dest = ::D3DBLEND_INVSRCALPHA;
+                    // The native jump table leaves both coefficients unchanged.
                     break;
                 
                 case texture::alpha_blend_type::dest_blend:
@@ -63,13 +60,11 @@ namespace hyper
         else
         {
             this->z_write_enabled = true;
+            this->alpha_blend_enabled = false;
             this->alpha_blend_src = ::D3DBLEND_ONE;
             this->alpha_blend_dest = ::D3DBLEND_ZERO;
-
-            if (!this->alpha_test_enabled && (texture->flags & texture::bit_flags::disable_culling) != texture::bit_flags::disable_culling)
-            {
-                this->is_backface_culled = true;
-            }
+            this->is_backface_culled = !this->alpha_test_enabled &&
+                (texture->flags & texture::bit_flags::disable_culling) != texture::bit_flags::disable_culling;
         }
 
         if ((texture->tilable_uv & texture::tileable_type::u_mirror) == texture::tileable_type::u_mirror)
@@ -97,13 +92,19 @@ namespace hyper
         this->bias_level = texture->bias_level & 3;
         this->alpha_test_ref = 11u; // 0x0073B9E0
 
-        if (class_key == hashing::bin_const("Tree Leaves") || class_key == hashing::bin_const("Tree Cards") || class_key == hashing::bin_const("MultiPass Blend"))
+        if (class_key == *reinterpret_cast<const std::uint32_t*>(0x00B4CF80) ||
+            class_key == *reinterpret_cast<const std::uint32_t*>(0x00B4CF50) ||
+            class_key == *reinterpret_cast<const std::uint32_t*>(0x00B4708C))
         {
             this->multi_pass_blend = true;
             texture->apply_alpha_sorting = 2;
         }
 
-        bool is_barrier = class_key == hashing::bin_const("Barrier Mask")
+        class_key = texture->class_key;
+        const auto bloom_class = *reinterpret_cast<volatile const std::uint32_t*>(0x00B47090);
+        this->colour_write_alpha = this->colour_write_alpha || class_key == bloom_class;
+        this->has_texture_animation = texture->scroll != texture::scroll_type::none;
+        bool is_barrier = false
 #if defined(CHECK_BARRIER_STRINGS)
             || !::strncmp(reinterpret_cast<const char*>(texture->name), "SFX_TRACKBARRIER", 16u)
 #endif
@@ -113,15 +114,6 @@ namespace hyper
         {
             this->colour_write_alpha = false;
         }
-        else
-        {
-            if (class_key == hashing::bin_const("Bloom Alpha Mask"))
-            {
-                this->colour_write_alpha = true;
-            }
-        }
-
-        this->has_texture_animation = texture->scroll != texture::scroll_type::none;
     }
 
     texture::render_state::operator std::uint32_t()
