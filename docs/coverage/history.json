@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      213,
+      212,
       339
     ],
     "partial": [
-      62,
+      63,
       339
     ],
     "studied": [
@@ -58,7 +58,7 @@
         36
       ],
       "Рендер": [
-        40,
+        39,
         82
       ],
       "Ядро": [
@@ -92,7 +92,7 @@
         36
       ],
       "Рендер": [
-        14,
+        15,
         82
       ],
       "Ядро": [
@@ -243,6 +243,7 @@
       "0x007268E0 · visual_treatment::uves_over_cliff · Только адрес",
       "0x00726A00 · visual_treatment::uves_over_cliff_darken · Только адрес",
       "0x00726AF0 · visual_treatment::final_render · Только адрес",
+      "0x00727930 · CreateRenderingModel · Частично",
       "0x00728A70 · insert_tail · Частично",
       "0x007290E0 · Подъём в куче · Частично",
       "0x00729A90 · Нативный этап настраиваемого сброса рендера · Только адрес",
@@ -1500,14 +1501,14 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "0448f270f9d434aff91201e01feb27f4aaa39ebc",
+      "commit": "659d4fc944ef2fbee8700b546f1e079c183e5639",
       "values": {
         "done": [
-          214,
+          213,
           339
         ],
         "partial": [
-          61,
+          62,
           339
         ],
         "studied": [
@@ -1530,7 +1531,7 @@
             6
           ],
           "Ресурсы": [
-            19,
+            18,
             36
           ],
           "Рендер": [
@@ -1564,7 +1565,7 @@
             6
           ],
           "Ресурсы": [
-            7,
+            8,
             36
           ],
           "Рендер": [
@@ -2917,7 +2918,7 @@
       "group": "Рендер",
       "module": "world renderer",
       "name": "CreateRenderingModel",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/world_renderer.cpp"
     },
     {

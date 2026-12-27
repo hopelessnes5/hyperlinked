@@ -376,7 +376,8 @@ namespace hyper
                 }
                 else
                 {
-                    model.sort_flags = rendering_order | super_sort_flag;
+                    // 0x00727A72 sign-extends the order byte before setting bit 31.
+                    model.sort_flags = static_cast<std::int32_t>(static_cast<std::int8_t>(rendering_order)) | super_sort_flag;
                 }
             }
         }

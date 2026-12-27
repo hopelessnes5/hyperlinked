@@ -1092,8 +1092,9 @@
       "address": "0x00727930",
       "name": "CreateRenderingModel",
       "subsystem": "Рендер",
-      "status": "done",
-      "source": "src/hyperlib/renderer/world_renderer.cpp"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/world_renderer.cpp",
+      "note": "В compute_sort_key 0x00727A72 знаково расширяет rendering_order. Для 0x80 результат FFFFFF80. Полное соответствие остальных ветвей CreateRenderingModel требует повторной сверки."
     },
     {
       "address": "0x007288F0",
