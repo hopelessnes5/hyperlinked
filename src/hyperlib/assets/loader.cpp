@@ -163,21 +163,23 @@ namespace hyper
     
     void loader::clobber_perm_chunks(chunk* block, size_t size)
     {
-        const chunk* end = reinterpret_cast<chunk*>(reinterpret_cast<uintptr_t>(block) + size);
+        const uintptr_t end = reinterpret_cast<uintptr_t>(block) + size;
 
         chunk* curr = block;
 
-        while (curr < end)
+        while (reinterpret_cast<uintptr_t>(curr) < end)
         {
-            chunk* next = curr->end();
-
-            bool is_temp = curr->id() == block_id::texture_pack_vram && loader::split_vram_data;
+            const auto id = curr->id();
+            const auto payload_size = curr->size();
+            auto* next = reinterpret_cast<chunk*>(reinterpret_cast<uintptr_t>(curr) + sizeof(chunk) + payload_size);
+            const auto split_flag = *reinterpret_cast<volatile const std::uint32_t*>(0x00A62B74);
+            const bool is_temp = id == block_id::texture_pack_vram && static_cast<std::uint8_t>(split_flag) != 0u;
 
             if (!is_temp)
             {
-                if (curr->is_container())
+                if ((static_cast<std::uint32_t>(id) & 0x80000000u) != 0u)
                 {
-                    loader::clobber_perm_chunks(reinterpret_cast<chunk*>(curr->data()), curr->size());
+                    loader::clobber_perm_chunks(reinterpret_cast<chunk*>(curr->data()), payload_size);
 
                     curr->set_size(0u);
                 }
