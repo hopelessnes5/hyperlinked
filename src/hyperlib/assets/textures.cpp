@@ -131,6 +131,15 @@ namespace hyper
 
     namespace
     {
+        // 0x0055A090 uses the low byte as the cache slot and validates the
+        // complete key stored in the referenced texture.
+        auto find_cached_texture(std::uint32_t key) -> texture::info*
+        {
+            auto* const cache = reinterpret_cast<texture::info**>(0x00A8F208);
+            auto* cached = cache[key & 0xFFu];
+            return cached && cached->key == key ? cached : nullptr;
+        }
+
         auto find_indexed_texture(const texture::pack& source, std::uint32_t key) -> texture::info*
         {
             const auto* header = source.header;
@@ -217,8 +226,7 @@ namespace hyper
         auto& packs = *reinterpret_cast<linked_list<pack>*>(0x00A90084);
         if (key != 0)
         {
-            auto* cached = cache[key & 0xFFu];
-            if (cached && cached->key == key)
+            if (auto* cached = find_cached_texture(key))
             {
                 return cached;
             }
