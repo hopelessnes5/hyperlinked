@@ -17,18 +17,27 @@ namespace hyper
 
     void loader::load_chunks(void* memory, size_t size, const char* debug_name)
     {
-        chunk* block = reinterpret_cast<chunk*>(memory);
+        call_function<void(__cdecl*)(void*, size_t, const char*)>(0x006AD870)(memory, size, debug_name);
+        auto* block = reinterpret_cast<chunk*>(memory);
+        const uintptr_t end = reinterpret_cast<uintptr_t>(block) + size;
 
-        loader::verify_chunk_integrity(block, size, 0u);
-
-        const chunk* end = reinterpret_cast<const chunk*>(reinterpret_cast<uintptr_t>(block) + size);
-
-        for (chunk* curr = block; curr < end; curr = curr->end())
+        for (chunk* curr = block; reinterpret_cast<uintptr_t>(curr) < end; curr = curr->end())
         {
-            call_function<int(__cdecl*)(chunk*)>(0x00699320)(curr); // CallChunkLoader
+            call_function<std::uint32_t(__cdecl*)()>(0x0046CEC0)();
+            if (call_function<int(__cdecl*)(chunk*)>(0x00699320)(curr) == 0)
+            {
+                // 0x006AD922 faults after the handler has returned zero.
+                // Re-entering 0x006AD8F0 would invoke the handler twice.
+                HYPER_FAIL("Chunk loader rejected a block");
+                return;
+            }
         }
 
-        loader::post_load_fixup();
+        if (*reinterpret_cast<volatile const std::uint8_t*>(0x00A995F8) == 0u)
+        {
+            call_function<std::uint32_t(__cdecl*)()>(0x0046CEC0)();
+            call_function<void(__cdecl*)()>(0x00557F30)();
+        }
     }
 
     void loader::unload_chunks(void* memory, size_t size)

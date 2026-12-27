@@ -28,19 +28,19 @@
   "current": {
     "done": [
       213,
-      333
+      334
     ],
     "partial": [
-      56,
-      333
+      57,
+      334
     ],
     "studied": [
       7,
-      333
+      334
     ],
     "unknown": [
       57,
-      333
+      334
     ]
   },
   "groups": {
@@ -55,7 +55,7 @@
       ],
       "Ресурсы": [
         18,
-        32
+        33
       ],
       "Рендер": [
         40,
@@ -88,8 +88,8 @@
         6
       ],
       "Ресурсы": [
-        4,
-        32
+        5,
+        33
       ],
       "Рендер": [
         14,
@@ -123,7 +123,7 @@
       ],
       "Ресурсы": [
         0,
-        32
+        33
       ],
       "Рендер": [
         4,
@@ -157,7 +157,7 @@
       ],
       "Ресурсы": [
         10,
-        32
+        33
       ],
       "Рендер": [
         24,
@@ -225,6 +225,7 @@
       "0x006997A0 · loader::set_delayed_resource_callback · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
       "0x006AD870 · EndianSwapChunksIfNeeded · Частично",
+      "0x006AD8F0 · LoadChunks · Частично",
       "0x006ADBC0 · LoadTempPermChunks · Частично",
       "0x006B68D0 · loader::service_resource_loading · Только адрес",
       "0x0080D090 · props::sync_overrides · Только адрес"
@@ -1494,23 +1495,23 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "35ece49c9ef76d00e93a599cd00587cde6b8fe60",
+      "commit": "cdde049fc5e8d68a5351e89716db12fc1b268580",
       "values": {
         "done": [
-          212,
-          332
+          213,
+          333
         ],
         "partial": [
           56,
-          332
+          333
         ],
         "studied": [
           7,
-          332
+          333
         ],
         "unknown": [
           57,
-          332
+          333
         ]
       },
       "groups": {
@@ -1524,8 +1525,8 @@
             6
           ],
           "Ресурсы": [
-            17,
-            31
+            18,
+            32
           ],
           "Рендер": [
             40,
@@ -1559,7 +1560,7 @@
           ],
           "Ресурсы": [
             4,
-            31
+            32
           ],
           "Рендер": [
             14,
@@ -1593,7 +1594,7 @@
           ],
           "Ресурсы": [
             0,
-            31
+            32
           ],
           "Рендер": [
             4,
@@ -1627,7 +1628,7 @@
           ],
           "Ресурсы": [
             10,
-            31
+            32
           ],
           "Рендер": [
             24,
@@ -2551,6 +2552,15 @@
       "group": "Ресурсы",
       "module": "loader",
       "name": "EndianSwapChunksIfNeeded",
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x006AD8F0",
+      "group": "Ресурсы",
+      "module": "loader",
+      "name": "LoadChunks",
       "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp"
     },
