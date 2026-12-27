@@ -172,52 +172,38 @@ namespace hyper
 
     bool loader::load_temp_perm_chunks(void** memory, size_t* size, std::uint32_t alloc_params, const char* debug_name)
     {
-        ASSERT(memory != nullptr);
-        ASSERT(size != nullptr);
-
-        if (*memory == nullptr || *size == 0u)
-        {
-            return false;
-        }
-
+        // Both input fields are read before either zero check in 0x006ADBC0.
         chunk* block = reinterpret_cast<chunk*>(*memory);
         size_t count = *size;
-
-        loader::verify_chunk_integrity(block, count, 0u);
-
-        size_t perm_size = loader::split_temp_perm_chunks(false, block, count, nullptr, 0u, 0u);
-
-        if (loader::split_temp_perm_chunks(true, block, count, nullptr, 0u, 0u))
+        if (block == nullptr || count == 0u)
         {
-            alloc_params = hyper::memory::overwrite_alignment(alloc_params, 0x80u); // 0x0045529B (AnimLoader::LoadResourceFile)
-#if defined(_DEBUG)
-            void* perm_memory = hyper::memory::malloc_debug(perm_size, alloc_params, debug_name, 0u);
-#else
-            void* perm_memory = hyper::memory::malloc(perm_size, alloc_params);
-#endif
-            loader::split_temp_perm_chunks(false, block, count, perm_memory, 0u, 0u);
-
-            loader::clobber_perm_chunks(block, count);
-
-            loader::load_chunks(block, count, debug_name);
-
-            loader::load_chunks(perm_memory, perm_size, debug_name);
-
-            loader::unload_chunks(block, count);
-
-            hyper::memory::free(block);
-
-            *memory = perm_memory;
-            *size = perm_size;
-
-            return true;
-        }
-        else
-        {
-            loader::load_chunks(block, count, debug_name);
-
             return false;
         }
+
+        using prepare_fn = void(__cdecl*)(void*, size_t, const char*);
+        using split_fn = size_t(__cdecl*)(bool, chunk*, size_t, void*, size_t, std::uint32_t);
+        using clobber_fn = void(__cdecl*)(chunk*, size_t);
+        const auto prepare = call_function<prepare_fn>(0x006AD870);
+        const auto split = call_function<split_fn>(0x00699420);
+        const auto load = call_function<prepare_fn>(0x006AD8F0);
+        prepare(block, count, debug_name);
+        const size_t perm_size = split(false, block, count, nullptr, 0u, 0u);
+        if (split(true, block, count, nullptr, 0u, 0u))
+        {
+            void* perm_memory = hyper::memory::malloc(perm_size, alloc_params);
+            split(false, block, count, perm_memory, 0u, 0u);
+            call_function<clobber_fn>(0x00699570)(block, count);
+            load(block, count, debug_name);
+            load(perm_memory, perm_size, debug_name);
+            call_function<prepare_fn>(0x006A83A0)(block, count, debug_name);
+            hyper::memory::free(block);
+            *size = perm_size;
+            *memory = perm_memory;
+            return true;
+        }
+
+        load(block, count, debug_name);
+        return false;
     }
 
     void loader::post_load_fixup()
