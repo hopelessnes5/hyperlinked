@@ -246,8 +246,6 @@ namespace hyper
         void wait_for_current_loading_to_complete();
 
     public:
-        static void disc_bundle_loaded_callback_static(void* param, bool failed);
-
         static void section_loaded_callback_static(void* param, bool failed);
 
         static void ready_to_make_space_in_pool_bridge(void* param);
@@ -297,7 +295,9 @@ namespace hyper
         section* current_sections[256];
         span<std::uint8_t> memory_heap;
         alloc_size_t user_memory_allocation_size;
-        ts_memory_pool* memory_pool;
+        // The EXE owns the 0x2750-byte descriptor pool and reads it directly.
+        struct track_pool;
+        track_pool* memory_pool;
         bit_table current_section_table;
         std::uint16_t keep_section_table[4];
         void(*callback)(void*);
@@ -317,6 +317,8 @@ namespace hyper
 #endif
 
     private:
+        auto allocate_section_memory_reconstructed(std::uint32_t* total_needing_allocation) -> std::uint32_t;
+
         static inline array<std::uint8_t, 2800u / CHAR_BIT> section_table_memory_ = array<std::uint8_t, 2800u / CHAR_BIT>(0x00B68F68);
     };
 

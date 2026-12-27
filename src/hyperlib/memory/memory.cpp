@@ -31,9 +31,11 @@ namespace hyper
     {
         if (!memory::initialized_)
         {
-            memory::initialize_pool(pool_type::main, nullptr, 0u, "Main Pool");
 #if defined(USE_HYPER_MEMORY)
+            memory::initialize_pool(pool_type::main, nullptr, 0u, "Main Pool");
             memory::pools_[static_cast<std::uint32_t>(pool_type::main)].set_limitness(true);
+#else
+            memory::initialize_pool(pool_type::main, nullptr, 0u, reinterpret_cast<const char*>(0x009C6E30));
 #endif
             memory::initialized_ = true;
         }

@@ -50,6 +50,18 @@ namespace hyper
             return this->ptr_[static_cast<size_t>(index)];
         }
 
+        // Some producers publish the length before a reentrant allocation
+        // and publish only the pointer when that allocation returns.
+        inline void set_length(size_t length)
+        {
+            this->length_ = length;
+        }
+
+        inline void set_data(T* ptr)
+        {
+            this->ptr_ = ptr;
+        }
+
         inline auto length() const -> size_t
         {
             return this->length_;

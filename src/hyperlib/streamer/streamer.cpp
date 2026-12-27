@@ -127,87 +127,75 @@ namespace hyper
 
     auto streamer::allocate_section_memory(std::uint32_t* total_needing_allocation) -> std::uint32_t
     {
+        // The null-result branch at 0x0079EC16 faults after earlier allocations.
+        // Run the original from entry so those allocations cannot be repeated.
+        using allocate_sections = std::uint32_t(__thiscall*)(streamer*, std::uint32_t*);
+        return call_function<allocate_sections>(0x0079EA00)(this, total_needing_allocation);
+    }
+
+    // Partial reconstruction, isolated until the failure path is established.
+    auto streamer::allocate_section_memory_reconstructed(std::uint32_t* total_needing_allocation) -> std::uint32_t
+    {
         BENCHMARK();
 
         std::uint32_t total_out_of_memory = 0u;
         std::uint32_t total_memory_allocated = 0u;
-        std::uint32_t allocated_section_count = 0u; // 0x79EA00: local_10
+        std::uint32_t allocated_section_count = 0u;
 
-        // 0x0079EA0A..0x0079EB49: disc-bundle pass, only while allocating regular sections (phase == 5).
-        if (this->phase == loading_phase::allocating_regular_sections && this->discs < this->last_disc)
+        // 0x0079EA34: reserve one contiguous range, return it, then claim
+        // each section at its disc offset. Gaps stay available to the pool.
+        if (this->phase == loading_phase::allocating_regular_sections)
         {
-            disc_bundle* current = this->discs;
+            using largest_free = std::int32_t(__thiscall*)(track_pool*);
+            using allocate = void*(__thiscall*)(track_pool*, std::uint32_t, const std::uint8_t*, int, int, void*);
+            using release = void(__thiscall*)(track_pool*, void*);
+            const auto place = call_function<allocate>(0x0079DEF0);
 
-            do
+            for (auto* disc = this->discs; disc < this->last_disc; )
             {
-                const std::uint32_t member_count = current->member_count; // 0x79EA2B: signed byte in native; struct field is uint8_t
-                std::uint32_t matching = 0u;
-
-                if (member_count > 0u)
+                const auto count = static_cast<std::int8_t>(disc->member_count);
+                std::int32_t matching = 0;
+                while (matching < count)
                 {
-                    for (std::uint32_t i = 0u; i < member_count; ++i)
+                    const auto* part = disc->members[matching].section;
+                    if (!part->currently_visible || part->status != section::status_type::unloaded)
                     {
-                        streamer::section* section = current->members[i].section;
+                        break;
+                    }
+                    ++matching;
+                }
 
-                        // 0x79EA40..0x79EA4A: break when currently_visible == 0 or status != unloaded.
-                        if (section->currently_visible == 0u || section->status != section::status_type::unloaded)
+                if (matching == count)
+                {
+                    const auto bytes = disc->file_size;
+                    if (static_cast<std::int32_t>(bytes) <= call_function<largest_free>(0x0079E2B0)(this->memory_pool))
+                    {
+                        void* range = place(this->memory_pool, bytes, disc->section_name, 1, 0, nullptr);
+                        const auto base = reinterpret_cast<uintptr_t>(range);
+                        call_function<release>(0x0079E180)(this->memory_pool, range);
+
+                        for (std::int32_t i = 0; i < static_cast<std::int8_t>(disc->member_count); ++i)
                         {
-                            break;
+                            const auto& member = disc->members[i];
+                            auto* part = member.section;
+                            part->disc = disc;
+                            const auto delta = static_cast<std::int16_t>(member.file_offset) * 0x80;
+                            part->memory = reinterpret_cast<void*>(base + delta);
+                            part->status = section::status_type::allocated;
+                            place(this->memory_pool, part->size, disc->section_name, 0, 0, part->memory);
+                            ++allocated_section_count;
                         }
-
-                        ++matching;
+                        total_memory_allocated += disc->file_size;
                     }
                 }
 
-                // 0x79EA62: allocate only when every member matched.
-                if (matching == member_count)
-                {
-                    const std::uint32_t file_size = current->file_size;
-                    const std::uint32_t largest =
-                        memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer)); // 0x79EA6F: FUN_0079E2B0
-
-                    // 0x79EA74: signed CMP/JG in native; file_size > largest skips the bundle.
-                    if (file_size <= largest)
-                    {
-                        // Project deviation from 0x79EA76..0x79EB30:
-                        // native reserves/frees the whole disc range via 0x79DEF0/0x79E180 and places
-                        // member memory at base + (int16)file_offset * 0x80, then fixed-places each
-                        // section via 0x79DEF0(size, name, 0, 0, mem). Hyperlinked does not reconstruct
-                        // that internal allocator (ts_memory_pool has a different model); allocate each
-                        // member individually instead. The file_size/largest gate and per-member
-                        // accounting are preserved; base+offset placement is not reproduced.
-                        const std::uint32_t params =
-                            memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
-
-                        for (std::uint32_t i = 0u; i < member_count; ++i)
-                        {
-                            streamer::section* section = current->members[i].section;
-
-                            section->disc = current;
-#if defined(_DEBUG)
-                            section->memory = memory::malloc_debug(section->size, params, __FILE__, __LINE__);
-#else
-                            section->memory = memory::malloc(section->size, params);
-#endif
-                            section->status = section::status_type::allocated;
-                            ++allocated_section_count; // 0x79EB30: per-member increment
-                        }
-
-                        total_memory_allocated += file_size; // 0x79EB3A
-                    }
-                }
-
-                // 0x79EB40..0x79EB49: advance by sizeof(disc_bundle header) + member_count * sizeof(member).
-                const uintptr_t address = reinterpret_cast<uintptr_t>(current);
-
-                current = reinterpret_cast<disc_bundle*>(
-                    address + (sizeof(disc_bundle) - sizeof(disc_bundle::members)) + member_count * sizeof(disc_bundle::member));
+                const auto stride = 0x14 + static_cast<std::int8_t>(disc->member_count) * 8;
+                disc = reinterpret_cast<disc_bundle*>(reinterpret_cast<uintptr_t>(disc) + stride);
             }
-            while (current < this->last_disc);
         }
 
-        // 0x0079EB4F..0x0079EC88: current-section pass.
-        for (std::uint32_t i = 0u; i < this->current_section_count; ++i)
+        // 0x0079EB20..0x0079EC83: current-section pass.
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->current_section_count); ++i)
         {
             streamer::section* section = this->current_sections[i];
 
@@ -215,7 +203,7 @@ namespace hyper
             {
                 const std::uint16_t section_number = section->number;
 
-                // 0x79EB7C..0x79EBD8: special set bypasses phase gating; others are phase-gated.
+                // 0x79EB51..0x79EBAA: special set bypasses phase gating; others are phase-gated.
                 // Native special set includes 2100 (0x0834) and 2300 (0x08FC), which are not in
                 // game_provider::is_shared_section_number().
                 const bool special_section =
@@ -225,60 +213,39 @@ namespace hyper
                     section_number == 0x0834u                               || // 2100
                     section_number == game_provider::shared_scenery_section;   // 0x0A28 (2600)
 
-                const bool phase_allows_section =
-                    (this->phase != loading_phase::allocating_texture_sections || game_provider::is_textures_asset_section(section_number)) &&
-                    (this->phase != loading_phase::allocating_geometry_sections || game_provider::is_geometry_asset_section(section_number));
-
-                if (!special_section && !phase_allows_section)
+                if (!special_section)
                 {
-                    continue;
+                    const auto group = static_cast<std::uint8_t>(static_cast<std::int16_t>(section_number) / 100);
+                    if (this->phase == loading_phase::allocating_texture_sections && group != 25 && group != 23)
+                    {
+                        continue;
+                    }
+                    if (this->phase == loading_phase::allocating_geometry_sections && group != 24 && group != 21)
+                    {
+                        continue;
+                    }
                 }
 
-                // 0x79EBDE: accumulated before the largest/size gate.
-                total_memory_allocated += section->size;
-
-                // 0x79EBE8..0x79EBF6: largest queried for every eligible section.
-                const alloc_size_t largest =
-                    memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer)); // 0x004750F0(7)
-
-                if (section_number == game_provider::shared_texture_section) // 0x79EBF6: 0x09C4
+                const auto bytes = section->size;
+                total_memory_allocated += bytes;
+                const auto largest = memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer));
+                const bool shared = section_number == game_provider::shared_texture_section;
+                if (!shared && static_cast<std::int32_t>(bytes) > static_cast<std::int32_t>(largest))
                 {
-                    // 0x79EC0F: native allocates shared texture (2500) with params 0x2000
-                    // (pool main, !top, !best_fit, align 0x80) and ignores largest/null result.
-                    const std::uint32_t shared_texture_params =
-                        memory::create_allocation_params(memory::pool_type::main, false, false, 0x80u, 0x00u);
-#if defined(_DEBUG)
-                    section->memory = memory::malloc_debug(section->size, shared_texture_params, __FILE__, __LINE__);
-#else
-                    section->memory = memory::malloc(section->size, shared_texture_params);
-#endif
-                }
-                else if (section->size <= largest)
-                {
-                    // 0x79EC29: streamer pool, !top, best_fit, align 0x80 (0x2087).
-                    const std::uint32_t params =
-                        memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
-#if defined(_DEBUG)
-                    section->memory = memory::malloc_debug(section->size, params, __FILE__, __LINE__);
-#else
-                    section->memory = memory::malloc(section->size, params);
-#endif
-                    // Native writes through null on allocation failure (0x79EC4E..0x79EC54);
-                    // keep the existing project guard instead of dereferencing a null pointer.
-                    ASSERT(section->memory);
-                }
-                else
-                {
-                    // 0x79EC5E..0x79EC71: out-of-memory, no allocation/status change.
-                    total_out_of_memory += section->size;
+                    total_out_of_memory += bytes;
                     ++this->out_of_memory_section_count;
                     continue;
                 }
 
-                section->status = section::status_type::allocated; // 0x79EC3A
-                ++allocated_section_count;                          // 0x79EC45
+                void* allocation = memory::malloc(bytes, shared ? 0x2000u : 0x2087u);
+                // 0x0079EC16 faults on a null streamer result before publication.
+                // The project assertion does not reproduce that failure in production.
+                ASSERT(shared || allocation);
+                section->memory = allocation;
+                section->status = section::status_type::allocated;
+                ++allocated_section_count;
 
-                // 0x79EC74..0x79EC83: early return does NOT write *total_needing_allocation.
+                // The early return leaves the caller's output untouched.
                 if (allocated_section_count > 1u)
                 {
                     this->current_zone_allocated_but_incomplete = true;
@@ -287,22 +254,20 @@ namespace hyper
             }
         }
 
-        // 0x79EC89..0x79EC9C
+        // 0x79EC55..0x79EC71
         this->current_zone_allocated_but_incomplete = false;
         *total_needing_allocation = total_memory_allocated;
         return total_out_of_memory;
     }
 
-    auto streamer::allocate_user_memory(std::uint32_t size, const char* debug_name, std::uint32_t offset) -> void*
+    auto streamer::allocate_user_memory(std::uint32_t size, const char*, std::uint32_t offset) -> void*
     {
-        std::uint32_t params = size <= memory::largest_malloc(memory::create_allocation_params(memory::pool_type::streamer, false, false, 0x00u, 0x00u))
-            ? memory::create_allocation_params(memory::pool_type::streamer, true, false, 0x80u, offset)
-            : memory::create_allocation_params(memory::pool_type::main, false, false, 0x80u, offset);
-#if defined(_DEBUG)
-        return memory::malloc_debug(size, params, debug_name, 0u);
-#else
+        // 0x0079A2E0 ignores the debug name and encodes only bits 2..12 of the offset.
+        const auto largest = memory::largest_malloc(static_cast<std::uint32_t>(memory::pool_type::streamer));
+        const bool fits = static_cast<std::int32_t>(size) <= static_cast<std::int32_t>(largest);
+        const auto params = memory::create_allocation_params(fits ? memory::pool_type::streamer : memory::pool_type::main,
+                                                             fits, false, 0x80u, offset & 0x1FFCu);
         return memory::malloc(size, params);
-#endif
     }
 
     bool streamer::are_all_sections_activated()
@@ -604,15 +569,14 @@ namespace hyper
 
     void streamer::disc_bundle_loaded_callback(disc_bundle* disc)
     {
-        ASSERT(disc != nullptr);
-
-        this->loading_section_count += disc->member_count - 1u;
-
-        for (std::uint32_t i = 0u; i < disc->member_count; ++i)
+        // One pending read becomes a completion per member (0x007A29D5).
+        const auto count = static_cast<std::int8_t>(disc->member_count);
+        this->loading_section_count += static_cast<std::uint32_t>(count - 1);
+        for (std::int32_t i = 0; i < static_cast<std::int8_t>(disc->member_count); ++i)
         {
-            disc->members[i].section->disc = nullptr;
-
-            this->section_loaded_callback(disc->members[i].section);
+            auto* part = disc->members[i].section;
+            part->disc = nullptr;
+            this->section_loaded_callback(part);
         }
     }
 
@@ -1044,16 +1008,33 @@ namespace hyper
 
     void streamer::init_memory_pool(alloc_size_t pool_size)
     {
-        pool_size = math::align_pow_2<alloc_size_t>(pool_size, 0x80u);
-#if defined(_DEBUG)
-        void* ptr = memory::malloc_debug(pool_size, memory::create_allocation_params(memory::pool_type::main, false, false, 0x80u, 0x00u), __FILE__, __LINE__);
-#else
-        void* ptr = memory::malloc(pool_size, memory::create_allocation_params(memory::pool_type::main, false, false, 0x80u, 0x00u));
-#endif
-        this->memory_heap = span<std::uint8_t>(reinterpret_cast<std::uint8_t*>(ptr), static_cast<size_t>(pool_size));
-        this->memory_pool = new ts_memory_pool(ptr, pool_size, "Hyper Streamer", static_cast<char>(memory::pool_type::streamer));
+        // 0x007A42E0 publishes the rounded size before allocating the arena.
+        pool_size = (pool_size + 0x7Fu) & ~0x7Fu;
+        this->memory_heap.set_length(pool_size);
+        auto* arena = static_cast<std::uint8_t*>(memory::malloc(pool_size, 0x2000u));
+        this->memory_heap.set_data(arena);
 
-        memory::set_pool_override_info(memory::pool_type::streamer, this->memory_pool->get_override_info());
+        auto* storage = call_function<track_pool*(__cdecl*)(std::uint32_t)>(0x006A1560)(0x2750u);
+        if (!storage)
+        {
+            this->memory_pool = nullptr;
+            return;
+        }
+
+        // The constructor registers its own override at +0x2730. Native
+        // stream operations use the same descriptor lists at +0x20/+0x28.
+        using construct = track_pool*(__thiscall*)(track_pool*, void*, std::uint32_t, const char*, int);
+        try
+        {
+            this->memory_pool = call_function<construct>(0x007A3FA0)(
+                storage, this->memory_heap.begin(), this->memory_heap.length(), reinterpret_cast<const char*>(0x009D0FF8), 7);
+        }
+        catch (...)
+        {
+            // 0x009ACBC0 releases only the constructor storage on unwind.
+            call_function<void(__cdecl*)(void*, const char*, int)>(0x006A15D0)(storage, reinterpret_cast<const char*>(0x009EEB38), 0);
+            throw;
+        }
     }
 
     void streamer::init_region(const char* file, bool is_split_screen)
@@ -1230,21 +1211,23 @@ namespace hyper
 
     void streamer::load_disc_bundle(streamer::disc_bundle& disc)
     {
-        if (disc.member_count != 0u)
+        void* destination = nullptr;
+        for (std::int32_t i = 0; i < static_cast<std::int8_t>(disc.member_count); ++i)
         {
-            void* memory = disc.members[0].section->memory;
-
-            for (std::uint32_t i = 0u; i < disc.member_count; ++i)
+            auto* part = disc.members[i].section;
+            if (i == 0)
             {
-                disc.members[i].section->status = section::status_type::loading;
+                destination = part->memory;
             }
-
-            this->loading_section_count++;
-
-            const char* filename = reinterpret_cast<const char*>(this->filenames[1]);
-
-            file::add_queued_file(memory, filename, disc.file_offset, disc.file_size, streamer::disc_bundle_loaded_callback_static, &disc, nullptr);
+            part->status = section::status_type::loading;
         }
+
+        // 0x007A555E queues even an empty bundle. The native callback uses
+        // the relocated streamer singleton and ignores the file error flag.
+        ++this->loading_section_count;
+        const auto complete = call_function<void(__cdecl*)(void*, bool)>(0x007A43E0);
+        file::add_queued_file(destination, reinterpret_cast<const char*>(this->filenames[1]),
+                              disc.file_offset, disc.file_size, complete, &disc, nullptr);
     }
 
     void streamer::load_section(streamer::section& section)
@@ -1820,20 +1803,25 @@ namespace hyper
 
         if (section.status == section::status_type::loaded)
         {
-            std::uint32_t count = section.unactivated_frame_count;
-
-            if (count != 0u && count == global::frame_counter && this->last_wait_until_rendering_done_frame_count != global::frame_counter)
+            const auto count = section.unactivated_frame_count;
+            if (count != 0u && count == global::frame_counter && this->last_wait_until_rendering_done_frame_count != count)
             {
-                this->last_wait_until_rendering_done_frame_count = global::frame_counter;
+                // The wait entry is a bare return in this build, but the two
+                // byte stores and the subsequent frame read are observable.
+                auto& waiting = *reinterpret_cast<volatile std::uint8_t*>(0x00A8FF25);
+                waiting = 1u;
+                call_function<void(__cdecl*)()>(0x00732840)();
+                const auto frame = global::frame_counter;
+                waiting = 0u;
+                this->last_wait_until_rendering_done_frame_count = frame;
             }
 
-            memory::free(section.memory);
-
-            section.memory = nullptr;
+            void* allocation = section.memory;
             section.unactivated_frame_count = 0u;
-            section.loaded_time = 0;
+            memory::free(allocation);
+            section.memory = nullptr;
             section.status = section::status_type::unloaded;
-
+            section.loaded_time = 0;
             this->loaded_section_count--;
         }
     }
@@ -1879,13 +1867,6 @@ namespace hyper
 
             utils::thread_yield(8u);
         }
-    }
-
-    void streamer::disc_bundle_loaded_callback_static(void* param, bool failed)
-    {
-        ASSERT(!failed);
-
-        streamer::instance.disc_bundle_loaded_callback(reinterpret_cast<streamer::disc_bundle*>(param));
     }
 
     void streamer::section_loaded_callback_static(void* param, bool failed)

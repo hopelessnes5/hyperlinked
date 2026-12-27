@@ -112,39 +112,6 @@ namespace hyper
         }
     }
 
-    __declspec(naked) void detour_track_streamer_allocate_section_memory()
-    {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'total_needing_allocation'
-            // ecx contains pointer to streamer
-
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push ebx; // 'total_needing_allocation' is now at [esp + 0x08]
-            push ecx; // 'total_needing_allocation' is now at [esp + 0x0C]
-            push edx; // 'total_needing_allocation' is now at [esp + 0x10]
-            push esi; // 'total_needing_allocation' is now at [esp + 0x14]
-            push edi; // 'total_needing_allocation' is now at [esp + 0x18]
-
-            push [esp + 0x18]; // repush 'total_needing_allocation'
-
-            call streamer::allocate_section_memory; // call custom allocate_section_memory
-
-            // no need to restore esp since 'allocate_section_memory' is a __thiscall
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-
-            retn 4; // return immediately to caller function, not back to TrackStreamer::AllocateSectionMemory; note that this is a __thiscall
-        }
-    }
-
     __declspec(naked) void detour_track_streamer_allocate_user_memory()
     {
         __asm
@@ -1822,8 +1789,7 @@ namespace hyper
         // TrackStreamer::AddSectionActivateCallback
         hook::jump(0x0079A490, &detour_track_streamer_add_section_activate_callback);
 
-        // TrackStreamer::AllocateSectionMemory
-        hook::jump(0x0079EA00, &detour_track_streamer_allocate_section_memory);
+        // 0x0079EA00 remains native, including direct calls from the C++ streamer.
 
         // TrackStreamer::AllocateUserMemory
         hook::jump(0x0079A2E0, &detour_track_streamer_allocate_user_memory);
