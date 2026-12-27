@@ -238,13 +238,17 @@ namespace hyper
 
     void loader::post_load_fixup()
     {
-        if (!global::disable_fixup_tables && (global::dirty_solids || global::dirty_textures))
+        auto& disabled = *reinterpret_cast<volatile std::uint32_t*>(0x00A8FF94);
+        auto& solids = *reinterpret_cast<volatile std::uint32_t*>(0x00A8FF98);
+        auto& textures = *reinterpret_cast<volatile std::uint32_t*>(0x00A8FF9C);
+        auto& animations = *reinterpret_cast<volatile std::uint32_t*>(0x00A8FFA0);
+        if (disabled == 0u && (solids != 0u || textures != 0u))
         {
-            loader::fixup_tables_plat();
-
-            global::dirty_solids = false;
-            global::dirty_textures = false;
-            global::dirty_animations = false;
+            // 0x00557F4B calls the complete game table update before clearing flags.
+            call_function<void(__cdecl*)()>(0x0070FB60)();
+            solids = 0u;
+            textures = 0u;
+            animations = 0u;
         }
     }
 
