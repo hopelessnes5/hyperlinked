@@ -638,7 +638,7 @@ namespace hyper
     {
         this->out_of_memory_section_count = 0u;
 
-        for (std::uint32_t i = 0u; i < this->section_count; ++i)
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->section_count); ++i)
         {
             streamer::section& section = this->sections[i];
 
