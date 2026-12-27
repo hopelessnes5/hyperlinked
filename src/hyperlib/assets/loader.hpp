@@ -37,12 +37,18 @@ namespace hyper
 
             inline void mark_loaded(std::uint32_t key)
             {
-                ++this->counts_[key & (std::size(this->counts_) - 1u)];
+                auto& total = *reinterpret_cast<volatile std::uint32_t*>(&this->loaded_count_);
+                auto& bucket = *reinterpret_cast<volatile std::uint8_t*>(&this->counts_[key & (std::size(this->counts_) - 1u)]);
+                total = total + 1u;
+                bucket = static_cast<std::uint8_t>(bucket + 1u);
             }
 
             inline void mark_unloaded(std::uint32_t key)
             {
-                --this->counts_[key & (std::size(this->counts_) - 1u)];
+                auto& total = *reinterpret_cast<volatile std::uint32_t*>(&this->loaded_count_);
+                auto& bucket = *reinterpret_cast<volatile std::uint8_t*>(&this->counts_[key & (std::size(this->counts_) - 1u)]);
+                total = total - 1u;
+                bucket = static_cast<std::uint8_t>(bucket - 1u);
             }
 
         private:
