@@ -770,9 +770,9 @@
       "address": "0x006ADBC0",
       "name": "LoadTempPermChunks",
       "subsystem": "Ресурсы",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp",
-      "note": "Разделение временных и постоянных чанков. Группа патчей отключена."
+      "note": "Проект меняет выравнивание и порядок публикации результата. EXE 0x006ADC31 передаёт исходные параметры, 0x006ADC82 пишет размер до указателя. Патч отключён, активация использует оригинал."
     },
     {
       "address": "0x006B48B0",
@@ -1641,7 +1641,7 @@
       "subsystem": "Стриминг",
       "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Вызов зарегистрированных обработчиков активации."
+      "note": "0x0079A540 прекращает обход при null callback, после каждого вызова перечитывает число обработчиков."
     },
     {
       "address": "0x0079A910",
@@ -1725,7 +1725,8 @@
       "name": "TrackStreamer::ActivateSection",
       "subsystem": "Стриминг",
       "status": "done",
-      "source": "src/hyperlib/streamer/streamer.cpp"
+      "source": "src/hyperlib/streamer/streamer.cpp",
+      "note": "0x0079E677 увеличивает счётчик до загрузки, затем 0x0079E6B0 вызывает оригинальный 006ADBC0 с локальными копиями. Публикация размера и указателя происходит после вызова, уведомление получает знаковый номер секции."
     },
     {
       "address": "0x0079E700",
@@ -1741,7 +1742,7 @@
       "subsystem": "Стриминг",
       "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Обработка завершения чтения секции, активация и пересчёт очереди."
+      "note": "После активации 0x0079E7BB/DF заново читает видимость для каждого игрока. Если callback меняет маску с 1 на 2, загруженная секция учитывается игроку 2."
     },
     {
       "address": "0x0079E890",

@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      213,
+      212,
       331
     ],
     "partial": [
-      54,
+      55,
       331
     ],
     "studied": [
@@ -54,7 +54,7 @@
         6
       ],
       "Ресурсы": [
-        18,
+        17,
         30
       ],
       "Рендер": [
@@ -88,7 +88,7 @@
         6
       ],
       "Ресурсы": [
-        2,
+        3,
         30
       ],
       "Рендер": [
@@ -224,6 +224,7 @@
       "0x006997A0 · loader::set_delayed_resource_callback · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
       "0x006AD870 · EndianSwapChunksIfNeeded · Частично",
+      "0x006ADBC0 · LoadTempPermChunks · Частично",
       "0x006B68D0 · loader::service_resource_loading · Только адрес",
       "0x0080D090 · props::sync_overrides · Только адрес"
     ],
@@ -1492,7 +1493,7 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "67b8f0d9e86b3bbd6f081b88613e10abd9ba0ab5",
+      "commit": "7a579d135c274ed74ea22a9c0ec47fb2dfca4a9e",
       "values": {
         "done": [
           213,
@@ -2540,7 +2541,7 @@
       "group": "Ресурсы",
       "module": "loader",
       "name": "LoadTempPermChunks",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp"
     },
     {

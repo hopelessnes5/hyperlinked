@@ -63,22 +63,23 @@ namespace hyper
     {
         BENCHMARK();
 
-        std::uint32_t params = memory::create_allocation_params(memory::pool_type::streamer, false, true, 0x80u, 0x00u);
-
+        ++this->activated_section_count;
         global::allow_duplicate_solids++;
         global::duplicate_texture_warning_enabled = 0;
 
-        loader::load_temp_perm_chunks(&section.memory, &section.loaded_size, params, reinterpret_cast<const char*>(section.name));
+        void* allocation = section.memory;
+        size_t loaded_size = section.loaded_size;
+        call_function<bool(__cdecl*)(void**, size_t*, std::uint32_t, const char*)>(0x006ADBC0)(
+            &allocation, &loaded_size, 0x2087u, reinterpret_cast<const char*>(&section));
 
-        global::allow_duplicate_solids--;
-        global::duplicate_texture_warning_enabled = 1;
-
+        section.loaded_size = loaded_size;
+        section.memory = allocation;
         section.status = section::status_type::activated;
         section.loaded_time = 0;
 
-        this->activated_section_count++;
-
-        this->notify_section_activation(section.number, true);
+        global::allow_duplicate_solids--;
+        global::duplicate_texture_warning_enabled = 1;
+        this->notify_section_activation(static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(section.number))), true);
     }
 
     void streamer::add_current_sections(std::uint16_t* sections_to_load, std::uint32_t sections_to_load_count, position_type type)
@@ -1385,6 +1386,10 @@ namespace hyper
     {
         for (std::uint32_t i = 0u; i < this->section_activate_callback_count; ++i)
         {
+            if (this->section_activate_callback[i] == nullptr)
+            {
+                break;
+            }
             this->section_activate_callback[i](section_number, activated);
         }
     }
@@ -1449,32 +1454,27 @@ namespace hyper
 
     void streamer::section_loaded_callback(streamer::section* section)
     {
-        ASSERT(section != nullptr);
-
         section->loaded_size = section->size;
         section->status = section::status_type::loaded;
+        this->loading_section_count--;
+        this->loaded_section_count++;
         section->loaded_time = global::real_time_frames;
 
-        this->loaded_section_count++;
-        this->loading_section_count--;
-
-        std::uint8_t visibility = section->currently_visible;
-
-        if (visibility != 0u)
+        if (section->currently_visible != 0u)
         {
             this->activate_section(*section);
         }
 
-        if ((visibility & 1) != 0)
+        if ((section->currently_visible & 1) != 0)
         {
-            this->position_entries[static_cast<std::uint32_t>(position_type::player1)].amount_loaded += section->size;
             this->position_entries[static_cast<std::uint32_t>(position_type::player1)].loaded_section_count++;
+            this->position_entries[static_cast<std::uint32_t>(position_type::player1)].amount_loaded += section->size;
         }
 
-        if ((visibility & 2) != 0)
+        if ((section->currently_visible & 2) != 0)
         {
-            this->position_entries[static_cast<std::uint32_t>(position_type::player2)].amount_loaded += section->size;
             this->position_entries[static_cast<std::uint32_t>(position_type::player2)].loaded_section_count++;
+            this->position_entries[static_cast<std::uint32_t>(position_type::player2)].amount_loaded += section->size;
         }
 
         this->calculate_loading_backlog();
