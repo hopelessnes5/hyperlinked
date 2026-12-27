@@ -10,6 +10,67 @@
 
 namespace hyper
 {
+    bool world_renderer::read_queued_material(std::uint32_t index, queued_material& result)
+    {
+        result = {};
+        if (index >= rendering_model_count_ || index >= rendering_models_.length())
+        {
+            return false;
+        }
+
+        const auto& model = rendering_models_[index];
+        if (!model.effect || (!model.is_tri_stripped && (!model.solid || !model.mesh.entry)))
+        {
+            return false;
+        }
+
+        const auto describe = [](const texture::info* info, const ::IDirect3DTexture9* resource)
+        {
+            queued_material::texture_slot slot{};
+            slot.has_d3d_texture = resource != nullptr;
+            if (info)
+            {
+                slot.has_info = true;
+                slot.key = info->key;
+                slot.class_key = info->class_key;
+                slot.width = info->width;
+                slot.height = info->height;
+                slot.compression = info->image_compression_type;
+                slot.alpha_usage = info->usage_type;
+                slot.blend = info->blend_type;
+                slot.scroll = info->scroll;
+            }
+            return slot;
+        };
+
+        result.shader = model.effect->id();
+        result.flags = model.flags;
+        result.state = model.render_bits;
+        result.is_strip = model.is_tri_stripped;
+        result.use_low_lod = model.use_low_lod;
+        if (model.light_material)
+        {
+            result.has_light_material = true;
+            result.light_material_key = model.light_material->key;
+            result.lighting = model.light_material->material;
+        }
+
+        // The solid's replacement table may already have been restored by view::instance.
+        result.diffuse = describe(model.diffuse_texture_info, model.d3d9_diffuse_texture);
+        if (!model.is_tri_stripped)
+        {
+            result.solid_key = model.solid->key;
+            result.material_key = model.mesh.entry->material_key;
+            result.index_start = model.mesh.entry->index_start;
+            result.triangle_count = model.mesh.entry->triangle_count;
+            result.normal = describe(model.normal_texture_info, model.d3d9_normal_texture);
+            result.height = describe(model.height_texture_info, model.d3d9_height_texture);
+            result.specular = describe(model.specular_texture_info, model.d3d9_specular_texture);
+            result.opacity = describe(model.opacity_texture_info, model.d3d9_opacity_texture);
+        }
+        return true;
+    }
+
     void world_renderer::render_internal()
     {
         BENCHMARK();

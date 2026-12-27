@@ -580,65 +580,179 @@ namespace hyper
             }
         }
 
-        // Member cleanup follows the reverse array walks at 0x007D5410.
+        // 0x0087EBD0 decrements before each call. During unwinding the
+        // remaining prefix is destroyed without retrying the failed element.
+        template <typename T, typename Release>
+        void release_reverse(T* entries, unsigned count, Release release)
+        {
+            struct remaining_prefix
+            {
+                T* first;
+                unsigned remaining;
+                Release& release_entry;
+
+                void drain()
+                {
+                    while (remaining != 0)
+                    {
+                        release_entry(first[--remaining]);
+                    }
+                }
+
+                ~remaining_prefix() noexcept
+                {
+                    drain();
+                }
+            };
+
+            remaining_prefix prefix{entries, count, release};
+            prefix.drain();
+        }
+
+        void release_car_markers(std::uintptr_t owner)
+        {
+            const auto sentinel = owner + 0x458;
+            for (auto node = read_game_value<std::uintptr_t>(sentinel); node != sentinel;
+                 node = read_game_value<std::uintptr_t>(sentinel))
+            {
+                const auto next = read_game_value<std::uintptr_t>(node);
+                const auto previous = read_game_value<std::uintptr_t>(node + 4);
+                write_game_value(previous, next);
+                write_game_value(next + 4, previous);
+                fast_mem::instance.free(reinterpret_cast<void*>(node), 0x30u, nullptr);
+            }
+        }
+
+        void release_car_points(std::uintptr_t owner)
+        {
+            auto* points = reinterpret_cast<point_list*>(owner + 0x4A8);
+            release_reverse(points, 28, [](point_list& list) { list.clear(); });
+        }
+
+        void clear_car_slots(std::uintptr_t owner)
+        {
+            auto* slots = reinterpret_cast<tagged_model_slot*>(owner + 0xCC0);
+            release_reverse(slots, car_part_count * lod_count, [](tagged_model_slot& slot) { slot = 0; });
+        }
+
+        void release_remaining_lights(std::uintptr_t owner)
+        {
+            auto& lights = reinterpret_cast<light::dynamic_pack*>(owner + 0x13E0)->lights;
+            while (!lights.empty())
+            {
+                free_vehicle_storage(reinterpret_cast<std::uintptr_t>(lights.remove_first()));
+            }
+        }
+
+        void release_embedded_models(std::uintptr_t owner)
+        {
+            auto* models = reinterpret_cast<geometry::model*>(owner + 0x14FC);
+            release_reverse(models, 252, [](geometry::model& model) { model.release_bindings(); });
+        }
+
+        void release_car_attributes(std::uintptr_t owner)
+        {
+            using instance = attrib::instance;
+            reinterpret_cast<instance*>(owner + 0x3248)->~instance();
+        }
+
         struct car_member_cleanup
         {
             std::uintptr_t owner;
+            void (*release)(std::uintptr_t);
 
             ~car_member_cleanup() noexcept(false)
             {
-                using instance = attrib::instance;
-                reinterpret_cast<instance*>(owner + 0x3248)->~instance();
-                auto* models = reinterpret_cast<geometry::model*>(owner + 0x14FC);
-                for (unsigned i = 252; i != 0; --i)
-                {
-                    models[i - 1].release_bindings();
-                }
-
-                // The two inline light destructors are empty. Only remaining nodes are heap-owned.
-                auto& lights = reinterpret_cast<light::dynamic_pack*>(owner + 0x13E0)->lights;
-                while (!lights.empty())
-                {
-                    free_vehicle_storage(reinterpret_cast<std::uintptr_t>(lights.remove_first()));
-                }
-
-                auto* slots = reinterpret_cast<tagged_model_slot*>(owner + 0xCC0);
-                for (unsigned i = car_part_count * lod_count; i != 0; --i)
-                {
-                    slots[i - 1] = 0;
-                }
-                auto* points = reinterpret_cast<point_list*>(owner + 0x4A8);
-                for (unsigned i = 28; i != 0; --i)
-                {
-                    points[i - 1].clear();
-                }
-
-                const auto sentinel = owner + 0x458;
-                for (auto node = read_game_value<std::uintptr_t>(sentinel); node != sentinel;
-                     node = read_game_value<std::uintptr_t>(sentinel))
-                {
-                    const auto next = read_game_value<std::uintptr_t>(node);
-                    const auto previous = read_game_value<std::uintptr_t>(node + 4);
-                    write_game_value(previous, next);
-                    write_game_value(next + 4, previous);
-                    fast_mem::instance.free(reinterpret_cast<void*>(node), 0x30u, nullptr);
-                }
+                release(owner);
             }
         };
 
+        // The optional object at +0x44C is constructed by 0x007E5360.
+        // Its two arrays have different pool owners and destruction contracts.
+        struct attachment_base_cleanup
+        {
+            std::uintptr_t object;
+
+            ~attachment_base_cleanup()
+            {
+                write_game_value(object, std::uintptr_t{0x009F1184});
+            }
+        };
+
+        void release_attachment_records(std::uintptr_t object)
+        {
+            write_game_value(object, std::uintptr_t{0x009F2654});
+            attachment_base_cleanup base{object};
+
+            for (unsigned i = 0; i < 23; ++i)
+            {
+                const auto slot = object + 0x34 + i * 4u;
+                if (const auto record = read_game_value<std::uintptr_t>(slot))
+                {
+                    write_game_value(record + 0x0C, std::uintptr_t{0});
+                    read_game_value<slot_pool*>(0x00B74DA0)->free(reinterpret_cast<void*>(record));
+                    write_game_value(slot, std::uintptr_t{0});
+                }
+            }
+
+            for (unsigned i = 0; i < read_game_value<std::uint32_t>(object + 8); ++i)
+            {
+                const auto slot = object + 0x0C + i * 4u;
+                if (const auto record = read_game_value<std::uintptr_t>(slot))
+                {
+                    // The range is cleared before releasing its entire capacity, not just the live elements.
+                    const auto begin = read_game_value<std::uintptr_t>(record + 8);
+                    write_game_value(record + 0x0C, begin);
+                    if (begin)
+                    {
+                        const auto limit = read_game_value<std::uintptr_t>(record + 0x10);
+                        fast_mem::instance.free(reinterpret_cast<void*>(begin), limit - begin, nullptr);
+                    }
+                    read_game_value<slot_pool*>(0x00B74DA4)->free(reinterpret_cast<void*>(record));
+                    write_game_value(slot, std::uintptr_t{0});
+                }
+            }
+        }
+
+        // 0x007E6F00 returns the original address even when storage is released.
+        auto destroy_car_attachment(std::uintptr_t object, std::uint32_t flags) -> std::uintptr_t
+        {
+            const auto vtable = read_game_value<std::uintptr_t>(object);
+            const auto first_method = read_game_value<std::uintptr_t>(vtable);
+            if (first_method != 0x007E6F00)
+            {
+                using destroy = std::uintptr_t(__thiscall*)(std::uintptr_t, std::uint32_t);
+                return call_function<destroy>(first_method)(object, flags);
+            }
+
+            release_attachment_records(object);
+            if (flags & 1u)
+            {
+                free_vehicle_storage(object);
+            }
+            return object;
+        }
+
         void destroy_car_contents(std::uintptr_t owner)
         {
-            car_member_cleanup cleanup{owner};
+            // 0x00A4294C lists members in construction order. Separate guards
+            // preserve cleanup of earlier members if a later release throws.
+            car_member_cleanup members[] = {
+                {owner, release_car_markers},
+                {owner, release_car_points},
+                {owner, clear_car_slots},
+                {owner, release_remaining_lights},
+                // The two inline lights have empty destructors (0x0074B8A0).
+                {owner, release_embedded_models},
+                {owner, release_car_attributes},
+            };
             release_car_materials(owner);
             release_car_models(owner);
             write_game_value(owner + 0x2CA6, std::uint8_t{0});
             write_game_value(owner + 0x2CA8, std::uint32_t{0});
             if (auto object = read_game_value<std::uintptr_t>(owner + 0x44C))
             {
-                // 0x007E5360 installs 0x009F2654. Its first slot is the deleting destructor.
-                using destroy = std::uintptr_t(__thiscall*)(std::uintptr_t, std::uint32_t);
-                const auto vtable = read_game_value<std::uintptr_t>(object);
-                read_game_value<destroy>(vtable)(object, 1u);
+                destroy_car_attachment(object, 1u);
                 write_game_value(owner + 0x44C, std::uintptr_t{0});
             }
             release_car_lights(owner);

@@ -118,13 +118,10 @@ namespace hyper
         static auto count_free_memory(pool_type type) -> alloc_size_t;
 
         // bWareMalloc
-        static auto ware_malloc(alloc_size_t size, const char* debug_text, std::uint32_t debug_line, std::uint32_t params) -> void*;
-
-        // bWareMalloc
-        static auto game_malloc(alloc_size_t size, const void* caller_address, std::uint32_t params) -> void*;
+        static auto __cdecl ware_malloc(alloc_size_t size, const char* debug_text, std::uint32_t debug_line, std::uint32_t params) -> void*;
 
         // bMalloc
-        static auto malloc(alloc_size_t size, std::uint32_t params) -> void*;
+        static auto __cdecl malloc(alloc_size_t size, std::uint32_t params) -> void*;
 
         // bMalloc
         static auto malloc_debug(alloc_size_t size, std::uint32_t params, const char* debug_text, std::uint32_t debug_line) -> void*;
@@ -160,7 +157,10 @@ namespace hyper
 
         static inline bool auto_verify_pool_integrity()
         {
-            return memory::auto_verify_pool_integrity_;
+            // 0x00476BC9 and 0x00476EF6 use a signed allocation interval.
+            const auto interval = memory::verification_interval_;
+            const auto count = static_cast<std::int32_t>(memory::total_allocations_);
+            return interval != 0 && static_cast<std::int64_t>(count) % interval == 0;
         }
 
         static inline void set_memory_tracing(bool value)
@@ -224,6 +224,10 @@ namespace hyper
         }
 
     private:
+        friend class memory_pool;
+
+        static auto registered_pool(pool_type type) -> memory_pool*;
+
         static bool memory_tracing_;
 
         static bool verify_free_patterns_;
@@ -239,7 +243,7 @@ namespace hyper
 
         static bool free_unused_buffers_;
 
-        static bool auto_verify_pool_integrity_;
+        static std::int32_t verification_interval_;
 
         static size_t total_allocations_;
 #else
@@ -249,11 +253,11 @@ namespace hyper
 
         static inline auto pool_ptr_ = array<memory_pool*, static_cast<size_t>(pool_type::count)>(0x00A84C20);
 
-        static inline bool& initialized_ = *reinterpret_cast<bool*>(0x00A853A0);
+        static inline std::uint32_t& initialized_ = *reinterpret_cast<std::uint32_t*>(0x00A853A0);
 
-        static inline bool& free_unused_buffers_ = *reinterpret_cast<bool*>(0x00A4E298);
+        static inline std::uint32_t& free_unused_buffers_ = *reinterpret_cast<std::uint32_t*>(0x00A4E298);
 
-        static inline bool& auto_verify_pool_integrity_ = *reinterpret_cast<bool*>(0x00A85374);
+        static inline std::int32_t& verification_interval_ = *reinterpret_cast<std::int32_t*>(0x00A85374);
 
         static inline size_t& total_allocations_ = *reinterpret_cast<size_t*>(0x00A8539C);
 

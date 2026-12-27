@@ -1114,7 +1114,10 @@ namespace hyper
 
     bool streamer::is_user_memory(const void* ptr)
     {
-        return memory::is_in_memory_pool(memory::pool_type::streamer, ptr);
+        // 0x0079A340 tests this streamer's arena, independent of pool registration.
+        const auto* base = this->memory_heap.begin();
+        const auto offset = static_cast<std::int32_t>(reinterpret_cast<uintptr_t>(ptr) - reinterpret_cast<uintptr_t>(base));
+        return base && offset >= 0 && offset < static_cast<std::int32_t>(this->memory_heap.length());
     }
 
     auto streamer::jettison_least_important_section() -> streamer::section*

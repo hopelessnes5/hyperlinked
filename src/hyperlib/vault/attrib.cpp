@@ -50,7 +50,7 @@ namespace hyper
 			void* storage = fast_mem::instance.malloc(sizeof(pending_collection), nullptr);
 			if (storage == nullptr)
 			{
-				// 0x0060BAA8 reports a failed pool expansion. Project fast_mem returns null.
+				// Native OOM faults at 0x0060BAB7. If execution resumes with null, 0x00468CF6 still writes the node.
 				PRINT_FATAL("Cannot queue attribute collection 0x%08X after release", value->key);
 				return;
 			}

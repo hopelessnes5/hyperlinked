@@ -76,7 +76,7 @@ namespace hyper
             std::snprintf(reinterpret_cast<char*>(record.name), sizeof(record.name), "%s:%s", car_name, names[i]);
 
             // Give project-owned records defined values for fields not written by
-            // 0x007BEE10. The native record constructor is not yet understood.
+            // 0x007BEE10. The native constructor (0x007BDE90) only returns this.
             record.key = 0u;
             record.section_number = 0u;
             record.type = i == 0u ? type::spot_headlight : type::spot;

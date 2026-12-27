@@ -799,80 +799,6 @@ namespace hyper
         }
     }
 
-    __declspec(naked) void detour_b_ware_malloc()
-    {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'size'
-            // [esp + 0x08] is 'debug_text'
-            // [esp + 0x0C] is 'debug_line'
-            // [esp + 0x10] is 'params'
-
-            // eax gets overwritten regardless
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push ebx; // 'params' is now at [esp + 0x14]
-            push ecx; // 'params' is now at [esp + 0x18]
-            push edx; // 'params' is now at [esp + 0x1C]
-            push esi; // 'params' is now at [esp + 0x20]
-            push edi; // 'params' is now at [esp + 0x24]
-
-            push [esp + 0x24]; // repush 'params'
-            push [esp + 0x18]; // repush 'return address'
-            push [esp + 0x20]; // repush 'size'
-
-            call memory::game_malloc; // call custom ware_malloc
-
-            add esp, 0x0C; // since we repushed all arguments
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-
-            retn; // return immediately to caller function, not back to bWareMalloc
-        }
-    }
-
-    __declspec(naked) void detour_b_malloc()
-    {
-        __asm
-        {
-            // [esp + 0x00] is 'return address'
-            // [esp + 0x04] is 'size'
-            // [esp + 0x08] is 'params'
-
-            // eax gets overwritten regardless
-            // esp is auto-managed, non-incremental
-            // ebp is auto-managed, restored on function return
-
-            push ebx; // 'params' is now at [esp + 0x0C]
-            push ecx; // 'params' is now at [esp + 0x10]
-            push edx; // 'params' is now at [esp + 0x14]
-            push esi; // 'params' is now at [esp + 0x18]
-            push edi; // 'params' is now at [esp + 0x1C]
-
-            push [esp + 0x1C]; // repush 'params'
-            push [esp + 0x18]; // repush 'return address'
-            push [esp + 0x20]; // repush 'size'
-
-            call memory::game_malloc; // call custom malloc
-
-            add esp, 0x0C; // since we repushed all arguments
-
-            pop edi; // restore saved register
-            pop esi; // restore saved register
-            pop edx; // restore saved register
-            pop ecx; // restore saved register
-            pop ebx; // restore saved register
-
-            retn; // return immediately to caller function, not back to bMalloc
-        }
-    }
-
     __declspec(naked) void detour_b_free()
     {
         __asm
@@ -1608,10 +1534,10 @@ namespace hyper
         hook::jump(0x004750C0, &detour_b_count_free_memory);
 
         // bWareMalloc
-        hook::jump(0x00476B20, &detour_b_ware_malloc);
+        hook::jump(0x00476B20, &memory::ware_malloc);
 
         // bMalloc
-        hook::jump(0x00477230, &detour_b_malloc);
+        hook::jump(0x00477230, &memory::malloc);
 
         // bFree
         hook::jump(0x00476D70, &detour_b_free);

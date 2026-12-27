@@ -86,7 +86,7 @@
       "subsystem": "Ядро",
       "status": "partial",
       "source": "src/hyperlib/vault/attrib.cpp",
-      "note": "Добавляет отсутствующую коллекцию в хвост списка базы. При отказе fast_mem сообщает об ошибке и оставляет коллекцию вне очереди. EXE после диагностики аварийно пишет по нулевому адресу."
+      "note": "Уникальная постановка в хвост. При нехватке памяти 0060BA70 проходит аварийный путь до проверки storage. Если исполнение продолжится с null, EXE пишет по адресу 8, C++ сообщает об ошибке и возвращается."
     },
     {
       "address": "0x00469870",
@@ -232,7 +232,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Сравнение номера из заголовка выделения, null отклоняется."
+      "note": "Проверяет сначала диапазон override, затем начальную область зарегистрированного пула. Нижняя граница включена, верхняя исключена. Заголовок не читается."
     },
     {
       "address": "0x00470E60",
@@ -264,7 +264,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Размер из заголовка, для null возвращает ноль."
+      "note": "Для null ноль, иначе requested_size в последнем слове заголовка x86 (ptr − 4)."
     },
     {
       "address": "0x00470F90",
@@ -296,7 +296,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Свободный объём учитывает безлимитный пул и override."
+      "note": "Зарегистрированный пул суммирует свободные блоки под блокировкой 00474E80. Иначе callback +0x18 или ноль."
     },
     {
       "address": "0x004750F0",
@@ -304,7 +304,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Максимальный блок с поправкой на выравнивание."
+      "note": "Главный зарегистрированный пул даёт 0x06300000. Для остальных из наибольшего блока вычитаются 0x5C и выравнивание не меньше 0x80. Без регистрации callback +0x1C либо ноль."
     },
     {
       "address": "0x00475160",
@@ -312,7 +312,15 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Поиск номера по имени, при отсутствии возвращается −1."
+      "note": "Пулы 0..15. Сначала имя зарегистрированного пула, затем имя override того же индекса. Сравнение 00471330 учитывает null и игнорирует регистр ASCII. При отсутствии −1."
+    },
+    {
+      "address": "0x004758E0",
+      "name": "memory_pool::add_free_memory",
+      "subsystem": "Память",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp",
+      "note": "Вставка по адресу, объединение справа и слева, освобождение целого буфера. Особые входы и случайное заполнение переданы EXE. Крайние случаи sentinel не доказаны."
     },
     {
       "address": "0x00475AC0",
@@ -331,44 +339,68 @@
       "note": "Печать выделений инициализированного пула."
     },
     {
+      "address": "0x00476470",
+      "name": "memory_pool::initialize",
+      "subsystem": "Память",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp",
+      "note": "Повторно создаёт списки и mutex, обнуляет счётчики, задаёт флаги и добавляет начальную область. Имя при A85390 обрабатывает 00474F70."
+    },
+    {
+      "address": "0x00476500",
+      "name": "memory_pool::close",
+      "subsystem": "Память",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp",
+      "note": "При нуле живых объектов снимает буферы до освобождения, уничтожает mutex и оставляет поля. Аварийная ветвь делегирована EXE."
+    },
+    {
+      "address": "0x00476560",
+      "name": "memory_pool::allocate_memory_internal",
+      "subsystem": "Память",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp",
+      "note": "Выбор по остатку, двустороннее размещение, заполнение и учёт размеров. Рост пула и случайное заполнение остаются в EXE. Не подтверждены экстремальные параметры и чтение debug_text."
+    },
+    {
       "address": "0x00476970",
       "name": "bInitMemoryPool",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Сброс настроек, выравнивание 16, инициализация пула."
+      "note": "Публикует указатель до повторной инициализации, сбрасывает направление, overflow и выравнивание. Тело 00476470 учитывается отдельно."
     },
     {
       "address": "0x004769C0",
       "name": "bCloseMemoryPool",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Закрытие выбранного пула."
+      "note": "Снятие регистрации после закрытия. Ветка с живыми выделениями остаётся в 00476500."
     },
     {
       "address": "0x004769E0",
       "name": "bMemoryInit",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Первичная настройка главного пула с защитой от повторного входа."
+      "note": "При нулевом A853A0 публикует главный пул до инициализации и устанавливает 32-битный флаг после неё. Сохраняется зависимость от 00476470."
     },
     {
       "address": "0x00476A30",
       "name": "bMemoryClose",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Закрытие главного пула со сбросом initialized_."
+      "note": "При ненулевом флаге закрывает пул 0, снимает указатель и очищает A853A0. Аварийная ветвь закрытия остаётся в EXE."
     },
     {
       "address": "0x00476A60",
       "name": "bVerifyPoolIntegrity",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Проверка целостности с передачей режима проверки свободных блоков."
+      "note": "Если зарегистрирован пул, передаётся 1 в оригинальную 00476830. Диагностика повреждений остаётся в EXE."
     },
     {
       "address": "0x00476B20",
@@ -376,30 +408,31 @@
       "subsystem": "Память",
       "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Адаптер вызывает game_malloc вместо прямой передачи исходной пары debug_text и debug_line."
+      "note": "Сверены выбор overflow, заголовок, callback, обычный счётчик под блокировкой. Нет эквивалента аварийной ветви при достижении A4E2A4 и отказе 00476D5F."
     },
     {
       "address": "0x00476D70",
       "name": "bFree",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp",
-      "note": "Возврат выделения владельцу по заголовку памяти."
+      "note": "Диапазоны override, исключение пулов 1..15, заголовок −0x14, снятие узла и проверка пустого главного пула после обычного free. Остаются метка 0x69 проекта для TS и отличие при повреждении заголовка."
     },
     {
       "address": "0x004770C0",
       "name": "slot_pool::trim",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/slot_pool.cpp",
-      "note": "Самостоятельное C++-тело slot_pool::trim (3 фазы) по 0x004770C0, ev_92535d78... и инструкциям ev_f972353b... (126 инстр.). Проверка принадлежности слота упрощена: без signed index>=0/(index+base)>=0 и без nested candidate/forward-scan с base; эквивалентность логически только для uniform layout/слота в своём блоке. Намеренное расхождение с flush (e4ecb6e, root-linked free list): натив оставил бы expansion под per-block free list, проект удаляет его как полностью свободный (docs/HYPERLIB_MEMORY_STREAMER.md:108,112). Освобождение memory::free(curr) = реконструкция bFree 0x00476D70 (done, отдельная зависимость). Runtime, сборка и тесты не проверялись."
+      "note": "Самостоятельное C++-тело slot_pool::trim (3 фазы) по 0x004770C0, ev_92535d78... и инструкциям ev_f972353b... (126 инстр.). Проверка принадлежности слота упрощена: без signed index>=0/(index+base)>=0 и без nested candidate/forward-scan с base; эквивалентность логически только для uniform layout/слота в своём блоке. Намеренное расхождение с flush (e4ecb6e, root-linked free list): натив оставил бы expansion под per-block free list, проект удаляет его как полностью свободный (docs/HYPERLIB_MEMORY_STREAMER.md:108,112). Освобождение memory::free(curr) = реконструкция bFree 0x00476D70 (partial, отдельная зависимость). Runtime, сборка и тесты не проверялись."
     },
     {
       "address": "0x00477230",
       "name": "bMalloc",
       "subsystem": "Память",
       "status": "done",
-      "source": "src/hyperlib/memory/memory.cpp"
+      "source": "src/hyperlib/memory/memory.cpp",
+      "note": "Два аргумента __cdecl, передача в ware_malloc(size, nullptr, 0, params) по 00477230–00477246. Тело 00476B20 учитывается отдельно."
     },
     {
       "address": "0x00477540",
@@ -606,7 +639,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт подтверждён байтами канонического PE: при allocator_==0 вызов 0x00477230(size,0) (bMalloc), иначе vtable+0 с цепочкой start_from_bottom(1)->debug_name->none; ret 8. Проектная _DEBUG-ветка malloc_debug — осознанное отличие."
+      "note": "При allocator_==0 вызов 00477230(size,0) передаёт в 00476B20 нулевые текст и строку, как memory::malloc во всех конфигурациях. Иначе vtable+0 с тегами 4 → 1 → 0. Перехват 00477230 плагином учитывается отдельно."
     },
     {
       "address": "0x006052F0",
@@ -614,39 +647,39 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x006052F0 (ev_fe305433..., инструкции ev_1b1a3be..., 29 инструкций, RET 0x4) сверён: __thiscall bool с нечитаемым стековым аргументом; при expansion_size_!=0 && locks_==0 core_alloc 0x00605240, запись next/size/block_/bytes_/used_=0x10, return AL. Проектное защитное отличие (not native): отказ до core_alloc при expansion_size_<sizeof(block_desc) или size>expansion_size_-sizeof(block_desc), использует игнорируемый нативом аргумент. Внешняя зависимость 0x00605240 (done) учтена отдельно."
+      "note": "0x006052F0, ev_1b1a3be… (29 инструкций). Аргумент со стека не читается. При ненулевом expansion_size_ и отсутствии блокировки вызывается core_alloc 0x00605240. При успехе обновляются next, size, block_, bytes_, used_=0x10. Проверка вместимости запроса удалена. Вызывающие функции рассмотрены отдельно."
     },
     {
       "address": "0x00609D20",
       "name": "fast_mem::core_setup",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x00609D20 (ev_42edfd42..., инструкции ev_5e0732eb...) сверён с core_setup: обнуление 0x40 dword в free_lists_/alloc_/avail_, core_alloc 0x00605240(bytes_,name_), при expansion_size_!=0 запись next=0/size=bytes_/used_=0x10, безусловно inited_=1. Внешняя зависимость 0x00605240 (done) учитывается отдельно. Защитные отличия проекта: ранний выход при bytes_<sizeof(block_desc) и при core_alloc==nullptr (inited_=false, used_=0) вместо нативного null-deref."
+      "note": "Фиксированный пул очищает три таблицы и устанавливает inited_ даже при отказе, не меняя used_. Расширяемый пул передан EXE до очистки таблиц из-за безусловной записи заголовка."
     },
     {
       "address": "0x00609F50",
       "name": "fast_mem::assign_to_free",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x00609F50 сверён с assign_to_free по ev_6fdde57b: padding 0x10, drain 0x20, split_or_expand, LIFO push (size-1)>>4, large-free через 0x00476D70/memory::free или allocator vtable+4. Внешние callee 0x006052F0, 0x00476D70/memory::free и allocator vtable+4 учитываются отдельно. Защитные отличия проекта: безусловная pre-placement проверка, size==0 в malloc/free, used_<=bytes_ в drain."
+      "note": "Остатки строго больше 0x10 и 0x20, затем расширение без повторного выравнивания. Для некорректных границ или слишком малого расширения используется исходный вход до изменения списков."
     },
     {
       "address": "0x0060A020",
       "name": "fast_mem::create_block",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x0060A020 (ev_73a6ce9d..., инструкции ev_7d6f3ff..., 84 инструкции, RET 0x4) сверён: lazy init 00698FB0/00609D20, block_size=(idx+1)*0x10, non-pow2 -> assign_to_free, паддинги 0x10/0x20(<=3)/0x40, финальный assign_to_free(block_size); проверка паддингов по AL, XOR AL,AL при отказе. Четыре защитных отличия в 6d44afa (not native): post-init guard, pre-fit, salvage 0x20/0x10, fresh_padding+block_size перед split_or_expand. Для bool значим AL. Внешние callee 00605240/00609F50/00698FB0/00609D20/006052F0 учтены отдельно."
+      "note": "После init для степенных классов идут 0x10, до трёх 0x20 и цикл 0x40 по маске. Финальный assign_to_free вызывается без повторного выравнивания. Порядок и проверки AL сверены независимо. Зависимости init и assign_to_free частично в EXE."
     },
     {
       "address": "0x0060BA70",
       "name": "fast_mem::malloc",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Контракт 0x0060BA70 (ev_91605e...) сверён: size<=0x400 -> idx=(size-1)>>4, create_block при пустом списке, LIFO pop; >0x400 -> core_alloc 0x00605240; обнуление size байт. Внешние callee 0x0060A020 (create_block), 0x00605240 (core_alloc, done), 0x00475BD0 (OOM diagnostic + crash) учитываются отдельно. Защитные отличия проекта: size==0 -> nullptr, отказы create_block/core_alloc -> nullptr вместо 00475BD0+null-deref, memset вместо dword+tail."
+      "note": "Снятие головы списка и заполнение при гарантированной вместимости реализованы в C++. Нулевой, большой и потенциально требующий расширения запрос передаётся EXE до изменения списков, включая отказ 0060BAA8–0060BAC1."
     },
     {
       "address": "0x006136A0",
@@ -677,7 +710,7 @@
       "subsystem": "Память",
       "status": "done",
       "source": "src/hyperlib/memory/fast_mem.cpp",
-      "note": "Полное побитовое совпадение с 0x00698FB0 (ev_7b8e9130..., инструкции ev_46ab35f6...): bytes=0x232000, name=gFastMem @0x009E2F64, expansion_size=0x2000, track_max=0x19C. Внешних зависимостей нет."
+      "note": "В режиме игры пишет 0x232000, указатель 0x009E2F64 на gFastMem, 0x2000 и 0x19C. Адрес имени виден внешнему аллокатору."
     },
     {
       "address": "0x00699320",
@@ -1560,7 +1593,7 @@
       "subsystem": "Стриминг",
       "status": "done",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Проверка принадлежности блоку пула streamer."
+      "note": "Проверяет ненулевую базу экземпляра +730 и знаковое смещение внутри длины +734. Не обращается к глобальному пулу 7."
     },
     {
       "address": "0x0079A3C0",
@@ -1998,9 +2031,9 @@
       "address": "0x007A42E0",
       "name": "TrackStreamer::InitMemoryPool",
       "subsystem": "Память",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Создание пула стриминга и установка override."
+      "note": "Округление до 0x80 и выделение арены. EXE запрашивает объект 0x2750 через 006A1560 и проверяет результат. Проект создаёт собственный ts_memory_pool."
     },
     {
       "address": "0x007A43F0",
@@ -2351,7 +2384,7 @@
       "subsystem": "Камера и свет",
       "status": "partial",
       "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
-      "note": "Штатный путь снятия материалов, моделей, пакета света, атрибутов и маркеров. Не подтверждена раскрутка при исключениях внутри очистки массивов."
+      "note": "Очистка владельца и обратный обход остатка массивов при исключении C++. Открыты SEH и ошибка освобождения узла внутри очистки пакета."
     },
     {
       "address": "0x007D5C60",
@@ -2410,6 +2443,14 @@
       "note": "При активном объекте освобождает машину, перечитывает настройки после снятия ссылки, возвращает бит слота и сбрасывает активность."
     },
     {
+      "address": "0x007E5450",
+      "name": "release_attachment_records",
+      "subsystem": "Камера и свет",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Возвращает 23 слота и записи второго массива в разные пулы, освобождает ёмкость буферов и восстанавливает базовую таблицу."
+    },
+    {
       "address": "0x007E55E0",
       "name": "Инициализация объекта с пакетом Car Lights",
       "subsystem": "Камера и свет",
@@ -2425,6 +2466,14 @@
       "source": "docs/RENDER_CAMERA_LIGHTS.md",
       "module": "анализ",
       "note": "Выделяет 0x3260 байт перед вызовом 007E55E0 по выгрузке carlights-cleanup."
+    },
+    {
+      "address": "0x007E6F00",
+      "name": "destroy_car_attachment",
+      "subsystem": "Камера и свет",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp",
+      "note": "Для известного виртуального метода снимает записи, освобождает объект по младшему биту флагов и возвращает исходный адрес."
     },
     {
       "address": "0x007E6F20",

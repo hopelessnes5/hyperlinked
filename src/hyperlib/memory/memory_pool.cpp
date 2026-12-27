@@ -1,5 +1,4 @@
-#define MAIN_POOL_VIOLATION_TRACKING
-
+#include <optional>
 #include <hyperlib/math.hpp>
 #include <hyperlib/memory/memory_pool.hpp>
 #include <hyperlib/memory/memory.hpp>
@@ -21,9 +20,6 @@ bool IsBadReadPtr(void* ptr, std::uint32_t size)
 
 namespace hyper
 {
-#ifdef MAIN_POOL_VIOLATION_TRACKING
-    dbgbreak::breakpoint breaks_[2]{};
-#endif
 
     memory_pool::override_info::override_info(const char* name, void* pool, void* memory, alloc_size_t size, malloc malloc_ptr, free free_ptr, amount_free amount_free_ptr, largest_free largest_free_ptr)
     {
@@ -42,37 +38,20 @@ namespace hyper
         return this->name_;
     }
 
-    auto memory_pool::override_info::allocate_memory(char pool_number, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) const -> void*
+    bool memory_pool::override_info::contains(const void* ptr) const
     {
-        if (size > std::numeric_limits<alloc_size_t>::max() - sizeof(alloc_block))
-        {
-            return nullptr;
-        }
+        return memory_pool::contains_address(this->memory_, this->size_, ptr);
+    }
 
-        void* ptr = this->malloc_(this->pool_, size, sizeof(alloc_block), params);
-
-        if (ptr != nullptr)
-        {
-            alloc_block* block = reinterpret_cast<alloc_block*>(ptr);
-
-            block->size = size + sizeof(alloc_block);
-            block->requested_size = size;
-            block->prepad = 0u;
-            block->pool_number = pool_number;
-            block->magic_number = memory_pool::alloc_override_magic;
-#if defined(TRACE_HEAP_ALLOCATIONS)
-            block->debug_text = debug_text;
-            block->debug_line = debug_line;
-#endif
-            return block + 1;
-        }
-
-        return nullptr;
+    auto memory_pool::override_info::allocate_memory(alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) const -> void*
+    {
+        // 0x00476B95 returns the callback result unchanged.
+        return this->malloc_(this->pool_, size, debug_text, debug_line, params);
     }
 
     void memory_pool::override_info::release_memory(void* ptr) const
     {
-        this->free_(this->pool_, reinterpret_cast<alloc_block*>(ptr) - 1);
+        this->free_(this->pool_, ptr);
     }
 
     auto memory_pool::override_info::get_amount_free() const -> alloc_size_t
@@ -139,44 +118,84 @@ namespace hyper
 
     void memory_pool::initialize(void* address, alloc_size_t size, char pool_number, const char* debug_name)
     {
-#if defined(USE_HYPER_MEMORY) && defined(CONCURRENT_POOL_ACCESS)
+#if defined(USE_HYPER_MEMORY)
+#if defined(CONCURRENT_POOL_ACCESS)
         const std::lock_guard<std::mutex> lock = std::lock_guard(this->mutex_);
 #endif
-        if (!this->initialized_)
+        if (this->initialized_)
         {
-            this->free_block_list_.clear();
-            this->alloc_block_list_.clear();
-            this->buffer_block_list_.clear();
-            this->initial_address_ = address;
-            this->initial_size_ = size;
-            this->num_allocations_ = 0u;
-            this->total_num_allocations_ = 0u;
-            this->total_allocated_ = size;
-            this->amount_allocated_ = 0u;
-            this->most_amount_allocated_ = 0u;
-            this->amount_free_ = size;
-            this->least_amount_free_ = 0u;
-            this->debug_fill_enabled_ = true;
-            this->unlimited_pool_ = false;
-            this->debug_name_ = debug_name;
-            this->initialized_ = true;
-            this->pool_number_ = pool_number;
-#if !defined(USE_HYPER_MEMORY)
-            this->mutex_.create();
-#endif
-            this->add_free_memory(address, size, debug_name);
-#ifdef MAIN_POOL_VIOLATION_TRACKING
-            if (pool_number <= 1)
-            {
-                breaks_[pool_number] = dbgbreak::set(this, 1u, dbgbreak::when::written);
-            }
-#endif
+            return;
         }
+
+        this->unlimited_pool_ = false;
+        this->initialized_ = true;
+        this->pool_number_ = pool_number;
+#endif
+        this->free_block_list_.clear();
+        this->alloc_block_list_.clear();
+        this->buffer_block_list_.clear();
+        this->initial_address_ = address;
+        this->initial_size_ = size;
+        this->num_allocations_ = 0u;
+        this->total_num_allocations_ = 0u;
+        this->total_allocated_ = 0u;
+        this->amount_allocated_ = 0u;
+        this->most_amount_allocated_ = 0u;
+        this->amount_free_ = 0u;
+        this->least_amount_free_ = 0u;
+#if defined(USE_HYPER_MEMORY)
+        this->amount_free_ = size;
+#else
+        this->mutex_.create();
+        this->debug_tracing_enabled_ = true;
+#endif
+        this->debug_fill_enabled_ = true;
+        this->debug_name_ = debug_name;
+#if !defined(USE_HYPER_MEMORY)
+        // 0x00474F70 only copies the name to a temporary stack buffer.
+        if (*reinterpret_cast<const std::uint32_t*>(0x00A85390))
+        {
+            call_function<void(__thiscall*)(memory_pool*)>(0x00474F70)(this);
+        }
+#endif
+        this->total_allocated_ += size;
+        this->add_free_memory(address, size, debug_name);
+    }
+
+    void memory_pool::release_buffer(buffer_block* block)
+    {
+#if defined(USE_HYPER_MEMORY)
+        ::free(block->buffer);
+        ::free(block);
+#else
+        // Expansion buffers belong to the executable's CRT, not the plugin's.
+        using free_fn = void(__cdecl*)(void*);
+        const auto free_memory = *reinterpret_cast<free_fn*>(0x009C1258);
+        free_memory(block->buffer);
+        free_memory(block);
+#endif
     }
 
     void memory_pool::close()
     {
-#if defined(USE_HYPER_MEMORY) && defined(CONCURRENT_POOL_ACCESS)
+#if !defined(USE_HYPER_MEMORY)
+        if (static_cast<std::int32_t>(this->num_allocations_) > 0)
+        {
+            // The original reports outstanding allocations and faults before cleanup.
+            call_function<void(__thiscall*)(memory_pool*)>(0x00476500)(this);
+            return;
+        }
+
+        while (!this->buffer_block_list_.empty())
+        {
+            buffer_block* block = this->buffer_block_list_.remove_first();
+            release_buffer(block);
+        }
+
+        // The game's close leaves the remaining lists, name and counters untouched.
+        this->mutex_.destroy();
+#else
+#if defined(CONCURRENT_POOL_ACCESS)
         const std::lock_guard<std::mutex> lock = std::lock_guard(this->mutex_);
 #endif
         if (this->initialized_)
@@ -197,12 +216,6 @@ namespace hyper
 
                 i = next;
             }
-#ifdef MAIN_POOL_VIOLATION_TRACKING
-            if (this->pool_number_ <= 1)
-            {
-                dbgbreak::remove(breaks_[this->pool_number_]);
-            }
-#endif
             this->free_block_list_.clear();
             this->alloc_block_list_.clear();
             this->buffer_block_list_.clear();
@@ -220,10 +233,8 @@ namespace hyper
             this->unlimited_pool_ = false;
             this->initialized_ = false;
             this->pool_number_ = 0;
-#if !defined(USE_HYPER_MEMORY)
-            this->mutex_.destroy();
-#endif
         }
+#endif
     }
 
     void memory_pool::verify_pool_integrity(bool verify_free_pattern)
@@ -232,10 +243,11 @@ namespace hyper
 #if defined(CONCURRENT_POOL_ACCESS)
         const std::lock_guard<std::mutex> lock = std::lock_guard(this->mutex_);
 #endif
-#else
-        LOCK_MUTEX(this->mutex_);
-#endif
         this->verify_pool_integrity_internal(verify_free_pattern);
+#else
+        // This helper owns the corruption latch and native failure path.
+        call_function<void(__thiscall*)(memory_pool*, int)>(0x00476830)(this, verify_free_pattern ? 1 : 0);
+#endif
     }
 
     auto memory_pool::get_amount_free() -> alloc_size_t
@@ -269,7 +281,7 @@ namespace hyper
 
         for (const free_block* i = this->free_block_list_.begin(); i != this->free_block_list_.end(); i = i->next())
         {
-            if (i->size > largest)
+            if (static_cast<std::int32_t>(i->size) > static_cast<std::int32_t>(largest))
             {
                 largest = i->size;
             }
@@ -278,7 +290,7 @@ namespace hyper
         return largest;
     }
 
-    auto memory_pool::allocate_memory(alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, const char* debug_text, std::int32_t debug_line) -> void*
+    auto memory_pool::allocate_memory(char pool_number, alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, const char* debug_text, std::int32_t debug_line) -> void*
     {
 #if defined(USE_HYPER_MEMORY)
 #if defined(CONCURRENT_POOL_ACCESS)
@@ -301,9 +313,10 @@ namespace hyper
             block->size = true_size;
             block->requested_size = size;
             block->prepad = prepad;
-            block->pool_number = this->pool_number_;
+            block->pool_number = pool_number;
             block->magic_number = memory_pool::alloc_magic;
-#if defined(TRACE_HEAP_ALLOCATIONS)
+            ++memory::total_allocations_;
+#if defined(USE_HYPER_MEMORY) && defined(TRACE_HEAP_ALLOCATIONS)
             block->debug_text = debug_text;
             block->debug_line = debug_line;
 #endif
@@ -324,7 +337,11 @@ namespace hyper
 #endif
         if (memory::auto_verify_pool_integrity())
         {
-            this->verify_pool_integrity_internal(memory::verify_free_patterns());
+#if defined(USE_HYPER_MEMORY)
+            this->verify_pool_integrity_internal(true);
+#else
+            this->verify_pool_integrity(true);
+#endif
         }
 
         alloc_block* block = reinterpret_cast<alloc_block*>(ptr) - 1;
@@ -335,7 +352,10 @@ namespace hyper
 
         this->alloc_block_list_.remove(block);
 
-        this->add_free_memory(reinterpret_cast<char*>(block) - block->prepad, size, this->debug_name_);
+#if !defined(USE_HYPER_MEMORY)
+        bmutex::deadlock accounting_lock(this->mutex_);
+#endif
+        this->add_free_memory(reinterpret_cast<char*>(block) - block->prepad, size, "");
 
         this->num_allocations_--;
         this->amount_allocated_ -= size;
@@ -348,7 +368,7 @@ namespace hyper
         {
             ASSERT(!::IsBadReadPtr((void*)i, 1u));
             ASSERT(!::IsBadReadPtr((void*)i->next(), 1u));
-            ASSERT(!::IsBadReadPtr((void*)i->next(), 1u));
+            ASSERT(!::IsBadReadPtr((void*)i->prev(), 1u));
             ASSERT(i->magic_number == memory_pool::free_magic);
         }
 
@@ -356,7 +376,7 @@ namespace hyper
         {
             ASSERT(!::IsBadReadPtr((void*)i, 1u));
             ASSERT(!::IsBadReadPtr((void*)i->next(), 1u));
-            ASSERT(!::IsBadReadPtr((void*)i->next(), 1u));
+            ASSERT(!::IsBadReadPtr((void*)i->prev(), 1u));
             ASSERT(i->magic_number == memory_pool::alloc_magic);
         }
 
@@ -376,103 +396,58 @@ namespace hyper
 
     void memory_pool::add_free_memory(void* address, alloc_size_t size, const char* debug_name)
     {
+#if defined(USE_HYPER_MEMORY)
         if (address != nullptr)
+#else
+        if (size == 0u)
         {
-            free_block* curr = reinterpret_cast<free_block*>(address);
+            return;
+        }
+        if (!address || size < sizeof(free_block) || *reinterpret_cast<const std::uint32_t*>(0x00A85384))
+        {
+            call_function<void(__thiscall*)(memory_pool*, void*, alloc_size_t, const char*)>(0x004758E0)(this, address, size, debug_name);
+            return;
+        }
+        LOCK_MUTEX(this->mutex_);
+#endif
+        {
+            auto* curr = static_cast<free_block*>(address);
+            curr->size = size;
+            curr->magic_number = memory_pool::free_magic;
 
-            free_block* next = this->free_block_list_.begin();
-
-            while (next != this->free_block_list_.end())
+            auto* end = this->free_block_list_.end();
+            auto* next = this->free_block_list_.begin();
+            while (next != end && reinterpret_cast<uintptr_t>(next) <= reinterpret_cast<uintptr_t>(curr))
             {
-                if (reinterpret_cast<uintptr_t>(curr) < reinterpret_cast<uintptr_t>(next))
-                {
-                    break;
-                }
-
                 next = next->next();
             }
 
-            free_block* prev = next->prev();
+            this->free_block_list_.add_before(curr, next);
+            auto* root = curr;
+            auto* prev = curr->prev();
+            auto fill_start = reinterpret_cast<uintptr_t>(curr) + sizeof(free_block);
+            auto fill_end = reinterpret_cast<uintptr_t>(curr) + size;
 
-            free_block* root;
-
-            if (this->free_block_list_.begin() == this->free_block_list_.end()) // if no free block entries (avoids 'size' access which is invalid)
+            // 0x0047593B merges right first. The former right header becomes
+            // part of the fill range, but its payload is already free.
+            if (next != end && fill_end == reinterpret_cast<uintptr_t>(next))
             {
-                curr->size = size;
-                curr->magic_number = memory_pool::free_magic;
-
-                this->free_block_list_.add(curr);
-
-                root = curr;
+                curr->size += next->size;
+                this->free_block_list_.remove(next);
+                fill_end += sizeof(free_block);
             }
-            else
+
+            if (prev != end && reinterpret_cast<uintptr_t>(prev) + prev->size == reinterpret_cast<uintptr_t>(curr))
             {
-                if (prev != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(prev) + prev->size == reinterpret_cast<uintptr_t>(curr))
-                {
-                    if (next != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
-                    {
-                        prev->size += size + next->size;
-
-                        prev->next_node() = next->next_node();
-
-                        next->next_node()->prev_node() = prev;
-
-                        if (this->debug_fill_enabled_)
-                        {
-                            ::memset(next, memory_pool::debug_free_fill, sizeof(free_block));
-                        }
-                    }
-                    else
-                    {
-                        prev->size += size;
-                    }
-
-                    root = prev;
-                }
-                else
-                {
-                    if (next != this->free_block_list_.end() && reinterpret_cast<uintptr_t>(curr) + size == reinterpret_cast<uintptr_t>(next))
-                    {
-                        curr->size = size + next->size;
-                        curr->magic_number = memory_pool::free_magic;
-
-                        curr->prev_node() = next->prev_node();
-                        curr->next_node() = next->next_node();
-
-                        next->prev_node()->next_node() = curr;
-                        next->next_node()->prev_node() = curr;
-
-                        if (this->debug_fill_enabled_)
-                        {
-                            ::memset(next, memory_pool::debug_free_fill, sizeof(free_block));
-                        }
-                    }
-                    else
-                    {
-                        curr->size = size;
-                        curr->magic_number = memory_pool::free_magic;
-
-                        curr->prev_node() = prev;
-                        curr->next_node() = next;
-
-                        prev->next_node() = curr;
-                        next->prev_node() = curr;
-                    }
-
-                    root = curr;
-                }
+                prev->size += curr->size;
+                this->free_block_list_.remove(curr);
+                root = prev;
+                fill_start = reinterpret_cast<uintptr_t>(curr);
             }
 
             if (this->debug_fill_enabled_)
             {
-                if (root == curr)
-                {
-                    ::memset(curr + 1, memory_pool::debug_free_fill, size - sizeof(free_block));
-                }
-                else
-                {
-                    ::memset(curr, memory_pool::debug_free_fill, size);
-                }
+                ::memset(reinterpret_cast<void*>(fill_start), memory_pool::debug_free_fill, fill_end - fill_start);
             }
 
             if (memory::free_unused_buffers())
@@ -487,9 +462,7 @@ namespace hyper
 
                         this->buffer_block_list_.remove(i);
 
-                        ::free(i->buffer);
-
-                        ::free(i);
+                        release_buffer(i);
 
                         break;
                     }
@@ -500,6 +473,77 @@ namespace hyper
 
     auto memory_pool::allocate_memory_internal(alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, alloc_size_t* new_size, std::uint16_t* prepad) -> void*
     {
+#if !defined(USE_HYPER_MEMORY)
+        // 0x00476C14 includes the header in both the request and alignment origin.
+        const std::uint32_t request = size + sizeof(alloc_block);
+        const std::uint32_t origin = offset + sizeof(alloc_block);
+        std::uint32_t rounded = (request + 3u) & ~3u;
+        if (static_cast<std::int32_t>(rounded) < 16)
+        {
+            rounded = 16;
+        }
+
+        // Expansion must use the same CRT as the executable. Preserve its
+        // recursive retry, allocation failure and optional random fill.
+        const auto original = [&]() -> void*
+        {
+            using allocate = void*(__thiscall*)(memory_pool*, std::uint32_t, std::uint32_t, std::uint32_t,
+                                                std::uint32_t, std::uint32_t, alloc_size_t*);
+            auto* raw = static_cast<char*>(call_function<allocate>(0x00476560)(
+                this, request, alignment, origin, start_from_top ? 0x40u : 0u, use_best_fit ? 0x80u : 0u, new_size));
+            if (!raw || !start_from_top)
+            {
+                return raw;
+            }
+
+            const auto misalignment = (reinterpret_cast<uintptr_t>(raw) + origin) & (alignment - 1u);
+            const auto padding = static_cast<std::int32_t>(alignment - misalignment) % static_cast<std::int32_t>(alignment);
+            *prepad = static_cast<std::uint16_t>(padding);
+            return raw + padding;
+        };
+
+        if (static_cast<std::int32_t>(alignment) <= 0 || (this->debug_fill_enabled_ && *reinterpret_cast<const std::uint32_t*>(0x00A85384)))
+        {
+            return original();
+        }
+
+        std::optional<bmutex::deadlock> inner_lock;
+        inner_lock.emplace(this->mutex_);
+        free_block* best_block = nullptr;
+        std::int32_t best_left = (std::numeric_limits<std::int32_t>::max)();
+        const auto* end = this->free_block_list_.end();
+        for (auto* node = start_from_top ? this->free_block_list_.begin() : this->free_block_list_.tail();
+             node != end; node = start_from_top ? node->next() : node->prev())
+        {
+            const auto base = reinterpret_cast<uintptr_t>(node);
+            const auto candidate = start_from_top ? base : base + node->size - rounded;
+            const auto misalignment = (candidate + origin) & (alignment - 1u);
+            const auto padding = (start_from_top ? alignment - misalignment : misalignment) % alignment;
+            const auto left = static_cast<std::int32_t>(node->size - rounded - padding);
+            if ((left != 0 && left < 16) || left >= best_left)
+            {
+                continue;
+            }
+
+            best_block = node;
+            best_left = left;
+            *new_size = rounded + padding;
+            *prepad = start_from_top ? static_cast<std::uint16_t>(padding) : 0u;
+            if (!use_best_fit)
+            {
+                break;
+            }
+        }
+
+        if (!best_block)
+        {
+            inner_lock.reset();
+            return original();
+        }
+
+        auto* start_address = reinterpret_cast<char*>(best_block) + (start_from_top ? 0 : best_left);
+        auto* result_address = start_address + (start_from_top ? *new_size - rounded : 0u);
+#else
         if (size > std::numeric_limits<alloc_size_t>::max() - (memory::memory_alignment - 1u))
         {
             return nullptr;
@@ -692,6 +736,7 @@ namespace hyper
 
         *new_size = static_cast<alloc_size_t>(final_address - start_address);
 
+#endif
         alloc_size_t leftover = best_block->size - *new_size;
 
         if (start_from_top)
@@ -704,11 +749,8 @@ namespace hyper
             {
                 free_block* next_free = reinterpret_cast<free_block*>(reinterpret_cast<uintptr_t>(best_block) + *new_size);
 
-                next_free->prev_node() = best_block->prev_node();
-                next_free->next_node() = best_block->next_node();
-                
-                next_free->prev_node()->next_node() = next_free;
-                next_free->next_node()->prev_node() = next_free;
+                this->free_block_list_.add_after(next_free, best_block);
+                this->free_block_list_.remove(best_block);
 
                 next_free->size = leftover;
                 next_free->magic_number = memory_pool::free_magic;
@@ -716,13 +758,10 @@ namespace hyper
         }
         else
         {
+            best_block->size = leftover;
             if (leftover == 0u)
             {
                 this->free_block_list_.remove(best_block);
-            }
-            else
-            {
-                best_block->size = leftover;
             }
         }
 
@@ -734,7 +773,10 @@ namespace hyper
         this->num_allocations_++;
         this->total_num_allocations_++;
         this->amount_allocated_ += *new_size;
-        this->most_amount_allocated_ = this->most_amount_allocated_ < this->amount_allocated_ ? this->amount_allocated_ : this->most_amount_allocated_;
+        if (static_cast<std::int32_t>(this->amount_allocated_) > static_cast<std::int32_t>(this->most_amount_allocated_))
+        {
+            this->most_amount_allocated_ = this->amount_allocated_;
+        }
         this->amount_free_ = this->total_allocated_ - this->amount_allocated_;
         this->least_amount_free_ = this->total_allocated_ - this->most_amount_allocated_;
 

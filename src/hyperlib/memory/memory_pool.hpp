@@ -14,7 +14,7 @@ namespace hyper
         class override_info final
         {
         public:
-            using malloc = void*(*)(void* pool, alloc_size_t size, std::uint32_t header_size, std::uint32_t params);
+            using malloc = void*(__cdecl*)(void* pool, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params);
             using free = void(*)(void* pool, void* ptr);
             using amount_free = alloc_size_t(*)(void* pool);
             using largest_free = alloc_size_t(*)(void* pool);
@@ -38,7 +38,9 @@ namespace hyper
             override_info(const char* name, void* pool, void* memory, alloc_size_t size, malloc malloc_ptr, free free_ptr, amount_free amount_free_ptr, largest_free largest_free_ptr);
 
             auto name() const -> const char*;
-            auto allocate_memory(char pool_number, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) const -> void*;
+            bool uses_release(free callback) const { return this->free_ == callback; }
+            bool contains(const void* ptr) const;
+            auto allocate_memory(alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) const -> void*;
             void release_memory(void* ptr) const;
             auto get_amount_free() const -> alloc_size_t;
             auto get_largest_free_block() const -> alloc_size_t;
@@ -57,15 +59,26 @@ namespace hyper
             /* 0x0C */ alloc_size_t size;
         };
 
+        static void release_buffer(buffer_block* block);
+
         struct free_block : public linked_node<free_block>
         {
             /* 0x08 */ alloc_size_t size;
             /* 0x0C */ std::uint32_t magic_number;
         };
 
+        friend class ts_memory_pool;
+
         struct alloc_block : public linked_node<alloc_block>
         {
-#if defined(TARGET_64BIT)
+#if !defined(USE_HYPER_MEMORY)
+            // 0x00476C91..0x00476CAC, returned address = header + 0x14.
+            /* 0x08 */ char pool_number;
+            /* 0x09 */ char magic_number;
+            /* 0x0A */ std::uint16_t prepad;
+            /* 0x0C */ alloc_size_t size;
+            /* 0x10 */ alloc_size_t requested_size;
+#elif defined(TARGET_64BIT)
             /* 0x10 */ alloc_size_t size;
             /* 0x18 */ alloc_size_t requested_size;
             /* 0x20 */ char pool_number;
@@ -111,7 +124,7 @@ namespace hyper
 
         void close();
 
-        auto allocate_memory(alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, const char* debug_text, std::int32_t debug_line) -> void*;
+        auto allocate_memory(char pool_number, alloc_size_t size, std::uint32_t alignment, std::uint32_t offset, bool start_from_top, bool use_best_fit, const char* debug_text, std::int32_t debug_line) -> void*;
 
         void release_memory(void* ptr);
 
@@ -124,6 +137,11 @@ namespace hyper
         auto get_allocations(void** allocations, std::uint32_t max_allocations) -> std::uint32_t;
 
         void print_allocations();
+
+        inline bool has_allocations() const
+        {
+            return this->num_allocations_ != 0;
+        }
 
         inline bool initialized() const
         {
@@ -140,9 +158,17 @@ namespace hyper
             return this->debug_name_;
         }
 
+        // The x86 range checks use signed comparisons and a wrapping upper bound.
+        static bool contains_address(const void* base, alloc_size_t length, const void* ptr)
+        {
+            const auto start = reinterpret_cast<uintptr_t>(base);
+            const auto address = reinterpret_cast<intptr_t>(ptr);
+            return address >= static_cast<intptr_t>(start) && address < static_cast<intptr_t>(start + length);
+        }
+
         inline bool is_inside_initial_zone(const void* ptr) const
         {
-            return ptr >= this->initial_address_ && ptr < reinterpret_cast<const char*>(this->initial_address_) + this->initial_size_;
+            return contains_address(this->initial_address_, this->initial_size_, ptr);
         }
 
         inline void set_debug_fill(bool enabled)
@@ -231,6 +257,7 @@ namespace hyper
         char pool_number_;
 
         ASSERT_SIZE(memory_pool::override_info, 0x20);
+        ASSERT_SIZE(memory_pool::alloc_block, 0x14);
 #endif
     };
 

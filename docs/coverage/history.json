@@ -27,27 +27,27 @@
   ],
   "current": {
     "done": [
-      226,
-      325
+      216,
+      331
     ],
     "partial": [
-      35,
-      325
+      51,
+      331
     ],
     "studied": [
       7,
-      325
+      331
     ],
     "unknown": [
       57,
-      325
+      331
     ]
   },
   "groups": {
     "done": {
       "Память": [
-        49,
-        57
+        37,
+        61
       ],
       "Игровые системы и UI": [
         3,
@@ -66,8 +66,8 @@
         12
       ],
       "Камера и свет": [
-        40,
-        61
+        42,
+        63
       ],
       "Мир": [
         6,
@@ -80,8 +80,8 @@
     },
     "partial": {
       "Память": [
-        3,
-        57
+        19,
+        61
       ],
       "Игровые системы и UI": [
         0,
@@ -101,7 +101,7 @@
       ],
       "Камера и свет": [
         14,
-        61
+        63
       ],
       "Мир": [
         0,
@@ -115,7 +115,7 @@
     "studied": {
       "Память": [
         0,
-        57
+        61
       ],
       "Игровые системы и UI": [
         0,
@@ -135,7 +135,7 @@
       ],
       "Камера и свет": [
         3,
-        61
+        63
       ],
       "Мир": [
         0,
@@ -149,7 +149,7 @@
     "unknown": {
       "Память": [
         5,
-        57
+        61
       ],
       "Игровые системы и UI": [
         3,
@@ -169,7 +169,7 @@
       ],
       "Камера и свет": [
         4,
-        61
+        63
       ],
       "Мир": [
         3,
@@ -185,12 +185,28 @@
     "Память": [
       "0x00402850 · frame_pool::malloc_matrix · Только адрес",
       "0x0046F470 · SlotPool::FlushSlotPool · Частично",
+      "0x004758E0 · memory_pool::add_free_memory · Частично",
+      "0x00476470 · memory_pool::initialize · Частично",
+      "0x00476500 · memory_pool::close · Частично",
+      "0x00476560 · memory_pool::allocate_memory_internal · Частично",
+      "0x00476970 · bInitMemoryPool · Частично",
+      "0x004769C0 · bCloseMemoryPool · Частично",
+      "0x004769E0 · bMemoryInit · Частично",
+      "0x00476A30 · bMemoryClose · Частично",
+      "0x00476A60 · bVerifyPoolIntegrity · Частично",
       "0x00476B20 · bWareMalloc · Частично",
+      "0x00476D70 · bFree · Частично",
+      "0x004770C0 · slot_pool::trim · Частично",
       "0x00477900 · bSetMemoryPoolDebugTracing · Частично",
       "0x00557F80 · frame_pool::current_buffer_size · Только адрес",
       "0x00557F90 · frame_pool::allocate_buffers · Только адрес",
       "0x00557FF0 · frame_pool::free_buffers · Только адрес",
-      "0x00558040 · frame_pool::reset_buffers · Только адрес"
+      "0x00558040 · frame_pool::reset_buffers · Только адрес",
+      "0x00609D20 · fast_mem::core_setup · Частично",
+      "0x00609F50 · fast_mem::assign_to_free · Частично",
+      "0x0060A020 · fast_mem::create_block · Частично",
+      "0x0060BA70 · fast_mem::malloc · Частично",
+      "0x007A42E0 · TrackStreamer::InitMemoryPool · Частично"
     ],
     "Игровые системы и UI": [
       "0x0042ADF0 · gps::render · Только адрес",
@@ -1995,6 +2011,15 @@
     },
     {
       "image": "NFSC",
+      "address": "0x004758E0",
+      "group": "Память",
+      "module": "memory pool",
+      "name": "memory_pool::add_free_memory",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp"
+    },
+    {
+      "image": "NFSC",
       "address": "0x00475AC0",
       "group": "Память",
       "module": "memory",
@@ -2013,11 +2038,38 @@
     },
     {
       "image": "NFSC",
+      "address": "0x00476470",
+      "group": "Память",
+      "module": "memory pool",
+      "name": "memory_pool::initialize",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00476500",
+      "group": "Память",
+      "module": "memory pool",
+      "name": "memory_pool::close",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00476560",
+      "group": "Память",
+      "module": "memory pool",
+      "name": "memory_pool::allocate_memory_internal",
+      "status": "partial",
+      "source": "src/hyperlib/memory/memory_pool.cpp"
+    },
+    {
+      "image": "NFSC",
       "address": "0x00476970",
       "group": "Память",
       "module": "memory",
       "name": "bInitMemoryPool",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2026,7 +2078,7 @@
       "group": "Память",
       "module": "memory",
       "name": "bCloseMemoryPool",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2035,7 +2087,7 @@
       "group": "Память",
       "module": "memory",
       "name": "bMemoryInit",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2044,7 +2096,7 @@
       "group": "Память",
       "module": "memory",
       "name": "bMemoryClose",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2053,7 +2105,7 @@
       "group": "Память",
       "module": "memory",
       "name": "bVerifyPoolIntegrity",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2071,7 +2123,7 @@
       "group": "Память",
       "module": "memory",
       "name": "bFree",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/memory.cpp"
     },
     {
@@ -2080,7 +2132,7 @@
       "group": "Память",
       "module": "slot pool",
       "name": "slot_pool::trim",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/slot_pool.cpp"
     },
     {
@@ -2350,7 +2402,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::core_setup",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -2359,7 +2411,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::assign_to_free",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -2368,7 +2420,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::create_block",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -2377,7 +2429,7 @@
       "group": "Память",
       "module": "fast mem",
       "name": "fast_mem::malloc",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/memory/fast_mem.cpp"
     },
     {
@@ -3943,7 +3995,7 @@
       "group": "Память",
       "module": "streamer",
       "name": "TrackStreamer::InitMemoryPool",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp"
     },
     {
@@ -4407,6 +4459,15 @@
     },
     {
       "image": "NFSC",
+      "address": "0x007E5450",
+      "group": "Камера и свет",
+      "module": "vehicle render conn",
+      "name": "release_attachment_records",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
+    },
+    {
+      "image": "NFSC",
       "address": "0x007E55E0",
       "group": "Камера и свет",
       "module": "анализ",
@@ -4422,6 +4483,15 @@
       "name": "FUN_007E6410",
       "status": "studied",
       "source": "docs/RENDER_CAMERA_LIGHTS.md"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x007E6F00",
+      "group": "Камера и свет",
+      "module": "vehicle render conn",
+      "name": "destroy_car_attachment",
+      "status": "done",
+      "source": "src/hyperlib/renderer/vehicle_render_conn.cpp"
     },
     {
       "image": "NFSC",

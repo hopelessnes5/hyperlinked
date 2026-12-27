@@ -22,7 +22,9 @@ namespace hyper
         };
 
     private:
-        static auto override_malloc(void* pool, alloc_size_t size, std::uint32_t header_size, std::uint32_t params) -> void*;
+        friend class memory;
+
+        static auto __cdecl override_malloc(void* pool, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) -> void*;
 
         static void override_free(void* pool, void* ptr);
         

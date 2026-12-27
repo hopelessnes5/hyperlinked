@@ -62,6 +62,42 @@ namespace hyper
         bool use_low_lod;
     };
 
+    // Value copy for a plugin consuming a live queue. No game or D3D pointers escape.
+    struct queued_material
+    {
+        struct texture_slot
+        {
+            bool has_info;
+            bool has_d3d_texture;
+            std::uint32_t key;
+            std::uint32_t class_key;
+            std::uint16_t width;
+            std::uint16_t height;
+            texture::compression_type compression;
+            texture::alpha_usage_type alpha_usage;
+            texture::alpha_blend_type blend;
+            texture::scroll_type scroll;
+        };
+
+        shader_type shader;
+        draw_flags flags;
+        texture::render_state state;
+        bool is_strip;
+        bool use_low_lod;
+        std::uint32_t solid_key;
+        std::uint32_t material_key;
+        std::uint32_t index_start;
+        std::uint32_t triangle_count;
+        bool has_light_material;
+        std::uint32_t light_material_key;
+        light_material::data lighting;
+        texture_slot diffuse;
+        texture_slot normal;
+        texture_slot height;
+        texture_slot specular;
+        texture_slot opacity;
+    };
+
     struct rendering_order
     {
         std::uint32_t model_index;
@@ -81,6 +117,9 @@ namespace hyper
         static void draw_indexed_primitive(effect& effect, const rendering_model& model, const render_view& view);
 
     public:
+        // Submission index, before this pass drains the queue. A queued model can still be culled.
+        static bool read_queued_material(std::uint32_t index, queued_material& result);
+
         static void create_rendering_model(geometry::mesh_entry& entry, geometry::solid* solid, draw_flags flags, effect* effect, texture::info** textures, const matrix4x4* trs, const light::context::dynamic* context, const light_material::instance* material, const matrix4x4* blend_trs, pca::blend_data* pca);
 
         static void create_rendering_strip(strip& strip, draw_flags flags, effect* effect, texture::info* texture, const matrix4x4* trs, const light::context::dynamic* context, const light_material::instance* material);

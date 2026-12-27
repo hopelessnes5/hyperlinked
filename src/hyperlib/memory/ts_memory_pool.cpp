@@ -20,10 +20,8 @@ namespace hyper
         (
             debug_name,
             this,
-#if !defined(USE_HYPER_MEMORY)
             buffer,
             size,
-#endif
             &ts_memory_pool::override_malloc,
             &ts_memory_pool::override_free,
             &ts_memory_pool::override_amount_free,
@@ -86,14 +84,41 @@ namespace hyper
         this->pool_number_ = 0;
     }
 
-    auto ts_memory_pool::override_malloc(void* pool, alloc_size_t size, std::uint32_t header_size, std::uint32_t params) -> void*
+    // Only the project streamer needs a private header for spill buffers
+    // outside its initial range. Other game callbacks own their layout.
+    auto __cdecl ts_memory_pool::override_malloc(void* pool, alloc_size_t size, const char* debug_text, std::int32_t debug_line, std::uint32_t params) -> void*
     {
-        return reinterpret_cast<ts_memory_pool*>(pool)->allocate_memory(size, header_size, params);
+        using alloc_block = memory_pool::alloc_block;
+        auto* owner = static_cast<ts_memory_pool*>(pool);
+        if (size > (std::numeric_limits<alloc_size_t>::max)() - sizeof(alloc_block))
+        {
+            return nullptr;
+        }
+
+        void* ptr = owner->allocate_memory(size, sizeof(alloc_block), params);
+
+        if (ptr != nullptr)
+        {
+            alloc_block* block = reinterpret_cast<alloc_block*>(ptr);
+
+            block->size = size + sizeof(alloc_block);
+            block->requested_size = size;
+            block->prepad = 0u;
+            block->pool_number = owner->pool_number_;
+            block->magic_number = memory_pool::alloc_override_magic;
+#if defined(USE_HYPER_MEMORY) && defined(TRACE_HEAP_ALLOCATIONS)
+            block->debug_text = debug_text;
+            block->debug_line = debug_line;
+#endif
+            return block + 1;
+        }
+
+        return nullptr;
     }
 
     void ts_memory_pool::override_free(void* pool, void* ptr)
     {
-        reinterpret_cast<ts_memory_pool*>(pool)->release_memory(ptr);
+        static_cast<ts_memory_pool*>(pool)->release_memory(static_cast<memory_pool::alloc_block*>(ptr) - 1);
     }
 
     auto ts_memory_pool::override_amount_free(void* pool) -> alloc_size_t
@@ -113,7 +138,7 @@ namespace hyper
         bool start_from_top = memory::get_start_from_top(params);
         bool use_best_fit = memory::get_use_best_fit(params);
 
-        constexpr alloc_size_t max_size = std::numeric_limits<alloc_size_t>::max();
+        constexpr alloc_size_t max_size = (std::numeric_limits<alloc_size_t>::max)();
         if (size > max_size - (alignment - 1u))
         {
             return nullptr;
@@ -156,7 +181,7 @@ namespace hyper
 
         if (use_best_fit)
         {
-            alloc_size_t smallest_size = std::numeric_limits<alloc_size_t>::max();
+            alloc_size_t smallest_size = (std::numeric_limits<alloc_size_t>::max)();
 
             if (start_from_top)
             {

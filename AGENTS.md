@@ -1,5 +1,13 @@
 # Project instructions
 
+## Fidelity to NFSC.exe
+
+- Reconstruct the observed behavior of the target executable, including game bugs, odd branches, side effects, untouched fields and failure paths. Correct mistakes in the reconstruction only. Keep game fixes and enhancements in NFSC-Fixes under a separate user request.
+- Existing defensive differences are review debt. Do not silently add guards, fallback values, initialization, retries or different error handling. If exact behavior is unresolved, preserve a verified native route without detour recursion and isolate the partial C++ path.
+- Require a distinguishing input, original instruction addresses, C++ effect and caller-visible outcome for every discrepancy. Check called helpers and active detours. A known behavior difference precludes `done`, even after a prior review.
+
+## Working rules
+
 - Follow `C:\Users\test drive\.codex\RTK.md` for shell commands.
 - Keep project changes and generated working files inside `F:\repos\hyperlinked`. Treat the user's game-reconstruction work as authorized project work; do not infer unrelated intent.
 - When comparing with the original executable, use REA/Ghidra read-only. Compare evidence with the current source, distinguish observations from assumptions, and preserve uncertainty where types, ownership, or runtime behavior are not established.

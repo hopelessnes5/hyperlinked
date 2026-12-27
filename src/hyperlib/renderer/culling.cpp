@@ -1049,48 +1049,53 @@ namespace hyper
         BENCHMARK();
 
         const view_id id = cull_info.view->id;
-        // The first call records this view, even if it cannot submit markers.
+
+        // 0x0073A2F0 marks the view before the id filter and rejects friend views already committed.
         if (flare_renderer::is_friend_flare_view_already_committed(id) || !flare_renderer::can_render_flares_in_view(id))
         {
             return;
         }
-        if (model == nullptr || model->solid == nullptr)
-        {
-            return;
-        }
 
-        const auto& solid = *model->solid;
-        if (solid.position_markers == nullptr || solid.position_marker_count == 0u)
+        if (model == nullptr)
         {
             return;
         }
 
         const auto mask = flare_renderer::create_flare_view_mask(id);
         const double max_distance = (id == view_id::player1 || id == view_id::player2) ? 500.0 : 100.0;
-        const auto& pivot = solid.pivot_matrix;
+        const double max_distance_sq = max_distance * max_distance;
+
         matrix4x4 transform;
         create_transform(instance, &transform);
 
-        // 0x0055C0F0 returns the first marker for any nonzero count, then advances using a signed byte.
-        const auto marker_count = static_cast<std::int8_t>(solid.position_marker_count);
-        const std::int32_t limit = marker_count > 0 ? marker_count : 1;
-        for (std::int32_t i = 0; i < limit; ++i)
+        // 0x0055C0F0 walks the marker array; solid is re-read on every iteration.
+        for (const auto* marker = model->next_position_marker(nullptr); marker != nullptr; marker = model->next_position_marker(marker))
         {
+            const geometry::solid* solid = model->solid;
+
+            if (solid == nullptr)
+            {
+                continue;
+            }
+
             auto* pool_flare = flare_renderer::get_next_flare(mask);
             if (pool_flare == nullptr)
             {
                 continue;
             }
 
-            const auto& marker = solid.position_markers[i];
-            vector4 point(marker.matrix.m41 - pivot.m41, marker.matrix.m42 - pivot.m42, marker.matrix.m43 - pivot.m43, 1.0f);
+            const auto& pivot = solid->pivot_matrix;
+            vector4 point(marker->matrix.m41 - pivot.m41, marker->matrix.m42 - pivot.m42, marker->matrix.m43 - pivot.m43, 1.0f);
             math::transform_point(transform, point);
             const vector3 position(point.x, point.y, point.z);
 
             const double dx = static_cast<double>(position.x) - cull_info.position.x;
             const double dy = static_cast<double>(position.y) - cull_info.position.y;
             const double dz = static_cast<double>(position.z) - cull_info.position.z;
-            if (dz * dz + dy * dy + dx * dx > max_distance * max_distance)
+
+            // Native FCOMPP(max^2, dist^2) + TEST AH,0x05 + JP accepts only ordered less or unordered;
+            // equal and greater return the slot through 0x0073A160.
+            if (dx * dx + dy * dy + dz * dz >= max_distance_sq)
             {
                 flare_renderer::remove_current_flare();
                 continue;
@@ -1104,28 +1109,27 @@ namespace hyper
 
             pool_flare->position = position;
             *reinterpret_cast<std::uint32_t*>(0x00B69C00) += scenery_checksum(pool_flare->position);
-            pool_flare->tint = marker.tint;
 
-            if (marker.fparam > 0.0f)
+            if (marker->fparam > 0.0f)
             {
-                pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(math::truncate_to_int32(marker.fparam));
+                pool_flare->type = flare::type::sun_flare + static_cast<flare::type>(math::truncate_to_int32(marker->fparam));
             }
-            else if (marker.iparam == 6)
+            else if (marker->iparam == 6)
             {
                 pool_flare->type = flare::type::lamppost;
             }
             else
             {
-                pool_flare->type = flare::type::catseye_orange + static_cast<flare::type>(marker.iparam);
+                pool_flare->type = flare::type::catseye_orange + static_cast<flare::type>(marker->iparam);
             }
 
             // Directionality depends on the raw marker, before conversion to a type byte.
-            if ((marker.iparam >= 3 && marker.iparam <= 5) || marker.fparam == 8.0f)
+            if ((marker->iparam >= 3 && marker->iparam <= 5) || math::float_bits(marker->fparam) == 0x41000000u)
             {
-                const double x = position.x - transform.m41;
-                const double y = position.y - transform.m42;
-                const float length = static_cast<float>(std::sqrt(x * x + y * y));
-                if (length == 0.0f)
+                const double x = static_cast<double>(position.x) - transform.m41;
+                const double y = static_cast<double>(position.y) - transform.m42;
+                const double length = std::sqrt(x * x + y * y);
+                if (length == 0.0)
                 {
                     pool_flare->direction = vector3(1.0f, 0.0f, 0.0f);
                 }
