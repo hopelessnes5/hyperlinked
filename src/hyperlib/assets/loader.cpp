@@ -151,7 +151,13 @@ namespace hyper
                 {
                     if (dst != nullptr)
                     {
-                        *reinterpret_cast<chunk*>(reinterpret_cast<uintptr_t>(dst) + dst_offset) = chunk(curr->id(), next_offset - dst_offset - sizeof(chunk));
+                        // 0x00699508 reads the source id after recursion.
+                        // Publish it before the new size, even when the
+                        // destination header overlaps the source header.
+                        const auto id = static_cast<std::uint32_t>(curr->id());
+                        auto* header = reinterpret_cast<volatile std::uint32_t*>(reinterpret_cast<uintptr_t>(dst) + dst_offset);
+                        header[0] = id;
+                        header[1] = static_cast<std::uint32_t>(next_offset - dst_offset - sizeof(chunk));
                     }
 
                     dst_offset = next_offset;
