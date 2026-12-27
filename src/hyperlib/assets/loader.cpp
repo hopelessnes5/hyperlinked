@@ -252,14 +252,12 @@ namespace hyper
     void loader::fixup_tables_plat()
     {
         // 0x0070FB60 hashes each original string and looks it up before
-        // publishing the corresponding pointer. Both helpers stay native.
-        using hash_fn = std::uint32_t(__cdecl*)(const char*);
+        // publishing the corresponding pointer.
         using lookup_fn = texture::info*(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t);
-        const auto hash = call_function<hash_fn>(0x00471050);
         const auto lookup = call_function<lookup_fn>(0x0055CFD0);
-        const auto find = [hash, lookup](uintptr_t address)
+        const auto find = [lookup](uintptr_t address)
         {
-            return lookup(hash(reinterpret_cast<const char*>(address)), 0u, 0u);
+            return lookup(hashing::bin(reinterpret_cast<const char*>(address)), 0u, 0u);
         };
 
         texture::rvm_texture = find(0x009E8888);

@@ -796,7 +796,15 @@
       "subsystem": "Ресурсы",
       "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp",
-      "note": "Последовательно вычисляет пять ключей через 00471050, вызывает 0055CFD0 с двумя нулевыми флагами и обновляет RVM, RVM_MASK, PIP_MASK, WHITE16X16_NOALPHA и пять указателей GHOSTCAR. Оба вызываемых помощника остаются в EXE."
+      "note": "Последовательно вычисляет пять ключей через hashing::bin, вызывает 0055CFD0 с двумя нулевыми флагами и обновляет RVM, RVM_MASK, PIP_MASK, WHITE16X16_NOALPHA и пять указателей GHOSTCAR. Поиск текстуры остаётся в EXE."
+    },
+    {
+      "address": "0x00471050",
+      "name": "BinHash",
+      "subsystem": "Ядро",
+      "status": "partial",
+      "source": "src/hyperlib/hashing.hpp",
+      "note": "Начальное значение FFFFFFFF, для каждого ненулевого байта результат умножается на 33 и складывается с байтом без знака. Пустая строка возвращает FFFFFFFF. Для nullptr вызван исходный вход EXE, чтобы сохранить аварийную ветвь."
     },
     {
       "address": "0x006AD8F0",

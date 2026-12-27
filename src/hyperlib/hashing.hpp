@@ -42,7 +42,8 @@ namespace hyper
         for (std::uint32_t i = 0u; string[i] != 0; ++i)
         {
             prefix *= 0x21u;
-            prefix += string[i];
+            // 0x00471063 zero-extends the byte before adding it.
+            prefix += static_cast<unsigned char>(string[i]);
         }
 
         return prefix;
@@ -177,9 +178,9 @@ namespace hyper
 
     constexpr auto hashing::bin(const char* string) -> std::uint32_t
     {
-        if (string == nullptr || *string == 0)
+        if (string == nullptr)
         {
-            return 0u;
+            return reinterpret_cast<std::uint32_t(__cdecl*)(const char*)>(0x00471050)(string);
         }
 
         return hashing::bin_internal(string, hashing::initial_bin_hash);
@@ -197,9 +198,9 @@ namespace hyper
 
     constexpr auto hashing::bin(const char* string, std::uint32_t prefix) -> std::uint32_t
     {
-        if (string == nullptr || *string == 0)
+        if (string == nullptr)
         {
-            return prefix;
+            return reinterpret_cast<std::uint32_t(__cdecl*)(const char*, std::uint32_t)>(0x00471080)(string, prefix);
         }
 
         return hashing::bin_internal(string, prefix);
