@@ -1311,11 +1311,11 @@ namespace hyper
     {
         this->wait_for_current_loading_to_complete();
 
-        while (size > memory::count_free_memory(memory::pool_type::streamer))
+        while (static_cast<std::int32_t>(size) > static_cast<std::int32_t>(memory::count_free_memory(memory::pool_type::streamer)))
         {
             streamer::section* best_to_unload = nullptr;
 
-            for (std::uint32_t i = 0u; i < this->section_count; ++i)
+            for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->section_count); ++i)
             {
                 streamer::section& section = this->sections[i];
 
@@ -1353,7 +1353,9 @@ namespace hyper
             this->jettison_section(*best_to_jettison);
         }
 
-        return size <= memory::largest_malloc(memory::create_allocation_params(memory::pool_type::streamer, false, false, 0x00u, 0x00u));
+        *reinterpret_cast<volatile std::int32_t*>(0x00A71C14) = -1;
+        return static_cast<std::int32_t>(size) <= static_cast<std::int32_t>(
+            memory::largest_malloc(memory::create_allocation_params(memory::pool_type::streamer, false, false, 0x00u, 0x00u)));
     }
 
     void streamer::make_space_in_pool_with_callback(alloc_size_t size, void(*make_space_callback)(void*), void* param)
