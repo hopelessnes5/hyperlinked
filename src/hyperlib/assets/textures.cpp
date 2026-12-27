@@ -164,6 +164,14 @@ namespace hyper
 
     auto texture::get_texture_info(std::uint32_t key, bool default_if_not_found, bool include_unloaded) -> texture::info*
     {
+        if (default_if_not_found && default_texture == nullptr)
+        {
+            // 0x0055D0F3 faults only after all lookup paths fail. Enter the
+            // original before any cache or pack state can be changed.
+            using lookup_fn = info*(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t);
+            return call_function<lookup_fn>(0x0055CFD0)(key, 1u, include_unloaded ? 1u : 0u);
+        }
+
         // 0x0055CFD0 checks the direct cache before testing pack residency. A cache hit is returned
         // as is, even for include_unloaded == false; nothing is written back on that path.
         auto* const cache = reinterpret_cast<info**>(0x00A8F208);
@@ -217,10 +225,19 @@ namespace hyper
             }
         }
 
-        // Native, when default_if_not_found is nonzero and 0x00A8FFB0 is still null, executes
-        // `MOV [0x00000000], EAX` (0x55D0F3) and then returns 0. The project assumes a default was
-        // installed and returns nullptr instead of writing through null: a deliberate divergence.
-        return default_if_not_found ? default_texture : nullptr;
+        if (default_if_not_found)
+        {
+            if (auto* fallback = default_texture)
+            {
+                return fallback;
+            }
+
+            // A callback may have cleared the default during the lookup.
+            // Key zero reaches the native failure without repeating the search.
+            using lookup_fn = info*(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t);
+            return call_function<lookup_fn>(0x0055CFD0)(0u, 1u, 0u);
+        }
+        return nullptr;
     }
 
     auto texture::get_texture_page_range(std::uint32_t key, std::int32_t bucket) -> texture::page_range*
