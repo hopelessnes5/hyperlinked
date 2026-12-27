@@ -1715,9 +1715,15 @@ namespace hyper
     {
         BENCHMARK();
 
-        section.unactivated_frame_count = global::frame_counter;
-
-        loader::unload_chunks(section.memory, section.loaded_size);
+        section.unactivated_frame_count = 0u;
+        const auto frame = global::frame_counter;
+        auto& unloading = *reinterpret_cast<volatile std::uint8_t*>(0x00A8FF24);
+        unloading = 1u;
+        void* memory = section.memory;
+        const auto size = section.loaded_size;
+        section.unactivated_frame_count = frame;
+        call_function<void(__cdecl*)(void*, size_t, streamer::section*)>(0x006A83A0)(memory, size, &section);
+        unloading = 0u;
 
         this->activated_section_count--;
 
@@ -1725,7 +1731,7 @@ namespace hyper
 
         this->unload_section(section);
 
-        this->notify_section_activation(section.number, false);
+        this->notify_section_activation(static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(section.number))), false);
     }
 
     void streamer::unjettison_sections()
