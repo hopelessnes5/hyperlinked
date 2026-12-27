@@ -138,11 +138,49 @@ namespace hyper
             {
                 return nullptr;
             }
-            using search = texture::index_entry*(__cdecl*)(std::uint32_t, texture::index_entry*,
-                std::uint32_t, std::uint32_t, std::uint32_t);
-            const auto* entry = call_function<search>(0x00558360)(key, header->texture_index_entry_table,
-                source.textures_count, 0, sizeof(texture::index_entry));
-            return entry != nullptr ? entry->texture : nullptr;
+            const auto count = static_cast<std::int32_t>(source.textures_count);
+            if (count <= 0)
+            {
+                return nullptr;
+            }
+
+            // The native midpoint adds signed indices in 32 bits. Preserve
+            // the exceptional overflow path in the original search.
+            if (count > 0x40000000)
+            {
+                using search = texture::index_entry*(__cdecl*)(std::uint32_t, texture::index_entry*,
+                    std::uint32_t, std::uint32_t, std::uint32_t);
+                const auto* entry = call_function<search>(0x00558360)(key, header->texture_index_entry_table,
+                    source.textures_count, 0u, sizeof(texture::index_entry));
+                return entry ? entry->texture : nullptr;
+            }
+
+            auto* entries = header->texture_index_entry_table;
+            std::int32_t first = 0;
+            std::int32_t last = count - 1;
+            while (first <= last)
+            {
+                const auto middle = (first + last) / 2;
+                const auto candidate = entries[middle].key;
+                if (key < candidate)
+                {
+                    last = middle - 1;
+                }
+                else if (key > candidate)
+                {
+                    first = middle + 1;
+                }
+                else
+                {
+                    auto found = middle;
+                    while (found > 0 && entries[found - 1].key == key)
+                    {
+                        --found;
+                    }
+                    return entries[found].texture;
+                }
+            }
+            return nullptr;
         }
 
         // 0x0055CBF0 repeats the bucket check for each pack, even after the outer lookup.
