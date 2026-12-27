@@ -261,38 +261,50 @@ namespace hyper
             rendering_model& model = world_renderer::rendering_models_[world_renderer::rendering_model_count_];
 
             model.base_texture_info = textures[0];
-            model.diffuse_texture_info = textures[0];
-            model.normal_texture_info = textures[1];
-            model.height_texture_info = textures[2];
-            model.specular_texture_info = textures[3];
-            model.opacity_texture_info = textures[4];
-            model.d3d9_diffuse_texture = model.diffuse_texture_info->pinfo->texture;
-            model.d3d9_normal_texture = model.normal_texture_info->pinfo->texture;
-            model.d3d9_height_texture = model.height_texture_info->pinfo->texture;
-            model.d3d9_specular_texture = model.specular_texture_info->pinfo->texture;
-            model.d3d9_opacity_texture = model.opacity_texture_info->pinfo->texture;
-            model.render_bits = model.base_texture_info->pinfo->state;
+            model.render_bits = textures[0]->pinfo->state;
+            model.d3d9_diffuse_texture = textures[0]->pinfo->texture;
+            model.d3d9_normal_texture = textures[1]->pinfo->texture;
+            model.d3d9_height_texture = textures[2]->pinfo->texture;
+            model.d3d9_specular_texture = textures[3]->pinfo->texture;
+            model.d3d9_opacity_texture = textures[4]->pinfo->texture;
+            model.render_bits.wants_auxiliary_textures = true;
             model.light_context = context;
             model.light_material = material;
             model.solid = solid;
             model.mesh.entry = &entry;
             model.blending_matrices = blend_trs;
             model.local_to_world = trs;
-            model.is_tri_stripped = false;
+            // The original clears the full four-byte slot at +0x20.
+            ::memset(&model.is_tri_stripped, 0, sizeof(std::uint32_t));
             model.flags = flags;
             model.effect = effect;
             model.null = nullptr;
             model.negative_one = -1.0f;
             model.blend_data = pca;
             model.use_low_lod = effect->has_low_lod_technique() && (flags & draw_flags::use_low_lod) != 0u;
-            model.render_bits.wants_auxiliary_textures = true;
+            model.diffuse_texture_info = textures[0];
+            model.normal_texture_info = textures[1];
+            model.height_texture_info = textures[2];
+            model.specular_texture_info = textures[3];
+            model.opacity_texture_info = textures[4];
 
             world_renderer::compute_sort_key(model);
 
             rendering_order& order = world_renderer::rendering_orders_[world_renderer::rendering_model_count_];
 
-            order.model_index = world_renderer::rendering_model_count_++;
+            order.model_index = world_renderer::rendering_model_count_;
             order.sort_flags = model.sort_flags;
+            if (world_renderer::some_value_00A65240 == -1)
+            {
+                world_renderer::some_value_00A65240 = 0;
+                world_renderer::some_value_00AB0BE8 = 1u;
+            }
+            else
+            {
+                ++world_renderer::some_value_00AB0BE8;
+            }
+            world_renderer::some_value_00AB0BEC += entry.index_count;
+            ++world_renderer::rendering_model_count_;
         }
     }
 
@@ -354,11 +366,10 @@ namespace hyper
 
             if (model.base_texture_info->apply_alpha_sorting != 0u)
             {
-                const view::instance& view = hyper::view::instance::views[render_target::current->view_id];
-
-                float depth = view.get_screen_depth(entry->bbox_min, entry->bbox_max, model.local_to_world);
-
-                model.sort_flags = static_cast<std::int32_t>(math::float_bits(depth)) | super_sort_flag;
+                // 0x00714820 returns a converted integer depth in EAX.
+                using depth_fn = std::int32_t(__cdecl*)(std::uint32_t, const geometry::mesh_entry*, const matrix4x4*);
+                const auto depth = call_function<depth_fn>(0x00714820)(0u, entry, model.local_to_world);
+                model.sort_flags = depth | super_sort_flag;
             }
             else
             {
