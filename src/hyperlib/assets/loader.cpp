@@ -38,9 +38,12 @@ namespace hyper
 
     void loader::verify_chunk_integrity(chunk* block, size_t size, std::uint32_t depth)
     {
-        if (++depth > 10u)
+        ++depth;
+        if (static_cast<std::int32_t>(depth) > 10)
         {
-            HYPER_FAIL("Chunks are internally corrupted! Exceeding maximum recursive depth!");
+            // Preserve the executable's failure path without a C++ null write.
+            using split_fn = size_t(__cdecl*)(bool, chunk*, size_t, void*, size_t, std::uint32_t);
+            return call_function<split_fn>(0x00699420)(count_temp, block, size, dst, dst_offset, depth - 1u);
         }
 
         const chunk* end = reinterpret_cast<const chunk*>(reinterpret_cast<uintptr_t>(block) + size);
@@ -86,15 +89,16 @@ namespace hyper
             HYPER_FAIL("Chunks are internally corrupted! Exceeding maximum recursive depth!");
         }
 
-        const chunk* end = reinterpret_cast<chunk*>(reinterpret_cast<uintptr_t>(block) + size);
+        const uintptr_t end = reinterpret_cast<uintptr_t>(block) + size;
 
-        for (chunk* curr = block; curr < end; curr = curr->end())
+        for (chunk* curr = block; reinterpret_cast<uintptr_t>(curr) < end; curr = curr->end())
         {
-            bool is_temp = curr->id() == block_id::texture_pack_vram && loader::split_vram_data;
+            const auto raw_split = *reinterpret_cast<volatile const std::uint32_t*>(0x00A62B74);
+            const auto is_temp = curr->id() == block_id::texture_pack_vram ? static_cast<std::uint8_t>(raw_split) : 0u;
 
             if (is_temp == count_temp)
             {
-                std::uint32_t diff = static_cast<std::uint32_t>((reinterpret_cast<uintptr_t>(curr) - (reinterpret_cast<uintptr_t>(dst) + dst_offset)) & 0x7F);
+                std::uint32_t diff = static_cast<std::uint32_t>((reinterpret_cast<uintptr_t>(curr) - dst_offset) & 0x7F);
 
                 if (diff != 0u && diff <= 8u)
                 {
@@ -103,7 +107,9 @@ namespace hyper
 
                 if (dst != nullptr && diff != 0u)
                 {
-                    *reinterpret_cast<chunk*>(reinterpret_cast<uintptr_t>(dst) + dst_offset) = chunk(block_id::empty, diff - 8u);
+                    auto* header = reinterpret_cast<std::uint32_t*>(reinterpret_cast<uintptr_t>(dst) + dst_offset);
+                    header[1] = diff - 8u;
+                    header[0] = 0u;
 
                     ::memset(reinterpret_cast<char*>(dst) + dst_offset + sizeof(chunk), 0x11, diff - 8u);
                 }
@@ -117,7 +123,20 @@ namespace hyper
                 {
                     if (dst != nullptr)
                     {
-                        ::memcpy(reinterpret_cast<char*>(dst) + dst_offset, curr, curr->size() + sizeof(chunk));
+                        // The EXE copies forward, including for overlapping ranges.
+                        auto* target = reinterpret_cast<std::uint8_t*>(dst) + dst_offset;
+                        const auto* source = reinterpret_cast<const std::uint8_t*>(curr);
+                        const auto bytes = curr->size() + sizeof(chunk);
+                        for (size_t i = 0; i < bytes / 4u; ++i)
+                        {
+                            std::uint32_t word;
+                            ::memcpy(&word, source + i * 4u, sizeof(word));
+                            ::memcpy(target + i * 4u, &word, sizeof(word));
+                        }
+                        for (size_t i = bytes & ~size_t(3u); i < bytes; ++i)
+                        {
+                            target[i] = source[i];
+                        }
                     }
 
                     dst_offset += curr->size() + sizeof(chunk);

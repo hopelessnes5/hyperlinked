@@ -28,19 +28,19 @@
   "current": {
     "done": [
       212,
-      331
+      332
     ],
     "partial": [
-      55,
-      331
+      56,
+      332
     ],
     "studied": [
       7,
-      331
+      332
     ],
     "unknown": [
       57,
-      331
+      332
     ]
   },
   "groups": {
@@ -55,7 +55,7 @@
       ],
       "Ресурсы": [
         17,
-        30
+        31
       ],
       "Рендер": [
         40,
@@ -88,8 +88,8 @@
         6
       ],
       "Ресурсы": [
-        3,
-        30
+        4,
+        31
       ],
       "Рендер": [
         14,
@@ -123,7 +123,7 @@
       ],
       "Ресурсы": [
         0,
-        30
+        31
       ],
       "Рендер": [
         4,
@@ -157,7 +157,7 @@
       ],
       "Ресурсы": [
         10,
-        30
+        31
       ],
       "Рендер": [
         24,
@@ -220,6 +220,7 @@
       "0x0045DC80 · world_anim::tree_pool::dealloc_tree · Только адрес",
       "0x0055A100 · texture::get_texture_page_range · Только адрес",
       "0x0055CFD0 · texture::get_texture_info · Частично",
+      "0x00699420 · SplitTempPermChunks · Частично",
       "0x00699320 · CallChunkLoader · Только адрес",
       "0x006997A0 · loader::set_delayed_resource_callback · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
@@ -1493,7 +1494,7 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "409bb3bf0992166a1b73be2581dc474fadbc0770",
+      "commit": "fcc50cc9e760377d67b9eaacdc4e1f5b4aa6ac0b",
       "values": {
         "done": [
           212,
@@ -2462,6 +2463,15 @@
       "name": "Резервные данные атрибута освещения",
       "status": "unknown",
       "source": "src/hyperlib/renderer/time_of_day.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x00699420",
+      "group": "Ресурсы",
+      "module": "loader",
+      "name": "SplitTempPermChunks",
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp"
     },
     {
       "image": "NFSC",

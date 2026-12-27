@@ -705,6 +705,14 @@
       "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
     },
     {
+      "address": "0x00699420",
+      "name": "SplitTempPermChunks",
+      "subsystem": "Ресурсы",
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp",
+      "note": "Отступ 0x00699480 зависит от исходного адреса и выходного смещения, глубина сравнивается как знаковая. Выход за предел глубины передан EXE. Остаётся проверить повторные чтения полей при пересекающихся областях и прямое копирование."
+    },
+    {
       "address": "0x00698FB0",
       "name": "fast_mem::emergency_initialization",
       "subsystem": "Память",
