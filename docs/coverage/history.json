@@ -28,19 +28,19 @@
   "current": {
     "done": [
       213,
-      335
+      336
     ],
     "partial": [
-      58,
-      335
+      59,
+      336
     ],
     "studied": [
       7,
-      335
+      336
     ],
     "unknown": [
       57,
-      335
+      336
     ]
   },
   "groups": {
@@ -55,7 +55,7 @@
       ],
       "Ресурсы": [
         18,
-        34
+        35
       ],
       "Рендер": [
         40,
@@ -88,8 +88,8 @@
         6
       ],
       "Ресурсы": [
-        6,
-        34
+        7,
+        35
       ],
       "Рендер": [
         14,
@@ -123,7 +123,7 @@
       ],
       "Ресурсы": [
         0,
-        34
+        35
       ],
       "Рендер": [
         4,
@@ -157,7 +157,7 @@
       ],
       "Ресурсы": [
         10,
-        34
+        35
       ],
       "Рендер": [
         24,
@@ -226,6 +226,7 @@
       "0x006A83A0 · loader::unload_chunks · Только адрес",
       "0x006AD870 · EndianSwapChunksIfNeeded · Частично",
       "0x00557F30 · PostLoadFixup · Частично",
+      "0x0070FB60 · FixupTablesPlat · Частично",
       "0x006AD8F0 · LoadChunks · Частично",
       "0x006ADBC0 · LoadTempPermChunks · Частично",
       "0x006B68D0 · loader::service_resource_loading · Только адрес",
@@ -1496,7 +1497,7 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "d3b049d027855f6e4cabd28c4420a12aa58ffdeb",
+      "commit": "5b43150360c36fdca61c984e654ee3cb63c5c85d",
       "values": {
         "done": [
           213,
@@ -2562,6 +2563,15 @@
       "group": "Ресурсы",
       "module": "loader",
       "name": "PostLoadFixup",
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x0070FB60",
+      "group": "Ресурсы",
+      "module": "loader",
+      "name": "FixupTablesPlat",
       "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp"
     },

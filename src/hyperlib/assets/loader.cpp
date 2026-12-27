@@ -242,8 +242,7 @@ namespace hyper
         auto& animations = *reinterpret_cast<volatile std::uint32_t*>(0x00A8FFA0);
         if (disabled == 0u && (solids != 0u || textures != 0u))
         {
-            // 0x00557F4B calls the complete game table update before clearing flags.
-            call_function<void(__cdecl*)()>(0x0070FB60)();
+            loader::fixup_tables_plat();
             solids = 0u;
             textures = 0u;
             animations = 0u;
@@ -252,17 +251,22 @@ namespace hyper
 
     void loader::fixup_tables_plat()
     {
-        // #TODO this should be made better (via static/on-startup registration)
+        // 0x0070FB60 hashes each original string and looks it up before
+        // publishing the corresponding pointer. Both helpers stay native.
+        using hash_fn = std::uint32_t(__cdecl*)(const char*);
+        using lookup_fn = texture::info*(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t);
+        const auto hash = call_function<hash_fn>(0x00471050);
+        const auto lookup = call_function<lookup_fn>(0x0055CFD0);
+        const auto find = [hash, lookup](uintptr_t address)
+        {
+            return lookup(hash(reinterpret_cast<const char*>(address)), 0u, 0u);
+        };
 
-        texture::rvm_texture = texture::get_texture_info(hashing::bin_const("RVM"), false, false);
-
-        texture::rvm_mask_texture = texture::get_texture_info(hashing::bin_const("RVM_MASK"), false, false);
-
-        texture::pip_mask_texture = texture::get_texture_info(hashing::bin_const("PIP_MASK"), false, false);
-
-        texture::white_16x16_no_alpha_texture = texture::get_texture_info(hashing::bin_const("WHITE16X16_NOALPHA"), false, false);
-
-        texture::info* ghost = texture::get_texture_info(hashing::bin_const("GHOSTCAR"), false, false);
+        texture::rvm_texture = find(0x009E8888);
+        texture::rvm_mask_texture = find(0x009E887C);
+        texture::pip_mask_texture = find(0x009D72EC);
+        texture::white_16x16_no_alpha_texture = find(0x009E8868);
+        texture::info* ghost = find(0x009E81DC);
 
         for (size_t i = 0u; i < texture::ghost_car_textures.length(); ++i)
         {

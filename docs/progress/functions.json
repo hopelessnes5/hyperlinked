@@ -788,7 +788,15 @@
       "subsystem": "Ресурсы",
       "status": "partial",
       "source": "src/hyperlib/assets/loader.cpp",
-      "note": "0x00557F30 проверяет флаги A8FF94/98/9C как DWORD, вызывает 0070FB60 и затем обнуляет три DWORD. При disabled=0x100 игра пропускает обновление. Полная обработка таблиц пока остаётся в EXE."
+      "note": "0x00557F30 проверяет флаги A8FF94/98/9C как DWORD, обновляет таблицы и затем обнуляет три DWORD. При disabled=0x100 игра пропускает обновление. Тело 0070FB60 перенесено в fixup_tables_plat, hash и поиск текстуры остаются в EXE."
+    },
+    {
+      "address": "0x0070FB60",
+      "name": "FixupTablesPlat",
+      "subsystem": "Ресурсы",
+      "status": "partial",
+      "source": "src/hyperlib/assets/loader.cpp",
+      "note": "Последовательно вычисляет пять ключей через 00471050, вызывает 0055CFD0 с двумя нулевыми флагами и обновляет RVM, RVM_MASK, PIP_MASK, WHITE16X16_NOALPHA и пять указателей GHOSTCAR. Оба вызываемых помощника остаются в EXE."
     },
     {
       "address": "0x006AD8F0",
