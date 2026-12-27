@@ -1967,17 +1967,17 @@
       "address": "0x007A2A90",
       "name": "TrackStreamer::JettisonSection",
       "subsystem": "Стриминг",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Перенос в список отложенных и удаление из текущего списка."
+      "note": "0x007A2AE0 очищает currently_visible и 0x007A2AF2 сдвигает последующие записи, сохраняя порядок и старое значение за концом списка. Например, удаление B из [A,B,C,D] даёт [A,C,D,D], а не [A,D,C]. Путь отсутствующей в списке секции остаётся неполным: EXE ищет без ограничения длиной."
     },
     {
       "address": "0x007A2B30",
       "name": "TrackStreamer::JettisonLeastImportantSection",
       "subsystem": "Стриминг",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp",
-      "note": "Выбор кандидата на исключение по приоритетам игроков."
+      "note": "Известны расхождения: 0x007A2B36 копирует A996F0 в B74204 даже при пустом списке, EXE не отказывает при jettisoned_section_count=64, использует знаковый счётчик и приоритет, а также отдельное условие для секции 2300. Нужна повторная сверка всего выбора."
     },
     {
       "address": "0x007A2D50",

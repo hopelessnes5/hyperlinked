@@ -1196,14 +1196,19 @@ namespace hyper
             this->unload_section(section);
         }
 
+        section.currently_visible = false;
+
         for (std::uint32_t i = 0; i < this->current_section_count; ++i)
         {
             if (&section == this->current_sections[i])
             {
-                this->current_sections[i] = this->current_sections[--this->current_section_count];
-#if defined(_DEBUG)
-                this->current_sections[this->current_section_count] = nullptr;
-#endif
+                // 0x007A2AF2 shifts subsequent entries left and leaves the
+                // former last slot untouched outside the shortened range.
+                for (std::uint32_t j = i; j + 1u < this->current_section_count; ++j)
+                {
+                    this->current_sections[j] = this->current_sections[j + 1u];
+                }
+                --this->current_section_count;
                 break;
             }
         }

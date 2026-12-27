@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      215,
+      213,
       331
     ],
     "partial": [
-      52,
+      54,
       331
     ],
     "studied": [
@@ -74,7 +74,7 @@
         9
       ],
       "Стриминг": [
-        64,
+        62,
         68
       ]
     },
@@ -108,7 +108,7 @@
         9
       ],
       "Стриминг": [
-        2,
+        4,
         68
       ]
     },
@@ -312,6 +312,8 @@
       "0x0079DC60 · track_path::manager::find_zone · Только адрес",
       "0x0079EA00 · TrackStreamer::AllocateSectionMemory · Частично",
       "0x007A2390 · track_path::manager::enable_barriers · Только адрес",
+      "0x007A2A90 · TrackStreamer::JettisonSection · Частично",
+      "0x007A2B30 · TrackStreamer::JettisonLeastImportantSection · Частично",
       "0x007A8880 · VisibleSectionManager::Loader · Частично"
     ]
   },
@@ -1490,7 +1492,7 @@
     },
     {
       "date": "2026-12-27",
-      "commit": "6aea3ce3659d4671b0eb1cb3cfd96f3bc5c49642",
+      "commit": "f03e9e51b8231758024d3cab4fc944688cf1d386",
       "values": {
         "done": [
           215,
@@ -3924,7 +3926,7 @@
       "group": "Стриминг",
       "module": "streamer",
       "name": "TrackStreamer::JettisonSection",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp"
     },
     {
@@ -3933,7 +3935,7 @@
       "group": "Стриминг",
       "module": "streamer",
       "name": "TrackStreamer::JettisonLeastImportantSection",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/streamer/streamer.cpp"
     },
     {
