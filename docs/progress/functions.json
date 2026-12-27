@@ -1628,8 +1628,9 @@
       "address": "0x0079AFA0",
       "name": "GrandSceneryCullInfo::StuffScenery",
       "subsystem": "Рендер",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Обход first_draw_info..current_draw_info, выбор include/exclude, low-quality фильтры, маппинг instance_flags в draw_flags, shadow-caster блоки, render через 00729320 и учёт 0073A4B0. Сверено по листингу 0x0079AFA0 (ev_22a2ff0d...), независимое ревью PASS. Исправлены: присваивание include с приоритетом envmap_shadow > shadow casters > chopped > reflect; exclude_chopped_roads только else-if к include_chopped_roads; динамический свет строго < 22500; при отказе malloc рендер пропускается, но count_scenery_submission вызывается; успешный setup_light_context очищает always_facing. Остаются: count_scenery_submission проверяет solid==nullptr; при local_world==nullptr передаётся identity вместо 0; глобал 00B69C04 не моделируется."
     },
     {
       "address": "0x0079B970",
@@ -1807,15 +1808,17 @@
       "address": "0x0079FA60",
       "name": "draw_a_scenery",
       "subsystem": "Рендер",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Выбор модели/отсечение/блики: precull-фильтр, отбраковка размеров до 1 пикселя, поправка visible_further, пороги видов, выбор модели C по poly_count/дистанции/плотности, ветка ветра, commit_scenery и commit_scenery_flares. Сверено по листингу 0x0079FA60 (ev_9126da01...), независимое ревью PASS. Исправлено: AABB 00559BD0 вызывается только при входном state==partial, outside после проверки даёт выход, входящий outside не отбрасывается. Отличия: возврат bool против нативного void (результат не используется); is_preculled проверяет границы/nullptr preculler_infos; проверка ёмкости до выделения матрицы кадра (в EXE выделение предшествует проверке лимита)."
     },
     {
       "address": "0x0079FDB0",
       "name": "tree_cull",
       "subsystem": "Рендер",
-      "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Обход дерева с наследованием visible_state: знаковый int16 child_count, отрицательный индекс потомка как узел, неотрицательный как индекс объекта, повторная проверка AABB только для partial. Сверено по листингу 0x0079FDB0 (ev_a4abf71d...), независимое ревью PASS. Защитное отличие: стек 512 записей против нативных 64; при корректном дереве (<=10 детей, глубина <64) поведение совпадает; cull_view дополнительно проверяет непустоту tree_nodes."
     },
     {
       "address": "0x007A00F0",
@@ -2051,7 +2054,8 @@
       "name": "do_culling",
       "subsystem": "Рендер",
       "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Три прохода, диапазоны draw_info и накопление checksum сверены с листингом (ev_1858b151...), независимое ревью: эквивалентно для нормальных данных. Не доказаны: scenery_checksum против 0046CAD0, x87-точность mode 3, truncate_to_int32 против 0087EAC0 на NaN/Inf/переполнении, ранние возвраты preculler_cell без побочного эффекта."
     },
     {
       "address": "0x007A5530",

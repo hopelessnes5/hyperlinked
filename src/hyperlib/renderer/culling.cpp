@@ -177,39 +177,39 @@ namespace hyper
 
         if ((pass_flags & prepass_flags::add_draw_flag_0x1000) != 0)
         {
-            initial |= draw_flags::some_flag_0x1000;
+            initial = draw_flags::some_flag_0x1000;
         }
 
         if ((pass_flags & prepass_flags::include_reflect_in_ocean) != 0)
         {
-            include |= draw_flags::reflect_in_ocean;
+            include = draw_flags::reflect_in_ocean;
         }
-        
+
         if ((pass_flags & prepass_flags::include_rear_view) != 0)
         {
             initial |= draw_flags::rear_view_drawn;
         }
-        
+
+        // Native assigns the include mask: the last matching prepass flag wins.
         if ((pass_flags & prepass_flags::include_chopped_roads) != 0)
         {
-            include |= draw_flags::chopped_roadway;
+            include = draw_flags::chopped_roadway;
+        }
+        else if ((pass_flags & prepass_flags::exclude_chopped_roads) != 0)
+        {
+            exclude = draw_flags::chopped_roadway;
         }
 
-        if ((pass_flags & prepass_flags::exclude_chopped_roads) != 0)
-        {
-            exclude |= draw_flags::chopped_roadway;
-        }
-        
         if ((pass_flags & prepass_flags::include_any_shadow_casters) != 0)
         {
-            include |= draw_flags::cast_shadows;
+            include = draw_flags::cast_shadows;
         }
-        
+
         if ((pass_flags & prepass_flags::exclude_high_quality) != 0)
         {
             exclude |= draw_flags::high_quality;
         }
-        
+
         if ((pass_flags & prepass_flags::include_envmap_shadows) != 0)
         {
             include = draw_flags::envmap_shadow;
@@ -329,6 +329,7 @@ namespace hyper
                         const matrix4x4* local_world = draw_info->matrix;
 
                         const light::context::dynamic* context = nullptr;
+                        bool skip_render = false;
 
                         if (local_world == nullptr)
                         {
@@ -342,7 +343,8 @@ namespace hyper
 
                                 float distance = (local_world->row(3u).as_vector3() - cam_position).sqr_magnitude();
 
-                                if (distance <= max_distance)
+                                // Native takes the dynamic lighting path only when the squared distance is strictly below the threshold.
+                                if (distance < max_distance)
                                 {
                                     light::context::dynamic* lighting = frame_pool::instance.malloc<light::context::dynamic>();
 
@@ -351,6 +353,12 @@ namespace hyper
                                         light_renderer::setup_light_context(*lighting, light::shaper_rigorous::scenery, local_world, &cam_matrix, &cam_position, &view);
 
                                         context = lighting;
+                                        render &= ~draw_flags::always_facing;
+                                    }
+                                    else
+                                    {
+                                        // A failed lighting allocation skips submission but still updates the statistics.
+                                        skip_render = true;
                                     }
                                 }
                                 else
@@ -360,7 +368,11 @@ namespace hyper
                             }
                         }
 
-                        view.render(*model, local_world, context, render, nullptr, nullptr);
+                        if (!skip_render)
+                        {
+                            view.render(*model, local_world, context, render, nullptr, nullptr);
+                        }
+
                         count_scenery_submission(view.id, *model);
                     }
                 }
@@ -821,13 +833,14 @@ namespace hyper
             return false;
         }
 
+        // Native tests the incoming state against partial only. Outside is not re-tested here.
         if (state == visible_state::partial)
         {
             state = cull_info.view->get_visible_state_sb(instance.bbox_min, instance.bbox_max, nullptr);
-        }
-        if (state == visible_state::outside)
-        {
-            return false;
+            if (state == visible_state::outside)
+            {
+                return false;
+            }
         }
 
         auto& info = pack.infos[instance.scenery_info_number];
