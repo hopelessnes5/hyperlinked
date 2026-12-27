@@ -1085,8 +1085,9 @@
       "address": "0x00727780",
       "name": "CreateRenderingStrip",
       "subsystem": "Рендер",
-      "status": "done",
-      "source": "src/hyperlib/renderer/world_renderer.cpp"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/world_renderer.cpp",
+      "note": "0x00727816 записывает DWORD 1 в поле полосы, затем 0x00727904 добавляет vertex_count к AB0BEC после записи очереди. При отрицательном числе моделей и нулевом effect оригинал и C++ пока расходятся."
     },
     {
       "address": "0x00727930",

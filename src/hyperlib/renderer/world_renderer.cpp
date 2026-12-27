@@ -317,38 +317,41 @@ namespace hyper
             rendering_model& model = world_renderer::rendering_models_[world_renderer::rendering_model_count_];
 
             model.base_texture_info = texture;
-            model.diffuse_texture_info = texture;
-            model.normal_texture_info = texture;
-            model.height_texture_info = texture;
-            model.specular_texture_info = texture;
-            model.opacity_texture_info = texture;
+            model.render_bits = texture->pinfo->state;
             model.d3d9_diffuse_texture = texture->pinfo->texture;
             model.d3d9_normal_texture = texture->pinfo->texture;
             model.d3d9_height_texture = texture->pinfo->texture;
             model.d3d9_specular_texture = texture->pinfo->texture;
             model.d3d9_opacity_texture = texture->pinfo->texture;
-            model.render_bits = texture->pinfo->state;
+            model.render_bits.wants_auxiliary_textures = true;
             model.light_context = context;
             model.light_material = material;
             model.solid = nullptr;
             model.mesh.strip = &strip;
             model.blending_matrices = nullptr;
             model.local_to_world = trs;
-            model.is_tri_stripped = true;
+            const std::uint32_t strip_flag = 1u;
+            ::memcpy(&model.is_tri_stripped, &strip_flag, sizeof(strip_flag));
             model.flags = flags;
             model.effect = effect;
             model.null = nullptr;
             model.negative_one = -1.0f;
             model.blend_data = nullptr;
             model.use_low_lod = effect->has_low_lod_technique() && (flags & draw_flags::use_low_lod) != 0u;
-            model.render_bits.wants_auxiliary_textures = true;
+            model.diffuse_texture_info = texture;
+            model.normal_texture_info = texture;
+            model.height_texture_info = texture;
+            model.specular_texture_info = texture;
+            model.opacity_texture_info = texture;
 
             world_renderer::compute_sort_key(model);
 
             rendering_order& order = world_renderer::rendering_orders_[world_renderer::rendering_model_count_];
 
-            order.model_index = world_renderer::rendering_model_count_++;
+            order.model_index = world_renderer::rendering_model_count_;
             order.sort_flags = model.sort_flags;
+            world_renderer::some_value_00AB0BEC += strip.vertex_count;
+            ++world_renderer::rendering_model_count_;
         }
     }
 
