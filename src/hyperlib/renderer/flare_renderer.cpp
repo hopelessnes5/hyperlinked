@@ -18,7 +18,6 @@ namespace hyper
     namespace
     {
         auto& failed_reservations = *reinterpret_cast<std::uint32_t*>(0x00B42EF8);
-        auto& native_flare_count = *reinterpret_cast<std::uint32_t*>(0x00B42EFC);
         auto& native_flare_mask = *reinterpret_cast<std::uint32_t*>(0x00B42F00);
         auto& blink_states = *reinterpret_cast<std::uint32_t(*)[4]>(0x00B42F08);
         auto& blink_times = *reinterpret_cast<float(*)[4]>(0x00B4CF98);
@@ -37,8 +36,6 @@ namespace hyper
     }
 
     bool flare_renderer::flare_pool_inited_ = false;
-
-    std::uint32_t flare_renderer::active_flare_count_ = 0u;
 
     std::uint32_t flare_renderer::flare_texture_keys_[5] {
         hashing::bin_const("HEADLIGHTFLAREINNER"),
@@ -192,20 +189,25 @@ namespace hyper
         }
     }
 
+    // 0x0073A120: CMP ECX,0x12C / JNZ rejects only an exact count of 300 before
+    // writing the mask and returning the slot at 0x00B43830 + count*0x30. Any other
+    // value, including a corrupted count above 300, writes at that index; the raw
+    // address arithmetic below preserves that path instead of clamping to the pool.
     auto flare_renderer::get_next_flare(std::uint32_t mask) -> flare::instance*
     {
         std::uint32_t& count = flare_renderer::active_flare_count_;
 
-        if (count < std::size(flare_renderer::flare_pool_))
+        if (count == 300u)
         {
-            flare_renderer::flare_bits_[count] = mask;
-
-            return &flare_renderer::flare_pool_[count++];
+            ++failed_reservations;
+            return nullptr;
         }
 
-        // Count failed reservations at the capacity of the project's expanded pool.
-        ++failed_reservations;
-        return nullptr;
+        reinterpret_cast<std::uint32_t*>(0x00B42988)[count] = mask;
+
+        auto* const slot = reinterpret_cast<flare::instance*>(0x00B43830) + count;
+        ++count;
+        return slot;
     }
 
     void flare_renderer::remove_current_flare()
@@ -245,8 +247,9 @@ namespace hyper
     // reservation counter (0x00B42EF8) and the native counter/mask (0x00B42EFC/0x00B42F00).
     // Evidence: ev_c0439a85fec94b1e2a60afbefe915cdb1f8aff7fd355d0d5d9c83db396e0b598 (instructions
     // 0x73A1F0..0x73A2EB, 252 bytes, caller 0x73A3B0); thresholds 0.5f/0.4f/0.45f/0.33f.
-    // The project additionally clears its expanded 1000-slot pool state (active_flare_count_,
-    // flare_mask_); native 0x0073A1F0 knows only the 300-slot pool. MSVC long double uses binary64,
+    // The failed counter, reservation count and native mask are the native globals
+    // 0x00B42EF8/0x00B42EFC/0x00B42F00; the project additionally clears its view flare_mask_
+    // bitset, which 0x0073A1F0 does not have. MSVC long double uses binary64,
     // including on x86. Native x87 precision, generated instructions, bit-exact match and
     // in-game behavior were not verified. No hook at 0x0073A1F0 beyond the project reset detour.
     void flare_renderer::reset()
@@ -270,11 +273,9 @@ namespace hyper
             }
         }
 
-        // The original reservation entry point still owns a separate 300-slot pool.
         failed_reservations = 0u;
-        native_flare_count = 0u;
-        native_flare_mask = 0u;
         flare_renderer::active_flare_count_ = 0u;
+        native_flare_mask = 0u;
         flare_renderer::flare_mask_.clear();
     }
 

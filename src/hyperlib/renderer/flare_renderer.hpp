@@ -68,8 +68,6 @@ namespace hyper
     private:
         static bool flare_pool_inited_;
 
-        static std::uint32_t active_flare_count_;
-
         static std::uint32_t flare_texture_keys_[5];
 
         static bitset<static_cast<size_t>(view_id::count)> flare_mask_;
@@ -78,9 +76,13 @@ namespace hyper
 
         static array<flare::params*, static_cast<size_t>(flare::type::count) * 2u> flare_params_;
 
-        static inline flare::instance flare_pool_[1000]{};
+        // 0x0073A120 reserves from the native 300-slot pool at 0x00B43830 with
+        // parallel 32-bit view masks at 0x00B42988. The count is 0x00B42EFC.
+        static inline auto& active_flare_count_ = *reinterpret_cast<std::uint32_t*>(0x00B42EFC);
 
-        static inline std::uint32_t flare_bits_[1000]{};
+        static inline auto& flare_pool_ = *reinterpret_cast<flare::instance(*)[300]>(0x00B43830);
+
+        static inline auto& flare_bits_ = *reinterpret_cast<std::uint32_t(*)[300]>(0x00B42988);
     };
 
     ASSERT_SIZE(flare_vertex, 0x2C);

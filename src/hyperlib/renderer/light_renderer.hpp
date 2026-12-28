@@ -44,7 +44,7 @@ namespace hyper
 
         static void make_light_direction_from_angles(vector3& direction, float theta, float phi, float scale);
 
-        static void query_light_internal(query& query, query_helper& helper, const light::instance& light, const vector3& position);
+        static void query_light_internal(query& query, query_helper& helper, const light::instance& light, float position_x, float position_y, float position_z);
 
         static void update_irradiance(irradiance& radiance, const vector3& direction, const color& light_color);
 

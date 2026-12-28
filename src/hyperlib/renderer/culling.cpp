@@ -1090,7 +1090,10 @@ namespace hyper
             return;
         }
 
-        if (model == nullptr)
+        // 0x79A989 reads [model+0x30] once before the loop and skips only when it is
+        // null; it neither checks model itself nor re-reads solid per marker.
+        const geometry::solid* const solid = model->solid;
+        if (solid == nullptr)
         {
             return;
         }
@@ -1102,16 +1105,11 @@ namespace hyper
         matrix4x4 transform;
         create_transform(instance, &transform);
 
-        // 0x0055C0F0 walks the marker array; solid is re-read on every iteration.
+        // 0x0055C0F0 walks the marker array. The native per-marker gate tests the
+        // pointer at [solid+0xC] (used again at 0x79AA36 for the pivot): the project
+        // has no mapped pointer field there and keeps solid->pivot_matrix as the pivot.
         for (const auto* marker = model->next_position_marker(nullptr); marker != nullptr; marker = model->next_position_marker(marker))
         {
-            const geometry::solid* solid = model->solid;
-
-            if (solid == nullptr)
-            {
-                continue;
-            }
-
             auto* pool_flare = flare_renderer::get_next_flare(mask);
             if (pool_flare == nullptr)
             {
@@ -1163,6 +1161,9 @@ namespace hyper
             {
                 const double x = static_cast<double>(position.x) - transform.m41;
                 const double y = static_cast<double>(position.y) - transform.m42;
+                // 0x79AC20 stores the uni_directional flag before 0x79AC2C calls
+                // the 0x0046F690 normalization and before the direction is written.
+                pool_flare->flags = flare::flags::uni_directional;
                 const double length = std::sqrt(x * x + y * y);
                 if (length == 0.0)
                 {
@@ -1173,7 +1174,6 @@ namespace hyper
                     const double inverse = 1.0 / length;
                     pool_flare->direction = vector3(static_cast<float>(x * inverse), static_cast<float>(y * inverse), 0.0f);
                 }
-                pool_flare->flags = flare::flags::uni_directional;
             }
             else
             {

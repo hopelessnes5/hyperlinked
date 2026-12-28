@@ -161,7 +161,6 @@ namespace hyper
         constexpr float fallback_distance = 10000.0f;
         constexpr std::uintptr_t candidate_priority_offset = 0x24u;
         constexpr std::uintptr_t candidate_rejected_offset = 0x60u;
-        constexpr std::uintptr_t candidate_owner_offset = 0x40u;
         constexpr std::uintptr_t candidate_world_matrix_offset = 0x30u;
 
         struct queued_candidate
@@ -190,8 +189,11 @@ namespace hyper
         };
 
         // 0x0074A380 receives the candidate in ECX and the selected view in EAX.
-        const auto configure_headlight_camera = [&](camera& headlight_camera, std::uintptr_t candidate_address)
+        // It reads [view+0x40] and uses the result without a null check.
+        const auto configure_headlight_camera = [&](view::instance& headlight_view, std::uintptr_t candidate_address)
         {
+            camera* const headlight_camera = headlight_view.camera;
+
             // Candidate +0x30 points to a 4x4 native matrix. Only the three
             // vectors observed by 0x74A380 are read, as individual scalars.
             const auto& matrix_slot = *reinterpret_cast<const volatile std::uintptr_t*>(candidate_address + candidate_world_matrix_offset);
@@ -212,8 +214,8 @@ namespace hyper
             read_native(basis_address + 0x28u, up.z);
             read_native(basis_address + 0x24u, up.y);
 
-            float direction_scale = 0.0f;
-            read_native(headlight_direction_scale_address, direction_scale);
+            // 0x0074A40C, 0x0074A41A and 0x0074A426 each read the scale global.
+            const volatile float& direction_scale = *reinterpret_cast<const volatile float*>(headlight_direction_scale_address);
 
             // x87 reloads the rounded X product for both sums, and the
             // rounded Z product only for the target. Y stays on the stack.
@@ -245,43 +247,36 @@ namespace hyper
             // observed stores but may differ at the last rounded bits.
             math::create_look_at_matrix(eye, target, up, world_to_camera);
 
-            headlight_camera.set_camera_matrix(world_to_camera, 0.0f);
+            headlight_camera->set_camera_matrix(world_to_camera, 0.0f);
             const volatile auto& stop_updating = camera::stop_updating;
             if (!stop_updating)
             {
                 std::uint32_t zero = 0u;
                 // Native code clears the dword at camera+0x2E0, even though
                 // the project's named field there is narrower.
-                std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(&headlight_camera) + 0x2E0u), &zero, sizeof(zero));
+                std::memcpy(reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(headlight_camera) + 0x2E0u), &zero, sizeof(zero));
                 if (!stop_updating)
                 {
-                    headlight_camera.current_key.focal_distance = 0.0f;
+                    headlight_camera->current_key.focal_distance = 0.0f;
                 }
             }
-            headlight_camera.current_key.near_clip = 1.0f;
-            headlight_camera.current_key.far_clip = 100.0f;
+            headlight_camera->current_key.near_clip = 1.0f;
+            headlight_camera->current_key.far_clip = 100.0f;
             if (!stop_updating)
             {
-                headlight_camera.current_key.horizontal_fov = 0x390Au;
+                headlight_camera->current_key.horizontal_fov = 0x390Au;
             }
         };
 
         const auto update_from_candidate = [&](std::uint32_t slot, const queued_candidate& candidate)
         {
-            if (auto* headlight_camera = view_for_slot(slot).camera)
-            {
-                configure_headlight_camera(*headlight_camera, candidate.address);
-            }
+            // 0x0074A55B/0x0074A5D0 pass the fixed view without checking its camera.
+            configure_headlight_camera(view_for_slot(slot), candidate.address);
 
-            // The owner can change between selection and use. As in the native
-            // path, the caller must keep it alive throughout this operation.
-            std::uint32_t owner = 0u;
-            read_native(candidate.address + candidate_owner_offset, owner);
-            if (owner != 0u)
-            {
-                const auto* object = reinterpret_cast<const candidate_object*>(candidate.address);
-                set_candidate_color(slot, object->headlight_color());
-            }
+            // 0x0074A562/0x0074A5D7 call 0x007AE740, which reads [owner+0x14E4]
+            // without re-checking the owner that may have changed since selection.
+            const auto* object = reinterpret_cast<const candidate_object*>(candidate.address);
+            set_candidate_color(slot, object->headlight_color());
         };
 
         const auto update_fallback = [&](std::uint32_t slot)
@@ -306,23 +301,19 @@ namespace hyper
         read_native(candidates_address, retained_base);
         cursor = retained_base;
         read_native(candidate_count_address, candidate_count);
-        const bool has_candidate_array = retained_base != 0u;
 
         queued_candidate queued[2]{};
         std::uint32_t queued_count = 0u;
         std::uint32_t selected_count = 0u;
 
-        while (has_candidate_array && cursor != retained_base + 4u * candidate_count)
+        // 0x0074A50E compares the cursor with base+count*4; a null base with a
+        // nonzero count still enters the loop and reads the null address.
+        while (cursor != retained_base + 4u * candidate_count)
         {
             std::uint32_t candidate_address = 0u;
             read_native(cursor, candidate_address);
-            if (candidate_address == 0u)
-            {
-                read_native(candidate_count_address, candidate_count);
-                cursor += 4u;
-                continue;
-            }
 
+            // 0x0074A532 reads [candidate+0x24] without a null check.
             std::int32_t priority = 0;
             read_native(candidate_address + candidate_priority_offset, priority);
             if (priority < 2)

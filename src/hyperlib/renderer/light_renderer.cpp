@@ -318,7 +318,7 @@ namespace hyper
             const int count = -node->child_count;
             for (int i = 0; i < count && helper.light_hits < max_static_lights; ++i)
             {
-                light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], sample_position);
+                light_renderer::query_light_internal(query, helper, pack->lights[node->children[i]], sample_position.x, sample_position.y, sample_position.z);
             }
         }
 
@@ -328,7 +328,7 @@ namespace hyper
             {
                 for (const light::dynamic* light = pack->lights.begin(); light != nullptr && light != pack->lights.end(); light = light->next())
                 {
-                    light_renderer::query_light_internal(query, helper, *light, sample_position);
+                    light_renderer::query_light_internal(query, helper, *light, sample_position.x, sample_position.y, sample_position.z);
                 }
             }
         }
@@ -384,14 +384,14 @@ namespace hyper
         direction.z = phi_cos * scale;
     }
 
-    void light_renderer::query_light_internal(light_renderer::query& query, light_renderer::query_helper& helper, const light::instance& light, const vector3& position)
+    void light_renderer::query_light_internal(light_renderer::query& query, light_renderer::query_helper& helper, const light::instance& light, float position_x, float position_y, float position_z)
     {
         if (light.state == light::state::on)
         {
             // 0x007381A0 sums Z, Y, X before storing the squared distance as a float.
-            const double dx = static_cast<double>(position.x) - light.position.x;
-            const double dy = static_cast<double>(position.y) - light.position.y;
-            const double dz = static_cast<double>(position.z) - light.position.z;
+            const double dx = static_cast<double>(position_x) - light.position.x;
+            const double dy = static_cast<double>(position_y) - light.position.y;
+            const double dz = static_cast<double>(position_z) - light.position.z;
             const float distance_squared = static_cast<float>(dz * dz + dy * dy + dx * dx);
             const float radius_squared = light.radius * light.radius;
 
@@ -438,11 +438,18 @@ namespace hyper
                         light.type == light::type::spot ||
                         light.type == light::type::spot_headlight)
                     {
-                        if (helper.light_hits < std::size(query.lights))
+                        // 0x007383AB compares the raw dword hit count as signed (JGE 0x18) but
+                        // indexes both arrays with its raw 32-bit value; a corrupted high-bit
+                        // count therefore writes before the arrays instead of taking the overflow
+                        // branch. 0x7383BB/0x7383C5 reload light_hits after the pointer store for
+                        // the influence index and again for the increment.
+                        if (static_cast<std::int32_t>(helper.light_hits) < 0x18)
                         {
-                            query.lights[helper.light_hits] = &light;
-                            query.influences[helper.light_hits] = influence;
-                            helper.light_hits++;
+                            const auto base = reinterpret_cast<std::uintptr_t>(&query);
+                            const light::instance* pointer = &light;
+                            std::memcpy(reinterpret_cast<void*>(base + helper.light_hits * static_cast<std::uint32_t>(sizeof(pointer))), &pointer, sizeof(pointer));
+                            std::memcpy(reinterpret_cast<void*>(base + helper.light_hits * static_cast<std::uint32_t>(sizeof(pointer)) + 0x60u), &influence, sizeof(influence));
+                            helper.light_hits = helper.light_hits + 1u;
                         }
                         else if (light.type == light::type::omni)
                         {
