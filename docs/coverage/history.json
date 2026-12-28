@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      213,
+      214,
       339
     ],
     "partial": [
@@ -35,7 +35,7 @@
       339
     ],
     "studied": [
-      10,
+      9,
       339
     ],
     "unknown": [
@@ -58,7 +58,7 @@
         36
       ],
       "Рендер": [
-        33,
+        34,
         82
       ],
       "Ядро": [
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        4,
+        3,
         82
       ],
       "Ядро": [
@@ -236,7 +236,6 @@
       "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
       "0x00730CB0 · renderer::render_fe · Только адрес",
       "0x007316A0 · renderer::handle_cursor · Только адрес",
-      "0x0073A4E0 · reset_submission_counts · Изучено",
       "0x0074E350 · renderer::pre_display · Только адрес",
       "0x0075AA10 · particle_renderer::render · Только адрес",
       "0x0079A960 · commit_flares · Частично",
@@ -1660,10 +1659,10 @@
     },
     {
       "date": "2026-12-28",
-      "commit": "979463ce3524bed43f545dd40442473f0abc9f85",
+      "commit": "ba3b4ab01788611e658e5fab9193bd4ac1498406",
       "values": {
         "done": [
-          213,
+          214,
           339
         ],
         "partial": [
@@ -1671,7 +1670,7 @@
           339
         ],
         "studied": [
-          10,
+          9,
           339
         ],
         "unknown": [
@@ -1694,7 +1693,7 @@
             36
           ],
           "Рендер": [
-            33,
+            34,
             82
           ],
           "Ядро": [
@@ -1762,7 +1761,7 @@
             36
           ],
           "Рендер": [
-            4,
+            3,
             82
           ],
           "Ядро": [
@@ -3381,10 +3380,10 @@
       "image": "NFSC",
       "address": "0x0073A4E0",
       "group": "Рендер",
-      "module": "анализ",
+      "module": "culling",
       "name": "reset_submission_counts",
-      "status": "studied",
-      "source": "docs/RECONSTRUCTION_QUEUE.md"
+      "status": "done",
+      "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
       "image": "NFSC",
