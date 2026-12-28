@@ -637,9 +637,9 @@
       "address": "0x005E3D60",
       "name": "feng_hud::should_rvm_be_visible",
       "subsystem": "Игровые системы и UI",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/ui/feng_hud.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x005E3D60 (ev_c1bc014b..., 0x5E3D60..0x5E3D99): стековых аргументов нет; при [0x00A9FF64]==0 вернуть false; object=[[0x00A9FF5C]] (нуль [0x00A9FF5C] не проверяется, чтение по нулю как в оригинале); при object==0 вернуть false; CALL [vtable+0x20] у object, при нулевом результате false; снова CALL [vtable+0x20] у object -> nested, затем CALL [vtable(nested)+0x20] -> AL. Прежний вызов с 1u заменён; диспетчеризация изолирована в call_hud_virtual_0x20."
     },
     {
       "address": "0x00605240",
@@ -2627,9 +2627,9 @@
       "address": "0x0083F110",
       "name": "Запрос индекса альтернативного источника тумана",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/fog_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x0083F110 (ev_1314693c..., 0x83F110..0x83F1AC): thiscall-селектор alternate_fog_source_index. Читает holder=[ECX+0x48]; при нуле возвращает 0 (EAX=0 из TEST); tag=[holder+8]; сравнивает по порядку с 0x00BBB094→1, 0x00BBAB88→2, 0x00BBABA0→3, 0x00BBB08C→4, 0x00BBB098→5, 0x00BBB060→6, 0x00BBB078→7, 0x00BBAB9C→8, 0x00BBAB84→9, 0x00BBAB68→10; иначе SETNZ/DEC/AND 0xA даёт 0. Проверок индекса/указателя нет, как в оригинале. Сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x00869EC0",

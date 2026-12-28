@@ -6,6 +6,61 @@
 
 namespace hyper
 {
+    namespace
+    {
+        // 0x0083F110 (ev_1314693c...): thiscall selector for the alternate fog
+        // source. The original keeps the tag in the object at [ECX+0x48]+8 and
+        // compares it against ten global tags; an unknown tag yields 0.
+        auto alternate_fog_source_index(const void* source) -> std::uint32_t
+        {
+            const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(source);
+            const std::uintptr_t holder = *reinterpret_cast<const std::uint32_t*>(base + 0x48u);
+            if (holder == 0u)
+            {
+                return 0u;
+            }
+
+            const auto tag = *reinterpret_cast<const std::uint32_t*>(holder + 0x08u);
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBB094))
+            {
+                return 1u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBAB88))
+            {
+                return 2u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBABA0))
+            {
+                return 3u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBB08C))
+            {
+                return 4u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBB098))
+            {
+                return 5u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBB060))
+            {
+                return 6u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBB078))
+            {
+                return 7u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBAB9C))
+            {
+                return 8u;
+            }
+            if (tag == *reinterpret_cast<const std::uint32_t*>(0x00BBAB84))
+            {
+                return 9u;
+            }
+            return tag == *reinterpret_cast<const std::uint32_t*>(0x00BBAB68) ? 10u : 0u;
+        }
+    }
+
     fog_renderer::params::params() : enable(1.0f)
     {
     }
@@ -103,7 +158,7 @@ namespace hyper
         {
             // Alternate path: zone-indexed global tables (names/ownership unknown).
             // Native: MOV ECX,[0x00BBAA8C]; CALL 0x0083F110; result used as dword index (ESI).
-            const std::uint32_t index = call_function<std::uint32_t(__thiscall*)(void*)>(0x0083F110)(fog_alt_source);
+            const std::uint32_t index = alternate_fog_source_index(fog_alt_source);
 
             auto& fog_color_b = *reinterpret_cast<float(*)[11]>(0x00A798E4);
             auto& fog_color_g = *reinterpret_cast<float(*)[11]>(0x00A79910);

@@ -88,7 +88,7 @@
 
 ### `feng_hud`
 
-`should_rvm_be_visible()` — статическая функция без параметров. Реализация вызывает оригинал с аргументом `1u`; смысл аргумента unknown.
+`should_rvm_be_visible()` — статическая функция без параметров. Собственное тело перенесено из `0x005E3D60` (`ev_c1bc014b...`, `0x5E3D60..0x5E3D99`; native не читает стековых аргументов, прежний вызов с `1u` был лишним): если `[0x00A9FF64] == 0`, вернуть `false`; затем загрузить `object = [[0x00A9FF5C]]` (без проверки нуля указателя `[0x00A9FF5C]`, как в оригинале); если `object == 0`, вернуть `false`; вызвать виртуальный слот `[vtable+0x20]` у `object`; при нулевом результате вернуть `false`; снова вызвать слот `+0x20` у `object`, затем вызвать `+0x20` у полученного объекта (нулевой результат второго вызова не проверяется и приведёт к чтению по нулю, как в оригинале); вернуть `(AL != 0)`. Конкретные классы не установлены, диспетчеризация изолирована в `call_hud_virtual_0x20`. Сборка, тесты и игра не проверялись.
 
 ### `file`
 
@@ -149,7 +149,7 @@
 | `0x00743380` | [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | `photo::mode::take_photo` — `__thiscall` |
 | `0x00A9E6BC` | [trolli.hpp](../src/hyperlib/online/trolli.hpp) | `trolli::disable_communication` |
 | `0x00A8AB10` | [trolli.hpp](../src/hyperlib/online/trolli.hpp) | `trolli::instance` |
-| `0x005E3D60` | [feng_hud.cpp](../src/hyperlib/ui/feng_hud.cpp) | `feng_hud::should_rvm_be_visible` — вызов с `1u` |
+| `0x005E3D60` | [feng_hud.cpp](../src/hyperlib/ui/feng_hud.cpp) | `feng_hud::should_rvm_be_visible` — собственное тело (гейт `0x00A9FF64`, объект `[[0x00A9FF5C]]`, тройной вызов слота `[vtable+0x20]`) |
 | `0x00A62EC8` | [file.hpp](../src/hyperlib/utils/file.hpp) | `file::default_queued_file_priority` |
 | `0x00A99680` | [file.hpp](../src/hyperlib/utils/file.hpp) | `file::min_queued_file_priority` |
 | `0x006B48B0` | [file.cpp](../src/hyperlib/utils/file.cpp) | `file::add_queued_file` — вызов оригинала |
@@ -159,7 +159,7 @@
 | `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` — вызов оригинала (`float10` в `ST0`) |
 | `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` — собственное тело (`SleepEx(ms, TRUE)`) |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::get_ticker`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `feng_hud::should_rvm_be_visible`, `utils::get_ticker`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 
@@ -178,7 +178,7 @@
 - Внутренняя структура `racer_info::data[0x384]`, `g_race::status::data[0x55AC]`, `g_race::status::vtables[0x18]` и `movie::data_38_[0x34]` — unknown.
 - Назначение полей `movie::idk_`, а также точная семантика `curr_status_` против `live_status_` — unknown.
 - Смысл `Pad1..Pad3` и фактическое использование `use_matrix`/`camera_matrix` в `trolli` — unknown; реальная потокобезопасность не показана.
-- Аргумент `1u` в `feng_hud::should_rvm_be_visible` и то, что именно означает «rvm» (вероятно, render-vehicle-mirror, но в коде это не подтверждено) — unknown.
+- Что именно означает «rvm» в `feng_hud::should_rvm_be_visible` (вероятно, render-vehicle-mirror, но в коде это не подтверждено), классы объектов `[0x00A9FF64]`/`[[0x00A9FF5C]]` и смысл виртуального слота `+0x20` — unknown; прежний аргумент `1u` в оригинал не передавался (у `0x005E3D60` нет стековых параметров).
 - Точная схема выравнивания `dal::manager` внутри `0x54` и соответствие слотов `interfaces` значениям `i_id` — не показаны в коде.
 - Судьба `bmutex::mutex` и отличие `bmutex` от стандартного мьютекса — unknown.
 - Поведение оригинальных функций по адресам из таблицы за пределами их сигнатур — unknown; документация фиксирует только то, как исходник к ним обращается.

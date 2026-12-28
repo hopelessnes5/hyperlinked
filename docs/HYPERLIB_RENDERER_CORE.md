@@ -151,7 +151,8 @@ C++ сначала переставляет указатели. Если люб�
 
 - `anim_scene::render` вызывает `0x00456070` с сигнатурой `void(__cdecl*)(const view::instance&, std::uint32_t)` ([anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp)).
 - `face_pixelation::render` вызывает `0x00722FC0` с сигнатурой `void(__cdecl*)(view::base*, ::IDirect3DTexture9*)` ([face_pixelation.cpp](../src/hyperlib/renderer/face_pixelation.cpp)).
-- `fog_renderer::query::calculate_fog` реконструирует нативную `FUN_007D1F50`; в комментариях исходника указаны вызовы `0x007C8130` (distance-blend capture с порогом `50.0`), `0x0083F110` (zone/index selector, `__thiscall`) и `0x0087EAC0` (float-to-int для упаковки цвета) ([fog_renderer.cpp](../src/hyperlib/renderer/fog_renderer.cpp)).
+- `fog_renderer::query::calculate_fog` реконструирует нативную `FUN_007D1F50`; из внешних вызовов остаётся нативным `0x007C8130` (distance-blend capture с порогом `50.0`), а `0x0083F110` (zone/index selector, `__thiscall`) перенесён собственным телом ([fog_renderer.cpp](../src/hyperlib/renderer/fog_renderer.cpp)).
+- `0x0083F110` (`alternate_fog_source_index` в анонимном namespace `fog_renderer.cpp`, `ev_1314693c...`, `0x83F110..0x83F1AC`): читает `holder = [ECX+0x48]`; если `holder == 0`, возвращает 0; иначе `tag = [holder+8]` и сравнивает по порядку с глобалами `0x00BBB094 → 1`, `0x00BBAB88 → 2`, `0x00BBABA0 → 3`, `0x00BBB08C → 4`, `0x00BBB098 → 5`, `0x00BBB060 → 6`, `0x00BBB078 → 7`, `0x00BBAB9C → 8`, `0x00BBAB84 → 9`, `0x00BBAB68 → 10`; любой другой тег даёт 0 (`SETNZ CL; DEC ECX; AND ECX,0xA`). Проверок указателя нет. Вызывающий `calculate_fog` использует результат (0..10) как индекс 11-элементных таблиц `0x00A798E4..0x00A79AF4`/`0x00B74D68`. Сборка, тесты и игра не проверялись.
 
 Остальные файлы диапазона — C++-реконструкция логики, а не вызовы нативных функций. Глобальные данные привязаны к абсолютным адресам `reinterpret_cast`:
 
