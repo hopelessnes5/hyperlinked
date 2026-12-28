@@ -1218,8 +1218,9 @@
       "address": "0x0072C9B0",
       "name": "SortModelsAndDrawWorld",
       "subsystem": "Рендер",
-      "status": "done",
-      "source": "src/hyperlib/renderer/world_renderer.cpp"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/world_renderer.cpp",
+      "note": "C++ обрабатывает проход, привязку вершинных буферов и отрисовку; нативная сортировка 0072BC30 вызывается напрямую, поэтому алгоритм сортировки ещё не реконструирован в C++."
     },
     {
       "address": "0x0072DE90",

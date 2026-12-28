@@ -182,13 +182,12 @@ namespace hyper
                     world_renderer::vertex_buffers_created_this_frame_++;
                 }
 
-                if (entry.d3d_vertex_buffer != world_renderer::currently_set_vertex_buffer_)
+                if (entry.d3d_vertex_buffer != nullptr)
                 {
-                    world_renderer::total_vertex_buffer_swaps_++;
+                    directx::device()->SetStreamSource(0u, entry.d3d_vertex_buffer, 0u, effect->stride());
 
                     world_renderer::currently_set_vertex_buffer_ = entry.d3d_vertex_buffer;
-
-                    directx::device()->SetStreamSource(0u, entry.d3d_vertex_buffer, 0u, effect->stride());
+                    world_renderer::total_vertex_buffer_swaps_++;
                 }
 
                 if (info->d3d_index_buffer != world_renderer::currently_set_index_buffer_)
@@ -413,7 +412,12 @@ namespace hyper
         }
         else
         {
-            std::sort(world_renderer::rendering_orders_, world_renderer::rendering_orders_ + world_renderer::rendering_model_count_);
+            // 0x0072C9D3 uses the game's own sorter. Its partitioning and
+            // tie handling are observable in the order of submitted models.
+            using sort_fn = void(__cdecl*)(rendering_order*, rendering_order*, std::int32_t);
+            auto* begin = world_renderer::rendering_orders_;
+            auto* end = begin + world_renderer::rendering_model_count_;
+            call_function<sort_fn>(0x0072BC30)(begin, end, static_cast<std::int32_t>(world_renderer::rendering_model_count_));
 
             world_renderer::render_internal();
 
