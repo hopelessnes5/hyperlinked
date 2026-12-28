@@ -17,7 +17,7 @@
 | [ea_allocator.hpp](../src/hyperlib/memory/ea_allocator.hpp) | Интерфейс внешнего аллокатора EA и теги запросов | `ea_allocator`, `tag_type`, `tag_value_pair`, `i_allocator` |
 | [ea_allocator.cpp](../src/hyperlib/memory/ea_allocator.cpp) | Пустой файл; реализаций в исходниках нет | — |
 | [frame_pool.hpp](../src/hyperlib/memory/frame_pool.hpp) | Линейный пул кадровых буферов | `frame_pool`, `frame_buffer`, `instance` |
-| [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) | Реализация линейного пула и мосты к нативным буферным функциям | `init`, `malloc`, `reset`, `allocate_buffers`, `malloc_matrix` |
+| [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) | Реализация линейного пула и статического буферного арены | `init`, `malloc`, `reset`, `allocate_buffers`, `malloc_matrix` |
 | [slot_pool.hpp](../src/hyperlib/memory/slot_pool.hpp) | Пул слотов с расширением цепочкой и менеджер пулов | `slot_pool`, `instance_pool<T>`, `slot_pool_manager`, `flags` |
 | [slot_pool.cpp](../src/hyperlib/memory/slot_pool.cpp) | Цепочки слотов, расширение, `trim`, менеджер | `flush`, `malloc_array`, `expand`, `get_slot_number`, `get_allocated_slot` |
 | [ts_memory_pool.hpp](../src/hyperlib/memory/ts_memory_pool.hpp) | Отдельный проектный пул с интерфейсом `override_info` | `ts_memory_pool`, `heap_buffer`, `heap_header` |
@@ -145,6 +145,18 @@
 
 При выгрузке 0x0079E700 выставляет байт 0x00A8FF25 перед пустым вызовом 0x00732840 и очищает его после чтения номера кадра. Обработчик освобождения уже видит ноль в +0x3C, но ещё видит адрес в +0x4C и прежний статус.
 
+### Статическая арена frame_pool
+
+Пять статических функций [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) перенесены из нативных тел `00557F80..005580E2` и `00402850` (REA/Ghidra 12.2, канонический образ `NFSC.exe` с SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`):
+
+* `00557F90 allocate_buffers(total_size, params)` (`ev_fab386c1...`) пишет `total_size` в `00A8FF2C`, вычисляет `half = (total_size >> 1) & 0x7FFFFFF0`, дважды вызывает `006A1580(half, params)` и сохраняет результаты в `00A8F1E8` и `00A8F1EC`, затем выставляет `cursor = 00A8FF34 = current`, `00A8FF28 = half`, `limit = 00A8FF38 = current + half` и `00A8FF40 = 0`. `006A1580` (`ev_3347a73e...`) читает только первый аргумент и вызывает `malloc` через `009C1254`; второй аргумент передаётся как в оригинале и игнорируется.
+* `00557FF0 free_buffers()` (`ev_bc706bfa...`) вызывает пустой `00732840`, читает `current`, обнуляет `00A8FF2C`, освобождает оба блока через `006A1590` (`JMP [009C1258]`, `free`) и обнуляет только `00A8F1E8`, `00A8F1EC`, `00A8FF28`, `00A8FF34`, `00A8FF38`, `00A8FF40`. Счётчики `00A8FF44/48/4C/50/54/58` и `00A8F1E0/E4` не трогаются.
+* `00558040 reset_buffers()` (`ev_d3b58f89...`) при `00A8FF44 != 0` и беззнаковом `00A8FF48 > 00A8FF4C` обновляет `00A8FF4C`; считает `used = cursor - current` в 32 битах; обнуляет `00A8FF44/48`; при знаковом `(int32)used > (int32)00A8FF54` обновляет `00A8FF54` (`JLE` в оригинале); затем переставляет местами `00A8F1E8`/`00A8F1EC`, переносит `00A8F1E0` в `00A8F1E4`, пишет `used` в `00A8FF58` и `00A8F1E0`, ставит `limit = block_size + next`, `cursor = next`, `00A8FF30 = next`, `00A8FF40 = 0` и инкрементирует `00A8FF50`.
+* `00557F80 current_buffer_size()` (`ev_145916ac...`) возвращает `00A8FF2C`.
+* `00402850 malloc_matrix(count)` (`ev_be12e78a...`) считает `size = ((count << 6) + 0xF) & 0xFFFFFFF0` в 32-битной беззнаковой арифметике; при строгом `cursor + size < limit` (`JC`) сдвигает `cursor` и возвращает старый адрес, иначе ставит `00A8FF44 = 1`, прибавляет `size` к `00A8FF48` и возвращает `nullptr`.
+
+Назначение отдельных счётчиков (`00A8FF50/54/58`, `00A8F1E0/E4`) остаётся описательным. Независимое ревью этой ревизии — PASS после исправления маски сдвига в `get_ticker` и порядка чтения `current` в `free_buffers` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`). Сборка, тесты и игра не проверялись.
+
 ## Нативные адреса и мосты
 
 Адреса ниже записаны в проекте как абсолютные адреса 32-битного процесса. Это ссылки на глобальные объекты или функции игры, поверх которых построены C++-обёртки; применимость к конкретному EXE, его базовому адресу и модификациям не установлена. Где `.cpp` не реализует логику, а вызывает `call_function<...>(address)`, реконструирован только интерфейс вызова, но не тело нативной функции.
@@ -155,7 +167,8 @@
 | `0x00A853A0`, `0x00A4E298`, `0x00A85374`, `0x00A8539C` | `initialized_`, `free_unused_buffers_`, `verification_interval_`, `total_allocations_` | [memory.hpp](../src/hyperlib/memory/memory.hpp) |
 | `0x00A99720` | `fast_mem::instance` | [fast_mem.hpp](../src/hyperlib/memory/fast_mem.hpp) |
 | `0x00A87C68` | `slot_pool_manager::instance` | [slot_pool.hpp](../src/hyperlib/memory/slot_pool.hpp) |
-| `0x00557F90`, `0x00557FF0`, `0x00558040`, `0x00557F80`, `0x00402850` | Мосты `frame_pool::allocate_buffers`, `free_buffers`, `reset_buffers`, `current_buffer_size`, `malloc_matrix` | [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) |
+| `0x00557F90`, `0x00557FF0`, `0x00558040`, `0x00557F80`, `0x00402850` | Собственные тела `frame_pool::allocate_buffers`, `free_buffers`, `reset_buffers`, `current_buffer_size`, `malloc_matrix` с нативными глобалами `0x00A8F1E0..0x00A8FF58` | [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) |
+| `0x006A1580`, `0x006A1590`, `0x00732840` | Нативные `malloc`-обёртка (`[0x009C1254]`), `free` (`JMP [0x009C1258]`) и пустая функция, вызываемые из `frame_pool` | [frame_pool.cpp](../src/hyperlib/memory/frame_pool.cpp) |
 | `0x00B70650` | `streamer::instance` | [streamer.hpp](../src/hyperlib/streamer/streamer.hpp) |
 | `0x00B68F68` | `streamer::section_table_memory_` размером `2800 / CHAR_BIT` | [streamer.hpp](../src/hyperlib/streamer/streamer.hpp) |
 | `0x00B69CD0` | `visible_section::manager::instance` | [sections.hpp](../src/hyperlib/streamer/sections.hpp) |
@@ -167,7 +180,7 @@
 | `0x007A2390` | Мост `track_path::manager::enable_barriers` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
 | `0x0079DC60` | Мост `track_path::manager::find_zone` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
 
-Реконструировано в C++: алгоритмы пулов, списки слотов, кадровый и потоковый пулы, разбор чанков видимости, состояние и фазы стримера, таблица номеров секций. Делегировано нативному коду: буферные функции `frame_pool`, включение барьеров и поиск зоны `track_path`. Тела этих функций и их побочные эффекты в исходниках не восстановлены.
+Реконструировано в C++: алгоритмы пулов, списки слотов, кадровый и потоковый пулы, статическая арена `frame_pool`, разбор чанков видимости, состояние и фазы стримера, таблица номеров секций. Делегировано нативному коду: включение барьеров и поиск зоны `track_path`, а также `malloc`/`free`-обёртки, которые вызывают статические функции `frame_pool` (собственные тела самих функций при этом находятся в `frame_pool.cpp`).
 
 ## Владение, время жизни и потоки
 
@@ -188,7 +201,7 @@
 - Назначение массивов `track_`, `alloc_`, `avail_` и `track_max_` в `fast_mem` частично не прослеживается: заполнение `track_` в исходниках не показано.
 - Семантика и владение данными в `parameter_map` (слои, `quad_data8`/`quad_data16`, `field_types`/`field_offsets`) не установлены: реализации нет.
 - Поведение `track_path::find_zone` и `enable_barriers` определяется нативными функциями; реконструкция ограничена вызовом.
-- Точное поведение `frame_pool::allocate_buffers`, `free_buffers`, `reset_buffers`, `current_buffer_size` и `malloc_matrix` в нативном коде не установлено.
+- Тела статических функций `frame_pool` перенесены, но смысл счётчиков `0x00A8FF50/54/58` и `0x00A8F1E0/E4` и согласованность их с проектным `frame_pool::instance` (отдельный объект с `buffers_`/`current_`/`position_`) не установлены; сборка, тесты и игра не проверялись.
 - Согласованность данных между 32- и 64-битными раскладками `alloc_block` и `memory_pool` не проверялась сборкой.
 - Для 0x0079EA00 остаётся открытым точное воспроизведение отказа до публикации адреса секции. Перехват снят. Подробности в разделе об арене и дисковых пакетах.
 - В `unload_section` не перенесены вызов пустого `0x00732840` и запись байта `0x00A8FF25`; сборка, тесты и игра не проверялись.

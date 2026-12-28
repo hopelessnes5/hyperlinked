@@ -122,6 +122,13 @@
 
 `get_real_time` возвращает `global::real_time_packed * 0.00025f`, `get_world_time` — `global::world_time_packed * 0.00025f` (тип полей `global` из `global_vars.hpp`; множитель `0.00025f` — эмпирическая константа). `get_render_time` выбирает `get_real_time()` в состоянии `in_frontend` и `get_world_time()` в остальных состояниях.
 
+Тикер (REA/Ghidra 12.2, канонический образ `NFSC.exe` с SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`):
+
+* `init_ticker` — обёртка над `0x0046CE30`, которая принимает `float period`. Все шесть нативных вызовов (`0x46CF0B`, `0x46CFEB`, `0x4730F5`, `0x4731AB`, `0x6B7667`, `0x9B2905`) пушат `0x476A6000` (`60000.0f`); прежний C++-вызов без аргумента читал чужой стек, поэтому обёртка исправлена на `call_function<void(__cdecl*)(float)>(0x0046CE30)(60000.0f)`. Собственное тело не перенесено (статус `studied`): натив делит `1000.0f` на частоту `FILD qword`, хранит `FST float`, затем в x87 extended считает `2^31 * a`, удваивает в цикле с `FCOM`/`JP` и в конце делает `FSTP float`; перенос на обычной C++-арифметике требует отдельного доказательства точности и обработки NaN-ветвей (`JNP`/`JP`).
+* `get_ticker` — собственное тело `0x0046CEC0`: `QueryPerformanceCounter`, затем `__allshr` (`0x0087EDF0`) сдвигает знаковое 64-битное значение арифметически на `CL` из dword `0x00A8534C` (старшие 24 бита игнорируются; при `CL >= 64` результат — знаковое расширение) и возвращает младшие 32 бита.
+* `thread_yield` — собственное тело: `0x0046D0E0` — `JMP`-thunk на `0x0088C933`, который вызывает `SleepEx(ms, TRUE)`.
+* Обе перегрузки `get_ticker_difference` (`0x0046CEF0` и `0x00473170`) остаются мостами к оригиналу (статус `studied`): натив возвращает `float10` в `ST0` и умножает в x87 extended, тогда как C++-сигнатура возвращает `float`; перенос округлял бы результат иначе.
+
 `scan_hash_table_key16/32` реализуют бинарный поиск по таблице записей фиксированного размера `entry_size`, читая ключ по смещению `key_offset`. Предварительная проверка: `table_ptr != nullptr`, `table_size != 0` и `key_offset + sizeof(std::uint32_t) <= entry_size`; иначе возвращается `nullptr`. Для 16-битной версии ключ читается как `std::uint16_t`, но проверка границ использует `sizeof(std::uint32_t)`; это фактическое поведение кода. При совпадении выполняется откат назад по соседним записям с тем же ключом и возвращается первая (наименьший адрес) из них. Середина вычисляется как `start + ((end - start) >> 1)` во избежание переполнения; `end` и `start` имеют знаковый тип (`signed_t = std::make_signed_t<size_t>`).
 
 `bmutex` содержит приватные `bmutex* mutex` (unknown: в показанном коде не используется) и `CRITICAL_SECTION cs`. `create()` вызывает `InitializeCriticalSection`, `destroy()` — `DeleteCriticalSection`. Вложенный `deadlock` — RAII-объект: конструктор вызывает `EnterCriticalSection(&mtx.cs)`, деструктор — `LeaveCriticalSection(&this->ref_.cs)`; копирование и перемещение запрещены. Макрос `LOCK_MUTEX(X)` создаёт `hyper::bmutex::deadlock __dead_lock(X)`.
@@ -146,13 +153,13 @@
 | `0x00A62EC8` | [file.hpp](../src/hyperlib/utils/file.hpp) | `file::default_queued_file_priority` |
 | `0x00A99680` | [file.hpp](../src/hyperlib/utils/file.hpp) | `file::min_queued_file_priority` |
 | `0x006B48B0` | [file.cpp](../src/hyperlib/utils/file.cpp) | `file::add_queued_file` — вызов оригинала |
-| `0x0046CE30` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::init_ticker` |
-| `0x0046CEC0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker` |
-| `0x00473170` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start)` |
-| `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` |
-| `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` |
+| `0x0046CE30` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::init_ticker` — вызов оригинала с `60000.0f` (исправлен пропущенный аргумент) |
+| `0x0046CEC0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker` — собственное тело (QPC + сдвиг по `CL` из `0x00A8534C`) |
+| `0x00473170` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start)` — вызов оригинала (`float10` в `ST0`) |
+| `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` — вызов оригинала (`float10` в `ST0`) |
+| `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` — собственное тело (`SleepEx(ms, TRUE)`) |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker`, `utils::get_ticker`, обе перегрузки `get_ticker_difference`, `thread_yield`. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `utils::get_ticker`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `feng_hud::should_rvm_be_visible`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 
@@ -175,3 +182,4 @@
 - Точная схема выравнивания `dal::manager` внутри `0x54` и соответствие слотов `interfaces` значениям `i_id` — не показаны в коде.
 - Судьба `bmutex::mutex` и отличие `bmutex` от стандартного мьютекса — unknown.
 - Поведение оригинальных функций по адресам из таблицы за пределами их сигнатур — unknown; документация фиксирует только то, как исходник к ним обращается.
+- `utils::get_ticker_difference` в оригинале возвращает `float10` в `ST0`, а C++-обёртка типизирована как `float`; если компилятор материализует результат в `float` между вызовами, точность отличается от нативной цепочки x87 extended. Собственное тело `init_ticker` не переносилось из-за той же точности x87 и double-rounding при `FDIVR`/`FST`; оба адреса имеют статус `studied`.

@@ -9,12 +9,21 @@ namespace hyper
 {
     void utils::init_ticker()
     {
-        call_function<void(__cdecl*)()>(0x0046CE30)();
+        // 0x0046CE30 takes a float period; every native caller pushes 0x476A6000 (60000.0f).
+        call_function<void(__cdecl*)(float)>(0x0046CE30)(60000.0f);
     }
 
     auto utils::get_ticker() -> std::uint32_t
     {
-        return call_function<std::uint32_t(__cdecl*)()>(0x0046CEC0)();
+        // 0x0046CEC0 (ev_77d75c30...): QueryPerformanceCounter followed by
+        // __allshr (0x0087EDF0) with the shift stored at 0x00A8534C.
+        LARGE_INTEGER counter;
+        ::QueryPerformanceCounter(&counter);
+        // __allshr branches only on CL, so the high 24 bits of the dword are ignored.
+        const std::uint8_t shift = static_cast<std::uint8_t>(*reinterpret_cast<const std::uint32_t*>(0x00A8534C));
+        const std::int64_t value = counter.QuadPart;
+        const std::int64_t shifted = shift >= 64u ? (value >> 63) : (value >> shift);
+        return static_cast<std::uint32_t>(shifted);
     }
 
     auto utils::get_ticker_difference(std::uint32_t start_ticks) -> float
@@ -51,7 +60,9 @@ namespace hyper
 
     void utils::thread_yield(std::uint32_t ms)
     {
-        call_function<void(__cdecl*)(std::uint32_t)>(0x0046D0E0)(ms);
+        // 0x0046D0E0 is a JMP thunk to 0x0088C933 (ev_d236e8de...), which calls
+        // SleepEx with bAlertable = TRUE through the import at 0x009C1140.
+        ::SleepEx(ms, TRUE);
     }
 
     auto utils::scan_hash_table_key16(std::uint16_t key, const void* table_ptr, size_t table_size, size_t key_offset, size_t entry_size) -> void*
