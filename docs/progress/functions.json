@@ -1722,7 +1722,8 @@
       "name": "commit_flares",
       "subsystem": "Рендер",
       "status": "partial",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Сверено по листингу 0x0079A960 (ev_07e90251..., rea-temp/culling-tree-2026-12-26-listings.txt): вызов 0x73A2F0 до фильтра id, допустимые id 1/2/4/5/3 и 0x16–0x1B, лимиты 500/100 для player1/player2, повторное чтение model->solid в цикле через 0x55C0F0, маска 52h/A4h, 0x73A120 до проверки дистанции, 0x70E060 с W=1, дождь/road_dampness>0 и reflect_pos_z=999 (0x4479C000) до записи позиции, CRC в 00B69C00, тип по fparam/iparam, uni_directional для iparam 3..5 или битов fparam==0x41000000, иначе n_directional, направление через 0046F690. Независимое ревью ветки дистанции PASS: FCOMPP(max²,dist²)+TEST AH,0x05+JP принимает dist²<=max² и unordered, отклоняется только ordered dist²>max²; исправлено >= на >. Остаются отличия/пробелы: пул 1000 против 300, x87 extended против double, побитовая точность 0046F690/0046CAD0/0087EAC0 не доказана, цвет маркера не записывается."
     },
     {
       "address": "0x0079AFA0",

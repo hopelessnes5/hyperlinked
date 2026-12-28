@@ -1093,9 +1093,10 @@ namespace hyper
             const double dy = static_cast<double>(position.y) - cull_info.position.y;
             const double dz = static_cast<double>(position.z) - cull_info.position.z;
 
-            // Native FCOMPP(max^2, dist^2) + TEST AH,0x05 + JP accepts only ordered less or unordered;
-            // equal and greater return the slot through 0x0073A160.
-            if (dx * dx + dy * dy + dz * dz >= max_distance_sq)
+            // Native FCOMPP(max^2, dist^2) leaves AH&0x05 as 0 for max >= dist (ordered),
+            // or 5 when unordered; both have even parity, so JP accepts <= and unordered.
+            // Only an ordered dist^2 > max^2 (C0) reaches 0x0073A160.
+            if (dx * dx + dy * dy + dz * dz > max_distance_sq)
             {
                 flare_renderer::remove_current_flare();
                 continue;
