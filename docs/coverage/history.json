@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      206,
+      213,
       339
     ],
     "partial": [
@@ -35,18 +35,18 @@
       339
     ],
     "studied": [
-      7,
+      10,
       339
     ],
     "unknown": [
-      57,
+      47,
       339
     ]
   },
   "groups": {
     "done": {
       "Память": [
-        37,
+        42,
         61
       ],
       "Игровые системы и UI": [
@@ -62,7 +62,7 @@
         82
       ],
       "Ядро": [
-        5,
+        7,
         14
       ],
       "Камера и свет": [
@@ -130,7 +130,7 @@
         82
       ],
       "Ядро": [
-        0,
+        3,
         14
       ],
       "Камера и свет": [
@@ -148,7 +148,7 @@
     },
     "unknown": {
       "Память": [
-        5,
+        0,
         61
       ],
       "Игровые системы и UI": [
@@ -164,7 +164,7 @@
         82
       ],
       "Ядро": [
-        6,
+        1,
         14
       ],
       "Камера и свет": [
@@ -182,32 +182,6 @@
     }
   },
   "pending": {
-    "Память": [
-      "0x00402850 · frame_pool::malloc_matrix · Только адрес",
-      "0x0046F470 · SlotPool::FlushSlotPool · Частично",
-      "0x004758E0 · memory_pool::add_free_memory · Частично",
-      "0x00476470 · memory_pool::initialize · Частично",
-      "0x00476500 · memory_pool::close · Частично",
-      "0x00476560 · memory_pool::allocate_memory_internal · Частично",
-      "0x00476970 · bInitMemoryPool · Частично",
-      "0x004769C0 · bCloseMemoryPool · Частично",
-      "0x004769E0 · bMemoryInit · Частично",
-      "0x00476A30 · bMemoryClose · Частично",
-      "0x00476A60 · bVerifyPoolIntegrity · Частично",
-      "0x00476B20 · bWareMalloc · Частично",
-      "0x00476D70 · bFree · Частично",
-      "0x004770C0 · slot_pool::trim · Частично",
-      "0x00477900 · bSetMemoryPoolDebugTracing · Частично",
-      "0x00557F80 · frame_pool::current_buffer_size · Только адрес",
-      "0x00557F90 · frame_pool::allocate_buffers · Только адрес",
-      "0x00557FF0 · frame_pool::free_buffers · Только адрес",
-      "0x00558040 · frame_pool::reset_buffers · Только адрес",
-      "0x00609D20 · fast_mem::core_setup · Частично",
-      "0x00609F50 · fast_mem::assign_to_free · Частично",
-      "0x0060A020 · fast_mem::create_block · Частично",
-      "0x0060BA70 · fast_mem::malloc · Частично",
-      "0x007A42E0 · TrackStreamer::InitMemoryPool · Частично"
-    ],
     "Игровые системы и UI": [
       "0x0042ADF0 · gps::render · Только адрес",
       "0x005E3D60 · feng_hud::should_rvm_be_visible · Только адрес",
@@ -286,14 +260,33 @@
     ],
     "Ядро": [
       "0x00468CC0 · enqueue_collection · Частично",
-      "0x0046CE30 · utils::init_ticker · Только адрес",
-      "0x0046CEC0 · utils::get_ticker · Только адрес",
-      "0x0046CEF0 · utils::get_ticker_difference · Только адрес",
-      "0x0046D0E0 · utils::thread_yield · Только адрес",
-      "0x00473170 · utils::get_ticker_difference · Только адрес",
+      "0x0046CE30 · utils::init_ticker · Изучено",
+      "0x0046CEF0 · utils::get_ticker_difference · Изучено",
+      "0x00473170 · utils::get_ticker_difference · Изучено",
       "0x00471050 · BinHash · Частично",
       "0x00471080 · BinHashWithPrefix · Частично",
       "0x006B48B0 · file::add_queued_file · Только адрес"
+    ],
+    "Память": [
+      "0x0046F470 · SlotPool::FlushSlotPool · Частично",
+      "0x004758E0 · memory_pool::add_free_memory · Частично",
+      "0x00476470 · memory_pool::initialize · Частично",
+      "0x00476500 · memory_pool::close · Частично",
+      "0x00476560 · memory_pool::allocate_memory_internal · Частично",
+      "0x00476970 · bInitMemoryPool · Частично",
+      "0x004769C0 · bCloseMemoryPool · Частично",
+      "0x004769E0 · bMemoryInit · Частично",
+      "0x00476A30 · bMemoryClose · Частично",
+      "0x00476A60 · bVerifyPoolIntegrity · Частично",
+      "0x00476B20 · bWareMalloc · Частично",
+      "0x00476D70 · bFree · Частично",
+      "0x004770C0 · slot_pool::trim · Частично",
+      "0x00477900 · bSetMemoryPoolDebugTracing · Частично",
+      "0x00609D20 · fast_mem::core_setup · Частично",
+      "0x00609F50 · fast_mem::assign_to_free · Частично",
+      "0x0060A020 · fast_mem::create_block · Частично",
+      "0x0060BA70 · fast_mem::malloc · Частично",
+      "0x007A42E0 · TrackStreamer::InitMemoryPool · Частично"
     ],
     "Камера и свет": [
       "0x00678410 · Резервные данные атрибута освещения · Только адрес",
@@ -1667,10 +1660,10 @@
     },
     {
       "date": "2026-12-28",
-      "commit": "363423f997d0b48d196ea46daff756f429ccab12",
+      "commit": "979463ce3524bed43f545dd40442473f0abc9f85",
       "values": {
         "done": [
-          206,
+          213,
           339
         ],
         "partial": [
@@ -1678,18 +1671,18 @@
           339
         ],
         "studied": [
-          7,
+          10,
           339
         ],
         "unknown": [
-          57,
+          47,
           339
         ]
       },
       "groups": {
         "done": {
           "Память": [
-            37,
+            42,
             61
           ],
           "Игровые системы и UI": [
@@ -1705,7 +1698,7 @@
             82
           ],
           "Ядро": [
-            5,
+            7,
             14
           ],
           "Камера и свет": [
@@ -1773,7 +1766,7 @@
             82
           ],
           "Ядро": [
-            0,
+            3,
             14
           ],
           "Камера и свет": [
@@ -1791,7 +1784,7 @@
         },
         "unknown": {
           "Память": [
-            5,
+            0,
             61
           ],
           "Игровые системы и UI": [
@@ -1807,7 +1800,7 @@
             82
           ],
           "Ядро": [
-            6,
+            1,
             14
           ],
           "Камера и свет": [
@@ -1833,7 +1826,7 @@
       "group": "Память",
       "module": "frame pool",
       "name": "frame_pool::malloc_matrix",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/memory/frame_pool.cpp"
     },
     {
@@ -1941,7 +1934,7 @@
       "group": "Ядро",
       "module": "utils",
       "name": "utils::init_ticker",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/utils/utils.cpp"
     },
     {
@@ -1950,7 +1943,7 @@
       "group": "Ядро",
       "module": "utils",
       "name": "utils::get_ticker",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/utils/utils.cpp"
     },
     {
@@ -1959,7 +1952,7 @@
       "group": "Ядро",
       "module": "utils",
       "name": "utils::get_ticker_difference",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/utils/utils.cpp"
     },
     {
@@ -1968,7 +1961,7 @@
       "group": "Ядро",
       "module": "utils",
       "name": "utils::thread_yield",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/utils/utils.cpp"
     },
     {
@@ -2157,7 +2150,7 @@
       "group": "Ядро",
       "module": "utils",
       "name": "utils::get_ticker_difference",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/utils/utils.cpp"
     },
     {
@@ -2454,7 +2447,7 @@
       "group": "Память",
       "module": "frame pool",
       "name": "frame_pool::current_buffer_size",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/memory/frame_pool.cpp"
     },
     {
@@ -2463,7 +2456,7 @@
       "group": "Память",
       "module": "frame pool",
       "name": "frame_pool::allocate_buffers",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/memory/frame_pool.cpp"
     },
     {
@@ -2472,7 +2465,7 @@
       "group": "Память",
       "module": "frame pool",
       "name": "frame_pool::free_buffers",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/memory/frame_pool.cpp"
     },
     {
@@ -2481,7 +2474,7 @@
       "group": "Память",
       "module": "frame pool",
       "name": "frame_pool::reset_buffers",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/memory/frame_pool.cpp"
     },
     {
