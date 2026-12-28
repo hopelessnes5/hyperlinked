@@ -27,11 +27,11 @@
   ],
   "current": {
     "done": [
-      210,
+      206,
       339
     ],
     "partial": [
-      65,
+      69,
       339
     ],
     "studied": [
@@ -58,7 +58,7 @@
         36
       ],
       "Рендер": [
-        37,
+        33,
         82
       ],
       "Ядро": [
@@ -92,7 +92,7 @@
         36
       ],
       "Рендер": [
-        17,
+        21,
         82
       ],
       "Ядро": [
@@ -266,8 +266,12 @@
       "0x0074E350 · renderer::pre_display · Только адрес",
       "0x0075AA10 · particle_renderer::render · Только адрес",
       "0x0079A960 · commit_flares · Частично",
+      "0x0079AFA0 · GrandSceneryCullInfo::StuffScenery · Частично",
       "0x0079D6A0 · skid_renderer::render · Только адрес",
+      "0x0079FDB0 · tree_cull · Частично",
       "0x007A1330 · renderer::update_animations · Только адрес",
+      "0x007A4900 · what_sections_should_we_draw · Частично",
+      "0x007A4B30 · cull_view · Частично",
       "0x007A4BA0 · do_culling · Частично",
       "0x007C8130 · Интерполяция параметров тумана по расстоянию · Только адрес",
       "0x007D1C40 · model_renderer::render · Только адрес",
@@ -1663,14 +1667,14 @@
     },
     {
       "date": "2026-12-28",
-      "commit": "7bac498d53ba0e768fd3118c6638bbdb54821719",
+      "commit": "38f9c51c34b5cab1db2d4c3f0a7abac7f66f10fa",
       "values": {
         "done": [
-          210,
+          206,
           339
         ],
         "partial": [
-          65,
+          69,
           339
         ],
         "studied": [
@@ -1697,7 +1701,7 @@
             36
           ],
           "Рендер": [
-            37,
+            33,
             82
           ],
           "Ядро": [
@@ -1731,7 +1735,7 @@
             36
           ],
           "Рендер": [
-            17,
+            21,
             82
           ],
           "Ядро": [
@@ -3818,7 +3822,7 @@
       "group": "Рендер",
       "module": "culling",
       "name": "GrandSceneryCullInfo::StuffScenery",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
@@ -4034,7 +4038,7 @@
       "group": "Рендер",
       "module": "culling",
       "name": "tree_cull",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
@@ -4286,7 +4290,7 @@
       "group": "Рендер",
       "module": "culling",
       "name": "what_sections_should_we_draw",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
@@ -4295,7 +4299,7 @@
       "group": "Рендер",
       "module": "culling",
       "name": "cull_view",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp"
     },
     {
