@@ -96,6 +96,12 @@ namespace hyper
         scenery_draw_info* top_draw_info;
     };
 
+    void reset_submission_counts();
+
+    auto get_submission_model_count(std::uint32_t group) -> std::uint32_t;
+
+    auto get_submission_polygon_count(std::uint32_t group) -> std::uint32_t;
+
     CREATE_ENUM_FLAG_OPERATORS(prepass_flags);
 
     ASSERT_SIZE(scenery_draw_info, 0x0C);

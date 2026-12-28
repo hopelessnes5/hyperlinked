@@ -138,6 +138,11 @@ namespace hyper
 
     namespace
     {
+        // Native submission statistics: ten model counts at 0x00B42960 and ten
+        // polygon sums at 0x00B42E48, indexed by the view group.
+        auto& submission_models = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42960);
+        auto& submission_polygons = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42E48);
+
         void count_scenery_submission(view_id id, const geometry::model& model)
         {
             if (model.solid == nullptr)
@@ -160,11 +165,34 @@ namespace hyper
                 group = 6u;
             }
 
-            auto& models = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42960);
-            auto& polygons = *reinterpret_cast<std::uint32_t(*)[10]>(0x00B42E48);
-            ++models[group];
-            polygons[group] += static_cast<std::uint32_t>(static_cast<std::int16_t>(model.solid->poly_count));
+            ++submission_models[group];
+            submission_polygons[group] += static_cast<std::uint32_t>(static_cast<std::int16_t>(model.solid->poly_count));
         }
+    }
+
+    void reset_submission_counts()
+    {
+        // 0x0073A4E0 (ev_1906e425...): xor eax,eax and twenty unrolled dword
+        // stores; no caller exists in NFSC.exe.
+        for (std::size_t i = 0u; i < 10u; ++i)
+        {
+            submission_models[i] = 0u;
+            submission_polygons[i] = 0u;
+        }
+    }
+
+    auto get_submission_model_count(std::uint32_t group) -> std::uint32_t
+    {
+        // 0x0073A560: MOV EAX,[ESP+4]; MOV EAX,[EAX*4+0x00B42960]; RET.
+        // The original does not check the index.
+        return submission_models[group];
+    }
+
+    auto get_submission_polygon_count(std::uint32_t group) -> std::uint32_t
+    {
+        // 0x0073A550: MOV EAX,[ESP+4]; MOV EAX,[EAX*4+0x00B42E48]; RET.
+        // The original does not check the index.
+        return submission_polygons[group];
     }
 
     void grand_scenery_cull_info::stuff_scenery(const view::instance& view, prepass_flags pass_flags) const
