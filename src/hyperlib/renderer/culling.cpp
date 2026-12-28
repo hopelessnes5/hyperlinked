@@ -551,15 +551,12 @@ namespace hyper
 
     namespace
     {
-        scenery::pack* loaded_scenery(std::uint16_t section)
+        // 0x007A4900 and 0x007A4B60 read user_infos[section] without a table-length check.
+        // A section outside 0..2799 reads neighboring manager fields as a user_info pointer.
+        scenery::pack* loaded_scenery(std::int32_t section)
         {
-            auto& users = visible_section::manager::instance.user_infos;
-            if (section >= std::size(users))
-            {
-                return nullptr;
-            }
-
-            const auto* user = users[section];
+            const auto table = reinterpret_cast<std::uintptr_t>(&visible_section::manager::instance.user_infos[0]);
+            const auto* user = *reinterpret_cast<visible_section::user_info* const*>(table + static_cast<std::uintptr_t>(section) * sizeof(void*));
             return user == nullptr ? nullptr : user->scenery;
         }
 
@@ -598,8 +595,15 @@ namespace hyper
 
         for (std::uint32_t i = 0u; i < count; ++i)
         {
-            scenery::pack* pack = loaded_scenery(sections[i]);
-            if (pack != nullptr && pack->tree_nodes.begin() != nullptr && !pack->tree_nodes.is_empty())
+            // 0x007A4B60 sign-extends the stored int16 and skips negative entries (toggle holes).
+            const auto section = static_cast<std::int16_t>(sections[i]);
+            if (section < 0)
+            {
+                continue;
+            }
+
+            scenery::pack* pack = loaded_scenery(section);
+            if (pack != nullptr && pack->tree_nodes.begin() != nullptr)
             {
                 this->tree_cull(*pack, cull_info);
             }
@@ -627,14 +631,16 @@ namespace hyper
         {
             // Outside the visibility map, keep the loaded pack order.
             const auto& packs = scenery::pack::list;
-            for (const auto* node = packs.node_begin(); node != packs.node_end() && count < capacity; node = *node->next_ref())
+            // Native walks the whole list even after the output buffer is full: the signed
+            // remainder test runs first and the capacity test only guards the store.
+            for (const auto* node = packs.node_begin(); node != packs.node_end(); node = *node->next_ref())
             {
                 const auto* pack = static_cast<const scenery::pack*>(node);
                 // Native reads a DWORD at +0x0C (section_number plus 2 bytes of alignment/padding before
                 // polygon_in_memory_count) and uses signed IDIV by 100; for normal 0..2699 this matches.
                 std::int32_t raw_section = 0;
                 std::memcpy(&raw_section, &pack->section_number, sizeof(raw_section));
-                if (raw_section % 100 < 10)
+                if (raw_section % 100 < 10 && count < capacity)
                 {
                     sections[count++] = static_cast<std::uint16_t>(raw_section);
                 }
@@ -642,11 +648,12 @@ namespace hyper
         }
         else
         {
-            const auto append_loaded = [&](std::uint16_t section)
+            const auto append_loaded = [&](std::int32_t section)
             {
-                if (count < capacity && loaded_scenery(section) != nullptr)
+                // Native checks user_infos and user->scenery before the capacity test.
+                if (loaded_scenery(section) != nullptr && count < capacity)
                 {
-                    sections[count++] = section;
+                    sections[count++] = static_cast<std::uint16_t>(section);
                 }
             };
 
@@ -656,11 +663,16 @@ namespace hyper
                 append_loaded(section);
             }
 
-            // Native reads the visible-section count as int16 (MOVSX) and rereads it each iteration.
-            for (std::int32_t i = 0; i < static_cast<std::int16_t>(drivable->visible_section_count) && count < capacity; ++i)
+            // Native reads the visible-section count as int16 (MOVSX) and rereads it each iteration;
+            // a full output buffer does not stop the scan.
+            for (std::int32_t i = 0; i < static_cast<std::int16_t>(drivable->visible_section_count); ++i)
             {
-                // Native reads the section as int16 (MOVSX); negative values fall out through loaded_scenery() == nullptr.
-                append_loaded(drivable->visible_sections[i]);
+                // Native reads the section as int16 (MOVSX) and skips negative values (TEST/JL).
+                const auto section = static_cast<std::int16_t>(drivable->visible_sections[i]);
+                if (section >= 0)
+                {
+                    append_loaded(section);
+                }
             }
         }
 
@@ -695,14 +707,16 @@ namespace hyper
                 {
                     const std::int32_t section2 = static_cast<std::int32_t>(static_cast<std::uint32_t>(lod) + static_cast<std::uint32_t>(selected_after_toggle));
                     count = static_cast<std::uint32_t>(toggle_section(sections, static_cast<std::int32_t>(count), static_cast<std::int32_t>(capacity), section2));
-                    // Native returns the raw post-toggle count here (RET 0xC); clamping below is a project guard.
+                    // Native returns the raw post-toggle count here (RET 0xC, can exceed capacity).
+                    // The clamp is a project guard: cull_view would otherwise read sections[capacity..]
+                    // past the 128-entry stack buffer, which cannot be reproduced portably.
                     return math::min(count, capacity);
                 }
             }
         }
 
         // Native returns the raw count (can reach 130 after two toggles on a full 128-slot buffer).
-        // Clamping is a project guard: cull_view indexes sections[0..count) over a 128-entry stack array.
+        // Clamping is a project guard against out-of-bounds stack reads in cull_view.
         return math::min(count, capacity);
     }
 
@@ -710,14 +724,14 @@ namespace hyper
     {
         BENCHMARK();
 
+        // Native has 64 pointer entries and 64 state bytes on the stack and no bounds check.
+        // The larger buffer is a project guard against overwriting adjacent stack data.
         const std::uint32_t max_stack = 0x200;
 
         visible_state state[max_stack];
-        std::uint16_t stack[max_stack];
+        const scenery::tree_node* stack[max_stack];
 
-        const scenery::tree_node* tree = &pack.tree_nodes[0];
-
-        stack[0] = 0u;
+        stack[0] = pack.tree_nodes.begin();
         state[0] = visible_state::partial;
 
         std::uint32_t top = 1u;
@@ -726,7 +740,7 @@ namespace hyper
         {
             top--;
 
-            const scenery::tree_node* current = stack[top] + tree;
+            const scenery::tree_node* current = stack[top];
 
             visible_state visible = state[top];
 
@@ -739,13 +753,12 @@ namespace hyper
             {
                 for (std::int32_t i = 0; i < current->child_count; ++i)
                 {
-                    std::int16_t index = current->children[i];
+                    const std::int16_t index = current->children[i];
 
                     if (index < 0)
                     {
-                        ASSERT(top < max_stack);
-
-                        stack[top] = static_cast<std::uint16_t>(-index);
+                        // 0x0079FE40 rereads pack+0x2c on every push: the base is not cached.
+                        stack[top] = pack.tree_nodes.begin() + static_cast<std::ptrdiff_t>(-static_cast<std::int32_t>(index));
                         state[top] = visible;
 
                         top++;
