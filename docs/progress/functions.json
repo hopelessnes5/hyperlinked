@@ -1729,9 +1729,9 @@
       "address": "0x0079AFA0",
       "name": "GrandSceneryCullInfo::StuffScenery",
       "subsystem": "Рендер",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp",
-      "note": "Обход first_draw_info..current_draw_info, выбор include/exclude, low-quality фильтры, маппинг instance_flags в draw_flags, shadow-caster блоки, render через 00729320 и учёт 0073A4B0. Сверено по листингу 0x0079AFA0 (ev_22a2ff0d...), независимое ревью PASS. Исправлены: присваивание include с приоритетом envmap_shadow > shadow casters > chopped > reflect; exclude_chopped_roads только else-if к include_chopped_roads; динамический свет строго < 22500; при отказе malloc рендер пропускается, но count_scenery_submission вызывается; успешный setup_light_context очищает always_facing. Остаются: count_scenery_submission проверяет solid==nullptr; при local_world==nullptr передаётся identity вместо 0; глобал 00B69C04 не моделируется."
+      "note": "Обход first_draw_info..current_draw_info, выбор include/exclude, low-quality фильтры, маппинг instance_flags в draw_flags, shadow-caster блоки, render через 00729320 и учёт 0073A4B0. Сверено по листингу 0x0079AFA0 (ev_22a2ff0d...), независимое ревью PASS. Исправлены: присваивание include с приоритетом envmap_shadow > shadow casters > chopped > reflect; exclude_chopped_roads только else-if к include_chopped_roads; динамический свет строго < 22500; при отказе malloc рендер пропускается, но count_scenery_submission вызывается; успешный setup_light_context очищает always_facing. При обязательной ревизии статус понижен до partial: глобал 00B69C04 не моделируется (натив пишет выровненный указатель модели до обработки флагов и очищает его после count_scenery_submission; при непройденном условии рендера глобал может остаться записанным); count_scenery_submission проверяет model.solid==nullptr, поведение 0073A4B0 при null solid отдельно не подтверждено. При local_world==nullptr передаётся &matrix4x4::identity(), что соответствует нативному &DAT_00B1DEF0; прежняя запись о передаче 0 ошибочна."
     },
     {
       "address": "0x0079B970",
@@ -1912,15 +1912,15 @@
       "subsystem": "Рендер",
       "status": "done",
       "source": "src/hyperlib/renderer/culling.cpp",
-      "note": "Выбор модели/отсечение/блики: precull-фильтр, отбраковка размеров до 1 пикселя, поправка visible_further, пороги видов, выбор модели C по poly_count/дистанции/плотности, ветка ветра, commit_scenery и commit_scenery_flares. Сверено по листингу 0x0079FA60 (ev_9126da01...), независимое ревью PASS. Исправлено: AABB 00559BD0 вызывается только при входном state==partial, outside после проверки даёт выход, входящий outside не отбрасывается. Отличия: возврат bool против нативного void (результат не используется); is_preculled проверяет границы/nullptr preculler_infos; проверка ёмкости до выделения матрицы кадра (в EXE выделение предшествует проверке лимита)."
+      "note": "Выбор модели/отсечение/блики: precull-фильтр, отбраковка размеров до 1 пикселя, поправка visible_further, пороги видов, выбор модели C по poly_count/дистанции/плотности, ветка ветра, commit_scenery и commit_scenery_flares. Сверено по листингу 0x0079FA60 (ev_9126da01...), независимое ревью PASS. Исправлено: AABB 00559BD0 вызывается только при входном state==partial, outside после проверки даёт выход, входящий outside не отбрасывается. При обязательной ревизии устранены защитные отличия: is_preculled проверяет только cell<0 и адресует preculler_infos по int16-индексу и базе pack+0x34 без проверок длины/nullptr; draw_a_scenery возвращает void (RET 0xC); в commit_scenery проверка лимита очереди для неединичной матрицы перенесена после malloc<matrix4x4>, create_transform и правок envmap_shadow/reflection (ветер — после проверки), для identity_matrix осталась до записи. Независимое ревью версии после правок PASS без расхождений (субагент ses_d443621ccffeO0uoJcxFaHPN2w, модель запрошена opencode/iceman-free). Тела helper'ов 0079F9C0, 0079A910, 0079A960, 007B39B0, 0046EFB0, 0071B630, 00402850 отдельно не дизассемблировались. Сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x0079FDB0",
       "name": "tree_cull",
       "subsystem": "Рендер",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp",
-      "note": "Обход дерева с наследованием visible_state: знаковый int16 child_count, отрицательный индекс потомка как узел, неотрицательный как индекс объекта, повторная проверка AABB только для partial. Сверено по листингу 0x0079FDB0 (ev_a4abf71d...), независимое ревью PASS. Защитное отличие: стек 512 записей против нативных 64; при корректном дереве (<=10 детей, глубина <64) поведение совпадает; cull_view дополнительно проверяет непустоту tree_nodes."
+      "note": "Обход дерева с наследованием visible_state: знаковый int16 child_count, отрицательный индекс потомка как узел, неотрицательный как индекс объекта, повторная проверка AABB только для partial. Сверено по листингу 0x0079FDB0 (ev_a4abf71d...), независимое ревью PASS. При обязательной ревизии статус понижен до partial: остаются защитные отличия — стек 512 записей против нативных 64, ASSERT(top<max_stack) при добавлении потомка (в EXE проверки нет), хранение индексов с кэшированной базой tree_nodes вместо нативных указателей с повторным чтением pack+0x2c, а cull_view дополнительно проверяет непустоту tree_nodes. При корректном дереве (<=10 детей, глубина <64) поведение совпадает."
     },
     {
       "address": "0x007A00F0",
@@ -2140,16 +2140,17 @@
       "address": "0x007A4900",
       "name": "what_sections_should_we_draw",
       "subsystem": "Рендер",
-      "status": "done",
+      "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp",
-      "note": "Выбор камеры теней, обход scenery::pack::list вне зоны с чтением DWORD +0xC и знаковым %100<10, загруженные секции 2600–2699 и список видимости с перечитыванием int16-счётчика, публикация зоны только для player1, переключение выбранной секции 00B69BD4 в нечётных группах по пять кадров: повторное чтение после первого toggle, знаковые IDIV 100, AL=(char)quotient+0x40 в 0x41..0x54, remainder>=1 и < section_lod_offset, второй toggle с lod+selected. Сверено по листингу 0x007A4900–0x007A4B2D и 0x0079A850–0x0079A8A1 (ev_c6082c88..., ev_2846f019...), независимое ревью PASS с оговорками и повторная проверка исправлений. Защитные отличия C++: граница таблицы user_infos (<2800), ограничение скана toggle_section ёмкостью, пропуск записи при capacity==0, clamp возврата min(count,capacity) вместо сырого счётчика до 130, ранний выход циклов при заполнении ёмкости."
+      "note": "Выбор камеры теней, обход scenery::pack::list вне зоны с чтением DWORD +0xC и знаковым %100<10, загруженные секции 2600–2699 и список видимости с перечитыванием int16-счётчика, публикация зоны только для player1, переключение выбранной секции 00B69BD4 в нечётных группах по пять кадров: повторное чтение после первого toggle, знаковые IDIV 100, AL=(char)quotient+0x40 в 0x41..0x54, remainder>=1 и < section_lod_offset, второй toggle с lod+selected. Сверено по листингу 0x007A4900–0x007A4B2D и 0x0079A850–0x0079A8A1 (ev_c6082c88..., ev_2846f019...), независимое ревью PASS с оговорками и повторная проверка исправлений. При обязательной ревизии статус понижен до partial из-за известных защитных отличий C++: граница таблицы user_infos (<2800) в loaded_scenery, ограничение скана toggle_section ёмкостью, пропуск записи при capacity==0, clamp возврата min(count,capacity) вместо сырого счётчика до 130, ранний выход циклов при заполнении ёмкости (натив продолжает чтение/обход без записи); у toggle_section дополнительно проверка i>=0. Устранять отдельным изменением с ревью."
     },
     {
       "address": "0x007A4B30",
       "name": "cull_view",
       "subsystem": "Рендер",
-      "status": "done",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "status": "partial",
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Вызывает what_sections_should_we_draw с буфером 128 uint16, затем для каждой записи со знакомым int16-номером проверяет user_infos[section], user_info->scenery и scenery->tree_nodes.begin (pack+0x2c) != 0 и вызывает tree_cull. При обязательной ревизии статус понижен до partial: C++ дополнительно проверяет !tree_nodes.is_empty() (натив проверяет только ненулевой указатель pack+0x2c), а loaded_scenery ограничивает номер таблицей 2800; цикл идёт по счётчику what_sections_should_we_draw, который в C++ ограничен min(count,capacity), тогда как натив возвращает сырой счётчик до 130 (запись за пределы 128-элементного стека). Точная семантика сырого счётчика и непустоты дерева не воспроизведена."
     },
     {
       "address": "0x007A4BA0",

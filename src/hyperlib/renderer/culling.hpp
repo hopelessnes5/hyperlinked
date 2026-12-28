@@ -63,7 +63,7 @@ namespace hyper
 
         void tree_cull(scenery::pack& pack, scenery_cull_info& cull_info);
 
-        bool draw_a_scenery(scenery::pack& pack, size_t instance_index, scenery_cull_info& cull_info, visible_state state);
+        void draw_a_scenery(scenery::pack& pack, size_t instance_index, scenery_cull_info& cull_info, visible_state state);
 
         bool commit_scenery(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info, model_lod lod, visible_state state);
 

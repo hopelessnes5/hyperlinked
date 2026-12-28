@@ -484,15 +484,18 @@ namespace hyper
             return static_cast<std::int32_t>((y & 31u) * 32u + (x & 31u));
         }
 
+        // 0x0079FA60 tests only the cell sign. The index, table length and base pointer
+        // are used directly, as in the native lookup through pack+0x34 and instance+0x1C.
         bool is_preculled(const scenery::pack& pack, const scenery::instance& instance, std::int32_t cell)
         {
-            const auto index = instance.preculler_info_index;
-            if (cell < 0 || index < 0 || static_cast<size_t>(index) >= pack.preculler_infos.length() || pack.preculler_infos.begin() == nullptr)
+            if (cell < 0)
             {
                 return false;
             }
 
-            const auto& bits = pack.preculler_infos[index].visibility_bits;
+            const auto offset = static_cast<std::ptrdiff_t>(instance.preculler_info_index) * 0x80;
+            const auto base = reinterpret_cast<std::uintptr_t>(pack.preculler_infos.begin()) + static_cast<std::uintptr_t>(offset);
+            const auto* bits = reinterpret_cast<const std::uint8_t*>(base);
             return (bits[cell >> 3] & (1u << (cell & 7))) != 0u;
         }
     }
@@ -805,20 +808,20 @@ namespace hyper
         }
     }
 
-    bool grand_scenery_cull_info::draw_a_scenery(scenery::pack& pack, size_t instance_index, scenery_cull_info& cull_info, visible_state state)
+    void grand_scenery_cull_info::draw_a_scenery(scenery::pack& pack, size_t instance_index, scenery_cull_info& cull_info, visible_state state)
     {
         BENCHMARK();
 
         auto& instance = pack.instances[instance_index];
         if (is_preculled(pack, instance, cull_info.preculler_section_number))
         {
-            return false;
+            return;
         }
 
         auto flags = instance.flags;
         if ((flags & instance_flags::envmap_shadow) != 0 && static_cast<std::int32_t>(options::shadow_detail) >= 2)
         {
-            return false;
+            return;
         }
 
         const auto reflection_flags = instance_flags::include_reflection | instance_flags::include_reflection_ng;
@@ -830,7 +833,7 @@ namespace hyper
         const auto filter = static_cast<std::uint32_t>(flags) ^ 0xFFFFFFC0u;
         if ((static_cast<std::uint32_t>(cull_info.flags) & filter & 0x080000FFu) != 0u)
         {
-            return false;
+            return;
         }
 
         // Native tests the incoming state against partial only. Outside is not re-tested here.
@@ -839,7 +842,7 @@ namespace hyper
             state = cull_info.view->get_visible_state_sb(instance.bbox_min, instance.bbox_max, nullptr);
             if (state == visible_state::outside)
             {
-                return false;
+                return;
             }
         }
 
@@ -848,7 +851,7 @@ namespace hyper
         auto pixels = get_pixel_size(cull_info, instance.position, info.radius + 6.0f, distance);
         if (pixels <= 1)
         {
-            return false;
+            return;
         }
         if ((instance.flags & instance_flags::visible_further) != 0)
         {
@@ -859,9 +862,9 @@ namespace hyper
         if (lod == model_lod::count)
         {
             commit_scenery_flares(instance, info, cull_info);
-            return false;
+            return;
         }
-        return this->commit_scenery(instance, info, cull_info, lod, state);
+        this->commit_scenery(instance, info, cull_info, lod, state);
     }
 
     bool grand_scenery_cull_info::commit_scenery(scenery::instance& instance, scenery::info& info, scenery_cull_info& cull_info, model_lod lod, visible_state state)
@@ -879,16 +882,16 @@ namespace hyper
             return false;
         }
 
-        if (cull_info.current_draw_info >= cull_info.top_draw_info)
-        {
-            return false;
-        }
-
         instance_flags include = instance.flags;
         instance_flags exclude = cull_info.flags;
 
         if ((include & instance_flags::identity_matrix) != 0)
         {
+            if (cull_info.current_draw_info >= cull_info.top_draw_info)
+            {
+                return false;
+            }
+
             scenery_draw_info* draw_info = cull_info.current_draw_info++;
 
             draw_info->model = reinterpret_cast<geometry::model*>(reinterpret_cast<char*>(rendered) + static_cast<uintptr_t>(state));
@@ -897,14 +900,13 @@ namespace hyper
         }
         else
         {
+            // 0x0079FC92 allocates and transforms the matrix before 0x0079FCE3 checks the queue limit.
             matrix4x4* matrix = frame_pool::instance.malloc<matrix4x4>();
 
             if (matrix == nullptr)
             {
                 return false;
             }
-
-            scenery_draw_info* draw_info = cull_info.current_draw_info++;
 
             grand_scenery_cull_info::create_transform(instance, matrix);
 
@@ -918,13 +920,21 @@ namespace hyper
                 math::flip_sign(matrix->m33);
             }
 
+            if (cull_info.current_draw_info >= cull_info.top_draw_info)
+            {
+                return false;
+            }
+
+            scenery_draw_info* draw_info = cull_info.current_draw_info++;
+
+            draw_info->model = reinterpret_cast<geometry::model*>(reinterpret_cast<char*>(rendered) + static_cast<uintptr_t>(state));
+
             if ((exclude & instance_flags::enable_wind) != 0 && (include & instance_flags::swayable) != 0)
             {
                 const auto phase = math::truncate_to_int32(static_cast<double>(matrix->m41) * 60.0) % 360;
                 grand_scenery_cull_info::create_wind_matrix(cull_info.view, phase, *matrix);
             }
 
-            draw_info->model = reinterpret_cast<geometry::model*>(reinterpret_cast<char*>(rendered) + static_cast<uintptr_t>(state));
             draw_info->matrix = matrix;
             draw_info->instance = &instance;
         }
