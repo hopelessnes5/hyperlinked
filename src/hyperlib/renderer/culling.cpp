@@ -221,7 +221,10 @@ namespace hyper
 
             const vector3& cam_position = view.camera->current_key.position.as_vector3();
 
-            for (const scenery_draw_info* draw_info = cull_info->first_draw_info; draw_info != cull_info->current_draw_info; ++draw_info)
+            // 0x00B69C04 holds the aligned model currently being submitted; view consumers may read it.
+            geometry::model*& current_model = *reinterpret_cast<geometry::model**>(0x00B69C04);
+
+            for (const scenery_draw_info* draw_info = cull_info->first_draw_info; draw_info < cull_info->current_draw_info; ++draw_info)
             {
                 draw_flags render = initial;
 
@@ -235,6 +238,9 @@ namespace hyper
                     visible_state visible = static_cast<visible_state>(address & 0x03u);
 
                     geometry::model* model = reinterpret_cast<geometry::model*>(address - static_cast<std::uint32_t>(visible));
+
+                    // 0x0079B0C3 stores the model before mapping flags; it is cleared only after submission.
+                    current_model = model;
 
                     if ((instance & instance_flags::always_facing) != 0)
                     {
@@ -297,7 +303,9 @@ namespace hyper
                         }
                     }
                     
-                    if ((pass_flags & prepass_flags::include_shadow_casters) != 0)
+                    // 0x0079B187 tests the final include mask, not the include_shadow_casters bit:
+                    // any prepass flag that assigned include enables this block.
+                    if (include != 0)
                     {
                         if ((instance & instance_flags::cast_shadow_volume) != 0)
                         {
@@ -370,10 +378,13 @@ namespace hyper
 
                         if (!skip_render)
                         {
-                            view.render(*model, local_world, context, render, nullptr, nullptr);
+                            view.render(*current_model, local_world, context, render, nullptr, nullptr);
                         }
 
-                        count_scenery_submission(view.id, *model);
+                        count_scenery_submission(view.id, *current_model);
+
+                        // Cleared only on the submission path; filtered-out entries leave it set.
+                        current_model = nullptr;
                     }
                 }
             }

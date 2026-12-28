@@ -1351,7 +1351,8 @@
       "name": "count_scenery_submission",
       "subsystem": "Рендер",
       "status": "done",
-      "source": "src/hyperlib/renderer/culling.cpp"
+      "source": "src/hyperlib/renderer/culling.cpp",
+      "note": "Тело 0x0073A4B0..0x0073A4DC (ev_67f08f29...): group, model; solid=[model+0xC]; при null ранний выход, иначе ++0xB42960[group] и += MOVSX int16 poly_count ([solid+0x14]) в 0xB42E48[group]. Сверено с count_scenery_submission и вызовами из 0x0079AFA0; независимое ревью PASS (субагент ses_d440d4361ffePTYkW44rxKorE6, модель запрошена opencode/iceman-free)."
     },
     {
       "address": "0x0073A4E0",
@@ -1451,7 +1452,8 @@
       "name": "elSetupLightContext",
       "subsystem": "Камера и свет",
       "status": "done",
-      "source": "src/hyperlib/renderer/light_renderer.cpp"
+      "source": "src/hyperlib/renderer/light_renderer.cpp",
+      "note": "Тело 0x007472D0..0x00747330 (ev_59610204...): читает 6 аргументов (7-й игнорируется), context/shaper null -> 0 до memset, inst_trs null -> memset 0x1D0 и 0, иначе setup_envmap(context, inst_trs, camera_trs, center), setup_lights(context, shaper, inst_trs+0x30, inst_trs, camera_trs, base) и возврат 1. Сверено с light_renderer::setup_light_context и детуром; ABI детура __cdecl с 6 параметрами корректен при нативном вызове с 7 слотами и очисткой ADD ESP,0x1C. Независимое ревью PASS (субагент ses_d440d4361ffePTYkW44rxKorE6, модель запрошена opencode/iceman-free); внутренний reference-API не проверяет null context/shaper до memset, но все нативные вызовы закрыты детуром."
     },
     {
       "address": "0x00747340",
@@ -1731,7 +1733,7 @@
       "subsystem": "Рендер",
       "status": "partial",
       "source": "src/hyperlib/renderer/culling.cpp",
-      "note": "Обход first_draw_info..current_draw_info, выбор include/exclude, low-quality фильтры, маппинг instance_flags в draw_flags, shadow-caster блоки, render через 00729320 и учёт 0073A4B0. Сверено по листингу 0x0079AFA0 (ev_22a2ff0d...), независимое ревью PASS. Исправлены: присваивание include с приоритетом envmap_shadow > shadow casters > chopped > reflect; exclude_chopped_roads только else-if к include_chopped_roads; динамический свет строго < 22500; при отказе malloc рендер пропускается, но count_scenery_submission вызывается; успешный setup_light_context очищает always_facing. При обязательной ревизии статус понижен до partial: глобал 00B69C04 не моделируется (натив пишет выровненный указатель модели до обработки флагов и очищает его после count_scenery_submission; при непройденном условии рендера глобал может остаться записанным); count_scenery_submission проверяет model.solid==nullptr, поведение 0073A4B0 при null solid отдельно не подтверждено. При local_world==nullptr передаётся &matrix4x4::identity(), что соответствует нативному &DAT_00B1DEF0; прежняя запись о передаче 0 ошибочна."
+      "note": "Обход first_draw_info..current_draw_info, выбор include/exclude, low-quality фильтры, маппинг instance_flags в draw_flags, shadow-caster блоки, render через 00729320 и учёт 0073A4B0. Сверено по листингу 0x0079AFA0 (ev_22a2ff0d...). При обязательной ревизии исправлены: третий блок shadow casters проверяет итоговую маску include != 0 (0x0079B187), а не pass_flags&0x100; глобал 00B69C04 моделируется ссылкой — выровненная модель записывается после low-quality фильтра и до маппинга флагов, читается при view.render и count_scenery_submission, очищается только на пути отправки после учёта; условие цикла draw_info — <. Независимое ревью этой версии PASS без расхождений в изменённых путях (субагент ses_d441da784ffeHD7uo2DF5CBXWD, модель запрошена opencode/iceman-free). Точечным REA подтверждены 0x0073A4B0 (ev_67f08f29...: ранний выход при solid==null, ++0xB42960[group], += MOVSX int16 poly_count в 0xB42E48[group]) и 0x007472D0 (ev_59610204...: читает 6 аргументов, 7-й solid->flag игнорирует, при context/shaper null возвращает 0 до memset, при inst_trs null делает memset 0x1D0 и возвращает 0); отдельное ревью пробелов PASS (субагент ses_d440d4361ffePTYkW44rxKorE6, модель запрошена opencode/iceman-free). Статус остаётся partial: квадрат расстояния в C++ считается float, а натив — в x87 (80-битные промежуточные с FCOMP m32), точная эквивалентность на границе 22500.0f не доказана; чтение solid->flag как неиспользуемого 7-го аргумента не воспроизводится (наблюдаемого эффекта нет); внутренний C++ setup_light_context не повторяет проверку context/shaper==null до memset, но все нативные вызовы идут через детур с этой проверкой. При local_world==nullptr передаётся &matrix4x4::identity(), что соответствует нативному &DAT_00B1DEF0."
     },
     {
       "address": "0x0079B970",
