@@ -426,7 +426,9 @@ namespace hyper
         template <typename T>
         std::uint32_t scenery_checksum(const T& value)
         {
-            // 0x0046CAD0 folds the byte length after the payload. Both records need one length byte.
+            // 0x0046CAD0(param, len, 0xFFFFFFFF) folds len after the payload: the second loop
+            // xors (crc >> 24) ^ len and shifts len right arithmetically by 8 until it reaches 0.
+            // With len 12 or 64 this is one extra byte, then return ~crc.
             static_assert(sizeof(T) == 12 || sizeof(T) == 64);
             const auto* table = reinterpret_cast<const std::uint32_t*>(0x009C6268);
             std::uint32_t checksum = 0xFFFFFFFFu;
@@ -446,52 +448,71 @@ namespace hyper
 
         std::int32_t preculler_cell(const scenery_cull_info& info)
         {
+            // 0x007A4C23..0x007A4CE7 clears the valid flag in stages; 0x007A4CE5
+            // always writes -1 first and only overwrites it when the flag survives.
             const auto mode = *reinterpret_cast<const std::int32_t*>(0x00A72C28);
-            const auto id = info.view->id;
-            if (mode == 0 || id == view_id::player1_shadowmap || id == view_id::player2_shadowmap)
+            bool valid = true;
+            if (mode == 0)
             {
-                return -1;
+                valid = false;
             }
-
-            if (mode == 2)
+            else if (mode == 2)
             {
                 if (global::real_time_frames % 61 < 15)
                 {
-                    return -1;
+                    valid = false;
                 }
             }
-            else if (*reinterpret_cast<const std::int32_t*>(0x00B69BF0) > 0)
+            else if (mode == 3)
             {
-                return -1;
-            }
-
-            if (mode == 3)
-            {
+                // Native evaluates sqrt in x87 extended precision from the float velocity.
                 const auto& velocity = info.view->camera->velocity_key.position;
                 const double x = velocity.x;
                 const double y = velocity.y;
                 const double z = velocity.z;
                 if (std::sqrt(x * x + y * y + z * z) < *reinterpret_cast<const float*>(0x00B71438))
                 {
-                    return -1;
+                    valid = false;
                 }
             }
 
-            // Truncate before shifting, including for negative world coordinates.
-            const auto cell = [](float coordinate)
+            // 0x007A4C89..0x007A4C97 checks the preculler disable switch after modes 0/2/3.
+            if (*reinterpret_cast<const std::int32_t*>(0x00B69BF0) > 0 && mode != 2)
+            {
+                valid = false;
+            }
+
+            // 0x007A4C99/0x007A4CAF truncate position.y then position.x via 0x87EAC0:
+            // signed arithmetic shift by 5, mask 7 bits (low dword of the 64-bit truncation).
+            const auto cell = [](float coordinate) -> std::uint32_t
             {
                 return static_cast<std::uint32_t>(math::truncate_to_int32(coordinate)) >> 5;
             };
-            const auto x = cell(info.position.x);
-            const auto y = cell(info.position.y);
+            const auto disabled_y = cell(info.position.y);
+            const auto disabled_x = cell(info.position.x);
             const auto* disabled = reinterpret_cast<const std::uint8_t*>(0x00B690C8);
-            const auto index = (y & 127u) * 128u + (x & 127u);
+            const auto index = (disabled_y & 127u) * 128u + (disabled_x & 127u);
             if ((disabled[index >> 3] & (1u << (index & 7u))) != 0u)
+            {
+                valid = false;
+            }
+
+            // 0x007A4CD2..0x007A4CE3 checks the shadow map view id after the grid test.
+            const auto id = info.view->id;
+            if (id == view_id::player1_shadowmap || id == view_id::player2_shadowmap)
+            {
+                valid = false;
+            }
+
+            if (!valid)
             {
                 return -1;
             }
 
-            // Each scenery record covers a repeating 32 by 32 subset of the grid.
+            // 0x007A4CF0..0x007A4D13 truncates position.y and position.x again. Each
+            // scenery record covers a repeating 32 by 32 subset of the grid.
+            const auto y = cell(info.position.y);
+            const auto x = cell(info.position.x);
             return static_cast<std::int32_t>((y & 31u) * 32u + (x & 31u));
         }
 
@@ -519,7 +540,8 @@ namespace hyper
         this->current_draw_info = reinterpret_cast<scenery_draw_info*>(0x00B5A4F0);
         this->top_draw_info = reinterpret_cast<scenery_draw_info*>(0x00B68F50);
 
-        for (std::uint32_t i = 0u; i < this->cull_info_count; ++i)
+        // Native compares the count as signed (JLE/JL against [this+0x3c0]).
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->cull_info_count); ++i)
         {
             scenery_cull_info& cull_info = this->scenery_cull_infos[i];
 
@@ -529,7 +551,7 @@ namespace hyper
             cull_info.preculler_section_number = preculler_cell(cull_info);
         }
 
-        for (std::uint32_t i = 0u; i < this->cull_info_count; ++i)
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->cull_info_count); ++i)
         {
             scenery_cull_info& cull_info = this->scenery_cull_infos[i];
 
@@ -544,7 +566,7 @@ namespace hyper
 
         // Accumulate the completed queues before the frame allocator can reuse their matrices.
         std::uint32_t checksum = 0u;
-        for (std::uint32_t i = 0u; i < this->cull_info_count; ++i)
+        for (std::int32_t i = 0; i < static_cast<std::int32_t>(this->cull_info_count); ++i)
         {
             const auto& info = this->scenery_cull_infos[i];
             for (auto* entry = info.first_draw_info; entry < info.current_draw_info; ++entry)
