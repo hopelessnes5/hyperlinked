@@ -138,7 +138,7 @@
 | | `0x00AB09E4` | `uint32& refl_cube_texture_count`. |
 | | `0x00A921B0` | `loader::table& loaded_table`. |
 | [textures.cpp](../src/hyperlib/assets/textures.cpp) | `0x0055CFD0` | `get_texture_info` — поиск на C++ по досье `ev_06fd329c...` (102 инструкции): кэш → обход пакетов (`0055CBF0` при `include_unloaded == 0`, прямой `00558360` без проверок данных при `!= 0`) → `00732860` → таблица `A8FA08/A8FAA8` → `default_texture`. Осознанное отличие: при пустой замене `nullptr` вместо записи по `0x00000000`. |
-| | `0x0055A100` | `get_texture_page_range(key, bucket)`. |
+| | `0x0055A100` | `get_texture_page_range(key, bucket)`. Контракт по `ev_1c879828...`: `bucket > 0` — прямой поиск в bucket `[bucket*4+0x00A8FFC0]` на `count=[bucket*4+0x00A8FFD0]` (знаковый `JLE`), без проверки верхней границы `bucket`; `bucket <= 0` (`JLE`) — обход всех `[i*4+0x00A8FFC0]` для `i < [0x00A8FFBC]` (беззнаковый `JBE`, `TEST` после — сливает `==0`). Внутри — линейный поиск dword `key` по полю `+0x14` с шагом `0x20`, знаковый счётчик `JL`; при совпадении возвращается `base + i*0x20`, иначе возвращается значение `[0x00A8FFC0]` (не `nullptr`). Нативный мост сохранён: владельцы таблиц и допустимость default-указателя не установлены. |
 | | `0x0055DF50` | `set_e_texture_key` — перепривязка на C++. |
 | [track.hpp](../src/hyperlib/assets/track.hpp) | `0x00A8FFE4` | `span<sun_info>& instances`. |
 | | `0x00A8FFEC` | `sun_info*& current`. |
@@ -147,10 +147,10 @@
 | [udata.hpp](../src/hyperlib/assets/udata.hpp) | — | Адресов нет. |
 | [world_anims.hpp](../src/hyperlib/assets/world_anims.hpp) | `0x00A843F8` | `tree_pool& instance`. |
 | | `0x00A9E6A4` | `bool& disable_animations`. |
-| [world_anims.cpp](../src/hyperlib/assets/world_anims.cpp) | `0x00451040` | `instance::add_anim_node(tree&)` (`__thiscall`). |
+| [world_anims.cpp](../src/hyperlib/assets/world_anims.cpp) | `0x00451040` | `instance::add_anim_node(tree&)` (`__thiscall`, `RET 0x4`). Контракт по `ev_3387b2b2...`: при знаковом `[tree] <= 0` (`TEST/JLE`) сразу выход; иначе для `i = 0..` пока `i < [tree]` (счётчик перечитывается каждую итерацию, `JL`) пишет два dword в `[this+0x14] + i*8`: `[tree+4+i*4]` (`nodes[i]`) по смещению `+0` и `[tree+0x24+i*4]` (`frames[i]`) по смещению `+4`. Нет проверок ёмкости, нулевого `[this+0x14]` и верхней границы 8 слотов; нативный мост сохранён до уточнения раскладки `instance`. |
 | | `0x00459BF0` | `instance::init()` (`__thiscall`). |
-| | `0x0045C740` | `tree_pool::alloc_tree(node_count)` (`__thiscall`). |
-| | `0x0045DC80` | `tree_pool::dealloc_tree(section_number)` (`__thiscall`). |
+| | `0x0045C740` | `tree_pool::alloc_tree(node_count)` (`__thiscall`, `RET 0x4`, SEH-пролог `0x995444`). Контракт по `ev_bd4217c2...`: `idx = 0x00450F00()`; при `idx == -1` возврат 0; иначе `ptr = 0x006A1560(0x2C)` и при ненулевом `ptr` вызывается конструктор `0x00459F40(node_count)` с `ECX = ptr`; результат (включая 0!) записывается в `instances[idx]` (`[this+idx*4]`); только при ненулевом результате `++instance_count` (`[this+0x500]`) и возврат `instances[idx]`, иначе возврат 0. `alloc_map` этим телом не трогается; нативный мост сохранён до разбора `0x00450F00`/`0x00459F40`/`0x006A1560`. |
+| | `0x0045DC80` | `tree_pool::dealloc_tree(section_number)` (`__thiscall`, `RET 0x4`). Контракт по `ev_1a73273d...`: при `instance_count == 0` (`[this+0x500]`) сразу выход; иначе обход `i = 0..0xFF` с бюджетом `EBP = instance_count` (уменьшается только на ненулевых слотах; выход при `EBP == 0` на вершине цикла); для ненулевого `instances[i]` читается `word [ [ [instances[i]+0x14] ] + 0x62 ]` и сравнивается в 32 битах с аргументом в стеке (верхние 16 бит аргумента должны быть нулевыми для совпадения); при совпадении вызываются `0x0045C670` (`ECX=instances[i]`), `0x006A1590(instances[i])`, слот обнуляется, `instance_count--`; `break` после совпадения нет, `alloc_map` не трогается. Нативный мост сохранён до разбора `0x0045C670` и раскладки `instance`. |
 
 ### Поиск и привязка текстуры
 

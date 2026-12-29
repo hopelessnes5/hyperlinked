@@ -22,9 +22,9 @@
       "address": "0x00451040",
       "name": "world_anim::instance::add_anim_node",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00451040 (ev_3387b2b2..., __thiscall RET 0x4) установлен, нативный мост сохранён: при знаковом [tree]<=0 сразу выход; иначе цикл i < [tree] (счётчик перечитывается, JL) пишет пары ([tree+4+i*4], [tree+0x24+i*4]) в [this+0x14]+i*8. Нет проверок null/ёмкости/верхних 8 слотов; раскладка instance+0x14 не установлена."
     },
     {
       "address": "0x00456070",
@@ -46,9 +46,9 @@
       "address": "0x0045C740",
       "name": "world_anim::tree_pool::alloc_tree",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0045C740 (ev_bd4217c2..., __thiscall RET 0x4, SEH 0x995444) установлен, нативный мост сохранён: idx=0x00450F00(); при -1 возврат 0; иначе ptr=0x006A1560(0x2C), при ptr!=0 вызывается 0x00459F40(node_count); результат (включая 0) пишется в instances[idx]=[this+idx*4], при ненулевом ++instance_count ([this+0x500]) и возврат слота, иначе 0.alloc_map не трогается; помощники не разобраны."
     },
     {
       "address": "0x0045C7F0",
@@ -61,9 +61,9 @@
       "address": "0x0045DC80",
       "name": "world_anim::tree_pool::dealloc_tree",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0045DC80 (ev_1a73273d..., __thiscall RET 0x4) установлен, нативный мост сохранён: при instance_count==0 сразу выход; обход i=0..0xFF с бюджетом EBP=instance_count (DEC только на ненулевых слотах); word [[instances[i]+0x14]]+0x62 сравнивается в 32 битах с аргументом (верхние 16 бит должны быть 0); при совпадении 0x0045C670, 0x006A1590, обнуление слота, --instance_count; break нет, alloc_map не трогается."
     },
     {
       "address": "0x0045DD00",
@@ -589,9 +589,9 @@
       "address": "0x0055A100",
       "name": "texture::get_texture_page_range",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/textures.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0055A100 (ev_1c879828...) установлен, нативный мост сохранён: при bucket>0 прямой поиск в [bucket*4+0x00A8FFC0] на signed count [bucket*4+0x00A8FFD0] без проверки верха; при bucket<=0 обход всех i<[0x00A8FFBC] (unsigned). Внутри линейный поиск dword key по +0x14 с шагом 0x20, return base+i*0x20 или значение [0x00A8FFC0] (не nullptr). Владельцы таблиц и default-указатель не установлены."
     },
     {
       "address": "0x0055BF70",
