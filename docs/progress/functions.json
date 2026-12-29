@@ -842,9 +842,9 @@
       "address": "0x006B48B0",
       "name": "file::add_queued_file",
       "subsystem": "Ядро",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/utils/file.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Предварительный контракт по 0x006B48B0 (ev_bba45915..., __cdecl, 7 аргументов, SEH 0x9A5CDB), нативный мост сохранён: при 0x00471AF0(\"Sound_Speech_CopSpeech_big\", filename)!=0 вызывается 0x006B2250(filename,1,1), при obj!=0 пишется [obj+0x10]=file_pos, при [obj+0x0C]>=0 (signed) вызывается 0x006B00A0, затем при [obj+0x20]<=0 (signed) вызываются 0x006AA230 и 0x0046F420([0x00A996A0],obj), иначе [obj+0x1C]=1; при 0x00471AF0==0 вызывается 0x00477BE0([0x00A9968C]) и лишь при её ненулевом результате 0x006B43E0(p1..p7), иначе EAX=0; результат (puVar3, включая nullptr) безусловно вставляется в список 0x00A99C44/0x00A99C40 (аварийный путь сохранён). Помощники, тип obj и отображение аргументов 0x006B00A0 не установлены."
     },
     {
       "address": "0x006B68D0",
