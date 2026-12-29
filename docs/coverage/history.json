@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      218,
+      221,
       339
     ],
     "partial": [
@@ -35,11 +35,11 @@
       339
     ],
     "studied": [
-      15,
+      16,
       339
     ],
     "unknown": [
-      37,
+      33,
       339
     ]
   },
@@ -54,7 +54,7 @@
         6
       ],
       "Ресурсы": [
-        18,
+        19,
         36
       ],
       "Рендер": [
@@ -66,11 +66,11 @@
         14
       ],
       "Камера и свет": [
-        42,
+        43,
         63
       ],
       "Мир": [
-        6,
+        7,
         9
       ],
       "Стриминг": [
@@ -122,7 +122,7 @@
         6
       ],
       "Ресурсы": [
-        4,
+        5,
         36
       ],
       "Рендер": [
@@ -156,7 +156,7 @@
         6
       ],
       "Ресурсы": [
-        6,
+        4,
         36
       ],
       "Рендер": [
@@ -168,11 +168,11 @@
         14
       ],
       "Камера и свет": [
-        4,
+        3,
         63
       ],
       "Мир": [
-        3,
+        2,
         9
       ],
       "Стриминг": [
@@ -191,7 +191,6 @@
       "0x0055CFD0 · texture::get_texture_info · Частично",
       "0x00699420 · SplitTempPermChunks · Частично",
       "0x00699320 · CallChunkLoader · Только адрес",
-      "0x006997A0 · loader::set_delayed_resource_callback · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
       "0x006AD870 · EndianSwapChunksIfNeeded · Частично",
       "0x00557F30 · PostLoadFixup · Частично",
@@ -200,7 +199,7 @@
       "0x006ADBC0 · LoadTempPermChunks · Частично",
       "0x006B68D0 · loader::service_resource_loading · Только адрес",
       "0x0073B9E0 · RenderState::Init · Частично",
-      "0x0080D090 · props::sync_overrides · Только адрес"
+      "0x0080D090 · props::sync_overrides · Изучено"
     ],
     "Ядро": [
       "0x00468CC0 · enqueue_collection · Частично",
@@ -232,32 +231,8 @@
       "0x0060BA70 · fast_mem::malloc · Частично",
       "0x007A42E0 · TrackStreamer::InitMemoryPool · Частично"
     ],
-    "Камера и свет": [
-      "0x00678410 · Резервные данные атрибута освещения · Только адрес",
-      "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Только адрес",
-      "0x00716060 · Проверка shadow bbox относительно frustum · Только адрес",
-      "0x007381A0 · light_renderer::query_light_internal · Частично",
-      "0x0073A120 · flare_renderer::get_next_flare · Частично",
-      "0x0073A170 · eInitLightFlarePool · Частично",
-      "0x0074A380 · Настройка камеры фары · Частично",
-      "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
-      "0x0074D330 · eRenderLightFlare · Частично",
-      "0x0074E540 · streak_renderer::render · Только адрес",
-      "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
-      "0x007BEE10 · prepare_car_lights · Частично",
-      "0x007BF810 · update_car_lights · Частично",
-      "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
-      "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
-      "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
-      "0x007D5280 · destroy_car_contents · Частично",
-      "0x007DE460 · FUN_007DE460 · Изучено",
-      "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
-      "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
-      "0x007E6410 · FUN_007E6410 · Изучено"
-    ],
     "Мир": [
       "0x006A1590 · Освобождение памяти (free) · Только адрес",
-      "0x007AF8F0 · world::notify_sky_loader · Только адрес",
       "0x007BBE70 · world::init · Только адрес"
     ],
     "Рендер": [
@@ -307,6 +282,28 @@
       "0x0087EC30 · FUN_0087EC30 · Изучено",
       "0x009C0050 · thunk_00750F50 · Изучено",
       "0x009C00B0 · thunk_00754170 · Изучено"
+    ],
+    "Камера и свет": [
+      "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Только адрес",
+      "0x00716060 · Проверка shadow bbox относительно frustum · Только адрес",
+      "0x007381A0 · light_renderer::query_light_internal · Частично",
+      "0x0073A120 · flare_renderer::get_next_flare · Частично",
+      "0x0073A170 · eInitLightFlarePool · Частично",
+      "0x0074A380 · Настройка камеры фары · Частично",
+      "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
+      "0x0074D330 · eRenderLightFlare · Частично",
+      "0x0074E540 · streak_renderer::render · Только адрес",
+      "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
+      "0x007BEE10 · prepare_car_lights · Частично",
+      "0x007BF810 · update_car_lights · Частично",
+      "0x007CBC40 · vehicle_render_conn::point_owner::flare_submission_body · Частично",
+      "0x007CC670 · vehicle_render_conn::point_owner::initialize_points · Частично",
+      "0x007CCAD0 · vehicle_render_conn::render_flares · Частично",
+      "0x007D5280 · destroy_car_contents · Частично",
+      "0x007DE460 · FUN_007DE460 · Изучено",
+      "0x007E0F00 · vehicle_render_conn::render_fe · Частично",
+      "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
+      "0x007E6410 · FUN_007E6410 · Изучено"
     ],
     "Игровые системы и UI": [
       "0x00743380 · photo::mode::take_photo · Только адрес"
@@ -1815,10 +1812,10 @@
     },
     {
       "date": "2026-12-29",
-      "commit": "4d8239f642b1cbcde3d736254d681e1dccf07cd1",
+      "commit": "08734f4c588b4bcb950484c786987ec463ad7400",
       "values": {
         "done": [
-          218,
+          221,
           339
         ],
         "partial": [
@@ -1826,11 +1823,11 @@
           339
         ],
         "studied": [
-          15,
+          16,
           339
         ],
         "unknown": [
-          37,
+          33,
           339
         ]
       },
@@ -1845,7 +1842,7 @@
             6
           ],
           "Ресурсы": [
-            18,
+            19,
             36
           ],
           "Рендер": [
@@ -1857,11 +1854,11 @@
             14
           ],
           "Камера и свет": [
-            42,
+            43,
             63
           ],
           "Мир": [
-            6,
+            7,
             9
           ],
           "Стриминг": [
@@ -1913,7 +1910,7 @@
             6
           ],
           "Ресурсы": [
-            4,
+            5,
             36
           ],
           "Рендер": [
@@ -1947,7 +1944,7 @@
             6
           ],
           "Ресурсы": [
-            6,
+            4,
             36
           ],
           "Рендер": [
@@ -1959,11 +1956,11 @@
             14
           ],
           "Камера и свет": [
-            4,
+            3,
             63
           ],
           "Мир": [
-            3,
+            2,
             9
           ],
           "Стриминг": [
@@ -2789,10 +2786,10 @@
       "image": "NFSC",
       "address": "0x00678410",
       "group": "Камера и свет",
-      "module": "time of day",
+      "module": "utils",
       "name": "Резервные данные атрибута освещения",
-      "status": "unknown",
-      "source": "src/hyperlib/renderer/time_of_day.cpp"
+      "status": "done",
+      "source": "src/hyperlib/utils/utils.cpp"
     },
     {
       "image": "NFSC",
@@ -2836,7 +2833,7 @@
       "group": "Ресурсы",
       "module": "loader",
       "name": "loader::set_delayed_resource_callback",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/assets/loader.cpp"
     },
     {
@@ -4654,7 +4651,7 @@
       "group": "Мир",
       "module": "world",
       "name": "world::notify_sky_loader",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/world/world.cpp"
     },
     {
@@ -4951,7 +4948,7 @@
       "group": "Ресурсы",
       "module": "props",
       "name": "props::sync_overrides",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/props.cpp"
     },
     {
