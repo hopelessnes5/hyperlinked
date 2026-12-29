@@ -73,11 +73,10 @@ namespace hyper
         //           0x0083F110 zone/index selector (thiscall; native passes ECX=[0x00BBAA8C])
         //           0x0087EAC0 float-to-int conversion used for packed color bytes
         // Globals below are address-backed because no project name was identified in src/.
-        auto& fog_state = *reinterpret_cast<std::uint32_t*>(0x00A99BBC);          // observed gate: == 6
-        auto& fog_override_enabled = *reinterpret_cast<std::int32_t*>(0x00B74D64);
-        auto* fog_alt_source = *reinterpret_cast<void**>(0x00BBAA8C);             // pointer object used as gate + ECX for 0x0083F110
-
-        if (fog_state == 6u || fog_override_enabled != 0)
+        // The native reads 0x00B74D64 only when [0x00A99BBC] != 6, and reads
+        // 0x00BBAA8C only in the alternate branch after both gates fail.
+        const std::uint32_t fog_state = *reinterpret_cast<const std::uint32_t*>(0x00A99BBC);
+        if (fog_state == 6u || *reinterpret_cast<const std::int32_t*>(0x00B74D64) != 0)
         {
             const std::int32_t view_index = static_cast<std::int32_t>(view.id) - 1;
             auto* fog_accessor = reinterpret_cast<parameter_map::accessor_blend_by_distance*>(
@@ -95,19 +94,28 @@ namespace hyper
                 auto read_fog_param = [&](std::uint32_t field_index) -> float
                 {
                     // Mirrors inlined accessor field read: requires layer+current_data.
+                    // For field indices 2..6 the native null-case writes dword 0
+                    // (0x7d2119/0x7d214d/0x7d2181/0x7d21b5/0x7d21e9); for 7..13 it
+                    // loads [0x009C248C] (0x7d220d..0x7d22d9).
                     if (fog_accessor->layer == nullptr || fog_accessor->current_data == nullptr)
                     {
-                        return 0.0f;
+                        return field_index < 7u ? 0.0f : *reinterpret_cast<const float*>(0x009C248C);
                     }
 
                     const std::int32_t field_offset = fog_accessor->layer->field_offsets[field_index];
                     const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(fog_accessor->current_data) + static_cast<std::int32_t>(field_offset);
 
-                    return address != 0u ? *reinterpret_cast<const float*>(address) : 0.0f;
+                    return address != 0u ? *reinterpret_cast<const float*>(address)
+                                         : *reinterpret_cast<const float*>(0x009C248C);
                 };
 
-                // Field_offsets indices 1..13 are read; index 1 is computed but never dereferenced (dead read).
-                (void)(reinterpret_cast<std::uintptr_t>(fog_accessor->current_data) + static_cast<std::int32_t>(fog_accessor->layer->field_offsets[1]));
+                // Field_offsets indices 1..13 are read; index 1 is computed but never
+                // dereferenced. The native dead read is guarded by both layer and
+                // current_data (0x7d20d3-0x7d20e9).
+                if (fog_accessor->layer != nullptr && fog_accessor->current_data != nullptr)
+                {
+                    (void)(reinterpret_cast<std::uintptr_t>(fog_accessor->current_data) + static_cast<std::int32_t>(fog_accessor->layer->field_offsets[1]));
+                }
 
                 const float color_b = read_fog_param(2u);   // field_offsets[2] (+0x08)
                 const float color_g = read_fog_param(3u);   // field_offsets[3] (+0x0C)
@@ -123,15 +131,17 @@ namespace hyper
                 this->sky_falloff = read_fog_param(12u);    // +0x30
                 this->sky_offset = read_fog_param(13u);     // +0x34
 
-                // Binary packs color as ((R|0xFFFF8000)<<8 | G)<<8 | B using float-to-int conversions (0x0087EAC0).
+                // Binary packs color as ((R|0xFFFF8000)<<8 | G)<<8 | B using 0x0087EAC0
+                // (math::truncate_to_int32 matches its low 32 bits for float inputs,
+                // including NaN/Inf/overflow where the native returns 0).
                 // Color source is field_offsets[4]/[3]/[2] (not the query fields that may hold similar values).
-                const std::uint32_t r = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_r)) | 0xFFFF8000u;
-                const std::uint32_t g = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_g));
-                const std::uint32_t b = static_cast<std::uint32_t>(static_cast<std::int32_t>(color_b));
+                const std::uint32_t r = static_cast<std::uint32_t>(math::truncate_to_int32(color_r)) | 0xFFFF8000u;
+                const std::uint32_t g = static_cast<std::uint32_t>(math::truncate_to_int32(color_g));
+                const std::uint32_t b = static_cast<std::uint32_t>(math::truncate_to_int32(color_b));
                 const std::uint32_t packed_color = ((r << 8) | g) << 8 | b;
                 std::memcpy(&this->color, &packed_color, sizeof(packed_color));
 
-                if (fog_override_enabled != 0)
+                if (*reinterpret_cast<const std::int32_t*>(0x00B74D64) != 0)
                 {
                     // Override globals (addresses observed; names unknown).
                     this->falloff = *reinterpret_cast<float*>(0x00A72C58);
@@ -154,18 +164,31 @@ namespace hyper
                 return 1u;
             }
         }
-        else if (fog_alt_source != nullptr)
+        else
         {
+            void* const fog_alt_source = *reinterpret_cast<void**>(0x00BBAA8C);
+            if (fog_alt_source == nullptr)
+            {
+                (void)unknown;
+                return 0u;
+            }
+
             // Alternate path: zone-indexed global tables (names/ownership unknown).
             // Native: MOV ECX,[0x00BBAA8C]; CALL 0x0083F110; result used as dword index (ESI).
             const std::uint32_t index = alternate_fog_source_index(fog_alt_source);
 
-            auto& fog_color_b = *reinterpret_cast<float(*)[11]>(0x00A798E4);
-            auto& fog_color_g = *reinterpret_cast<float(*)[11]>(0x00A79910);
-            auto& fog_color_r = *reinterpret_cast<float(*)[11]>(0x00A7993C);
+            // Native converts color B/G/R first via 0x0087EAC0, adds 2^32 in x87 for
+            // negative results and keeps the three extended values on the FPU stack
+            // until the final packing; their low 32 bits equal uint32(truncate).
+            const std::uint32_t b = static_cast<std::uint32_t>(math::truncate_to_int32((*reinterpret_cast<float(*)[11]>(0x00A798E4))[index]));
+            const std::uint32_t g = static_cast<std::uint32_t>(math::truncate_to_int32((*reinterpret_cast<float(*)[11]>(0x00A79910))[index]));
+            const std::uint32_t r = static_cast<std::uint32_t>(math::truncate_to_int32((*reinterpret_cast<float(*)[11]>(0x00A7993C))[index])) | 0xFFFF8000u;
 
-            this->falloff = (*reinterpret_cast<float(*)[11]>(0x00A799C0))[index];
-            this->falloff_x = (*reinterpret_cast<float(*)[11]>(0x00A79A70))[index];
+            // Native loads falloff_x (+0x7d1fe1) before falloff (+0x7d1fe8).
+            const float alt_falloff_x = (*reinterpret_cast<float(*)[11]>(0x00A79A70))[index];
+            const float alt_falloff = (*reinterpret_cast<float(*)[11]>(0x00A799C0))[index];
+            this->falloff = alt_falloff;
+            this->falloff_x = alt_falloff_x;
             this->falloff_y = (*reinterpret_cast<float(*)[11]>(0x00A79A9C))[index];
             this->start = (*reinterpret_cast<float(*)[11]>(0x00B74D68))[index];
             this->end = (*reinterpret_cast<float(*)[11]>(0x00A79968))[index];
@@ -174,9 +197,6 @@ namespace hyper
             this->sky_falloff = (*reinterpret_cast<float(*)[11]>(0x00A79AF4))[index];
             this->sky_offset = (*reinterpret_cast<float(*)[11]>(0x00A799EC))[index];
 
-            const std::uint32_t r = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_r[index])) | 0xFFFF8000u;
-            const std::uint32_t g = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_g[index]));
-            const std::uint32_t b = static_cast<std::uint32_t>(static_cast<std::int32_t>(fog_color_b[index]));
             const std::uint32_t packed_color = ((r << 8) | g) << 8 | b;
             std::memcpy(&this->color, &packed_color, sizeof(packed_color));
 
