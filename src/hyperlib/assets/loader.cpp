@@ -44,6 +44,43 @@ namespace hyper
         }
     }
 
+    namespace
+    {
+        // 0x00699320 (ev_a417565e..., 0x699320..0x699371): dispatches one chunk.
+        // The lookup object, the handler at +8 and the handler table remain native.
+        using chunk_handler = std::int32_t(__cdecl*)(chunk*);
+
+        auto call_chunk_loader(chunk* block) -> std::int32_t
+        {
+            const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(block);
+            if (id == 0u)
+            {
+                return 1;
+            }
+
+            const std::uintptr_t lookup = reinterpret_cast<std::uintptr_t>(
+                call_function<void*(__cdecl*)(std::uint32_t)>(0x0046D700)(id));
+            if (lookup != 0u)
+            {
+                // Direct handler result is returned as-is (no normalization).
+                const auto handler = *reinterpret_cast<const chunk_handler*>(lookup + 0x08u);
+                return handler(block);
+            }
+
+            // Fallback table [0x00A62B78, 0x00A62BD4): first nonzero returns 1.
+            for (std::uintptr_t slot = 0x00A62B78u; slot < 0x00A62BD4u; slot += 4u)
+            {
+                const auto handler = *reinterpret_cast<const chunk_handler*>(slot);
+                if (handler(block) != 0)
+                {
+                    return 1;
+                }
+            }
+
+            return 0;
+        }
+    }
+
     void loader::load_chunks(void* memory, size_t size, const char* debug_name)
     {
         call_function<void(__cdecl*)(void*, size_t, const char*)>(0x006AD870)(memory, size, debug_name);
@@ -53,7 +90,7 @@ namespace hyper
         for (chunk* curr = block; reinterpret_cast<uintptr_t>(curr) < end; curr = curr->end())
         {
             call_function<std::uint32_t(__cdecl*)()>(0x0046CEC0)();
-            if (call_function<int(__cdecl*)(chunk*)>(0x00699320)(curr) == 0)
+            if (call_chunk_loader(curr) == 0)
             {
                 // 0x006AD922 faults after the handler has returned zero.
                 // Re-entering 0x006AD8F0 would invoke the handler twice.

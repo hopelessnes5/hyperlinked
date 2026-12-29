@@ -569,7 +569,31 @@ namespace hyper
 
     void renderer::make_screenshot(const char* name)
     {
-        call_function<void(__cdecl*)(const char*)>(0x00710750)(name);
+        // 0x00710750 (ev_f4732b99..., 0x710750..0x7107BF): format string
+        // "%snfscarbon%03d.jpg" at 0x009E890C, mode "rb" at 0x009D9FA8.
+        // Uses the EXE's CRT imports; no iteration limit or error checks.
+        char buffer[0x104];
+        const auto format = reinterpret_cast<const char*>(0x009E890C);
+        const auto mode = reinterpret_cast<const char*>(0x009D9FA8);
+        const auto sprintf_fn = *reinterpret_cast<std::int32_t(__cdecl**)(char*, const char*, const char*, std::uint32_t)>(0x009C1228);
+        const auto fopen_fn = *reinterpret_cast<void*(__cdecl**)(const char*, const char*)>(0x009C1284);
+
+        std::uint32_t index = 0u;
+        while (true)
+        {
+            sprintf_fn(buffer, format, name, index++);
+            void* const file = fopen_fn(buffer, mode);
+            if (file == nullptr)
+            {
+                break;
+            }
+            // The native reads fclose from the IAT on every iteration.
+            (*reinterpret_cast<std::int32_t(__cdecl**)(void*)>(0x009C1280))(file);
+        }
+
+        // 0x0086B2C0 is JMP [0x009C1568] (D3DXSaveSurfaceToFileA, __stdcall RET 0x14).
+        call_function<void(__stdcall*)(const char*, std::uint32_t, void*, void*, void*)>(0x0086B2C0)(
+            buffer, 1u, *reinterpret_cast<void**>(0x00AB0900), nullptr, nullptr);
     }
 
     void renderer::handle_cursor()

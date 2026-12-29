@@ -740,9 +740,9 @@
       "address": "0x00699320",
       "name": "CallChunkLoader",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/assets/loader.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело call_chunk_loader по 0x00699320 (ev_a417565e..., 0x699320..0x699371): при *chunk==0 возврат 1; иначе lookup=0x0046D700(*chunk), при ненулевом вызов [lookup+8](chunk) с возвратом результата как есть; при нулевом обход 23 слотов [0x00A62B78,0x00A62BD4) с вызовом (fn)(chunk), первый ненулевой → 1, иначе 0. Все callee __cdecl caller-clean; семантика lookup, слота +8 и таблицы не установлена."
     },
     {
       "address": "0x006997A0",
@@ -756,9 +756,9 @@
       "address": "0x006A1590",
       "name": "Освобождение памяти (free)",
       "subsystem": "Мир",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/world/collision.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Тело 0x006A1590 (ev_153602ba..., 1 инструкция): JMP dword ptr [0x009C1258] (tail-call к free из CRT образа). В ~assets заменено на прямой вызов через IAT 0x009C1258, сохраняющий ту же кучу; frame_pool.cpp всё ещё вызывает 0x006A1590 как внешнюю free-обёртку."
     },
     {
       "address": "0x006A83A0",
@@ -882,9 +882,9 @@
       "address": "0x00710750",
       "name": "renderer::make_screenshot",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x00710750 (ev_f4732b99..., 0x710750..0x7107BF): локальный буфер 0x104, цикл без границ с sprintf через IAT [0x009C1228] по формату \"%snfscarbon%03d.jpg\" @0x009E890C и аргументам (name, index); fopen через [0x009C1284] с режимом \"rb\" @0x009D9FA8, fclose через [0x009C1280] (перечитывается из IAT каждую итерацию) для существующего файла; на первом отсутствующем файле вызывается 0x0086B2C0(buffer, 1, [0x00AB0900], 0, 0) — JMP [0x009C1568], __stdcall RET 0x14; результат игнорируется. Сборка, тесты и игра не проверялись."
     },
     {
       "address": "0x00710B10",

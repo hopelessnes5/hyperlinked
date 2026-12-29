@@ -196,7 +196,9 @@ namespace hyper
         {
             for (auto i = this->managed_objects->begin(); i != this->managed_objects->end(); ++i)
             {
-                call_function<void(__cdecl*)(void*)>(0x006A1590)(i->second); // ::free
+                // 0x006A1590 (ev_153602ba...): JMP dword ptr [0x009C1258].
+                // Call the EXE's CRT free through its IAT so the same heap is used.
+                (*reinterpret_cast<void(__cdecl**)(void*)>(0x009C1258))(i->second);
             }
 
             this->managed_objects->~object_map();

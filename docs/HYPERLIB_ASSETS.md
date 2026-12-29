@@ -113,7 +113,7 @@
 | | `0x00A995E8` | `size_t& chunk_movement_offset`. |
 | [loader.cpp](../src/hyperlib/assets/loader.cpp) | `0x006B68D0` | `service_resource_loading` вызывает нативную функцию без аргументов. |
 | | `0x006997A0` | `set_delayed_resource_callback(callback, param, std::uint8_t non_recursive)` — собственное тело (`ev_9170d2cb...`, `0x6997A0..0x6997F4`): при `non_recursive != 0` и байте `[0x00A995E0] != 0` (гейт читается только при ненулевом аргументе) пара `(callback, param)` пишется в таблицу по `0x00A992D8` со счётчиком `[0x00A995E4]`, иначе в таблицу `0x00A99358` со счётчиком `[0x00A995DC]`; шаг 8 байт, счётчик инкрементируется до записи, индекс доинкрементный, проверок границ нет. Владельцы таблиц и потребители не установлены. |
-| | `0x00699320` | Загрузчик отдельного чанка (`CallChunkLoader`) в цикле `load_chunks`. |
+| | `0x00699320` | `call_chunk_loader(chunk*)` — собственное тело (`ev_a417565e...`, `0x699320..0x699371`): при `*chunk == 0` возврат 1; иначе `lookup = 0x0046D700(*chunk)`, при ненулевом вызов `[lookup+8](chunk)` и возврат его результата как есть; при нулевом `lookup` обход 23 указателей таблицы `[0x00A62B78, 0x00A62BD4)` с вызовом `(fn)(chunk)`, первый ненулевой нормализуется в 1, полный проход даёт 0. Объект lookup, слот +8, таблица и `0x0046D700` остаются нативными; их семантика не установлена. |
 | | `0x006A83A0` | `unload_chunks(memory, size)`. |
 | [pca.hpp](../src/hyperlib/assets/pca.hpp) | `0x00AB0978` | `ucap_binder& ucap_bind` (указатель на функцию-биндер). |
 | [props.hpp](../src/hyperlib/assets/props.hpp) | `0x00B785BC` | `linked_list<spawner_pack>& list`. |
