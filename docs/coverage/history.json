@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      216,
+      218,
       339
     ],
     "partial": [
@@ -39,7 +39,7 @@
       339
     ],
     "unknown": [
-      45,
+      43,
       339
     ]
   },
@@ -50,7 +50,7 @@
         61
       ],
       "Игровые системы и UI": [
-        4,
+        5,
         6
       ],
       "Ресурсы": [
@@ -58,7 +58,7 @@
         36
       ],
       "Рендер": [
-        35,
+        36,
         82
       ],
       "Ядро": [
@@ -152,7 +152,7 @@
         61
       ],
       "Игровые системы и UI": [
-        2,
+        1,
         6
       ],
       "Ресурсы": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        23,
+        22,
         82
       ],
       "Ядро": [
@@ -182,10 +182,6 @@
     }
   },
   "pending": {
-    "Игровые системы и UI": [
-      "0x0042ADF0 · gps::render · Только адрес",
-      "0x00743380 · photo::mode::take_photo · Только адрес"
-    ],
     "Ресурсы": [
       "0x00451040 · world_anim::instance::add_anim_node · Только адрес",
       "0x00459BF0 · world_anim::instance::init · Только адрес",
@@ -205,55 +201,6 @@
       "0x006B68D0 · loader::service_resource_loading · Только адрес",
       "0x0073B9E0 · RenderState::Init · Частично",
       "0x0080D090 · props::sync_overrides · Только адрес"
-    ],
-    "Рендер": [
-      "0x00456070 · anim_scene::render · Только адрес",
-      "0x0070FCF0 · eInitFEEnvMapPlat · Только адрес",
-      "0x00710750 · renderer::make_screenshot · Только адрес",
-      "0x00722CB0 · rain_renderer::render · Только адрес",
-      "0x00722FC0 · face_pixelation::render · Только адрес",
-      "0x00726430 · visual_treatment::motion_blur · Только адрес",
-      "0x007268E0 · visual_treatment::uves_over_cliff · Только адрес",
-      "0x00726A00 · visual_treatment::uves_over_cliff_darken · Только адрес",
-      "0x00726AF0 · visual_treatment::final_render · Только адрес",
-      "0x00727780 · CreateRenderingStrip · Частично",
-      "0x00727930 · CreateRenderingModel · Частично",
-      "0x00728A70 · insert_tail · Частично",
-      "0x007290E0 · Подъём в куче · Частично",
-      "0x00729A90 · Нативный этап настраиваемого сброса рендера · Только адрес",
-      "0x0072ABD0 · Перенос дочернего узла · Частично",
-      "0x0072AD80 · Извлечение вершины · Частично",
-      "0x0072B370 · Нативный сброс рендера · Только адрес",
-      "0x0072BD30 · Построение кучи · Частично",
-      "0x0072BE50 · Разбор кучи · Частично",
-      "0x0072C660 · Разбиение техник · Частично",
-      "0x0072C9B0 · SortModelsAndDrawWorld · Частично",
-      "0x0072DE90 · partition_techniques · Частично",
-      "0x0072E020 · technique_snapshot::append · Частично",
-      "0x0072EEA0 · effect::table::append_copy · Частично",
-      "0x0072EF40 · sort_techniques · Частично",
-      "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
-      "0x00730CB0 · renderer::render_fe · Только адрес",
-      "0x007316A0 · renderer::handle_cursor · Только адрес",
-      "0x0074E350 · renderer::pre_display · Только адрес",
-      "0x0075AA10 · particle_renderer::render · Только адрес",
-      "0x0079A960 · commit_flares · Частично",
-      "0x0079AFA0 · GrandSceneryCullInfo::StuffScenery · Частично",
-      "0x0079D6A0 · skid_renderer::render · Только адрес",
-      "0x0079FDB0 · tree_cull · Частично",
-      "0x007A1330 · renderer::update_animations · Только адрес",
-      "0x007A4900 · what_sections_should_we_draw · Частично",
-      "0x007A4B30 · cull_view · Частично",
-      "0x007A4BA0 · do_culling · Частично",
-      "0x007C8130 · Интерполяция параметров тумана по расстоянию · Только адрес",
-      "0x007D1C40 · model_renderer::render · Только адрес",
-      "0x007D2470 · visual_treatment::update · Только адрес",
-      "0x007D5C60 · renderer::setup_car_env_map · Только адрес",
-      "0x007D8240 · rain::update_and_render · Только адрес",
-      "0x00869EC0 · FUN_00869EC0 · Только адрес",
-      "0x0087EC30 · FUN_0087EC30 · Изучено",
-      "0x009C0050 · thunk_00750F50 · Изучено",
-      "0x009C00B0 · thunk_00754170 · Изучено"
     ],
     "Ядро": [
       "0x00468CC0 · enqueue_collection · Частично",
@@ -312,6 +259,57 @@
       "0x006A1590 · Освобождение памяти (free) · Только адрес",
       "0x007AF8F0 · world::notify_sky_loader · Только адрес",
       "0x007BBE70 · world::init · Только адрес"
+    ],
+    "Рендер": [
+      "0x0070FCF0 · eInitFEEnvMapPlat · Только адрес",
+      "0x00710750 · renderer::make_screenshot · Только адрес",
+      "0x00722CB0 · rain_renderer::render · Только адрес",
+      "0x00722FC0 · face_pixelation::render · Только адрес",
+      "0x00726430 · visual_treatment::motion_blur · Только адрес",
+      "0x007268E0 · visual_treatment::uves_over_cliff · Только адрес",
+      "0x00726A00 · visual_treatment::uves_over_cliff_darken · Только адрес",
+      "0x00726AF0 · visual_treatment::final_render · Только адрес",
+      "0x00727780 · CreateRenderingStrip · Частично",
+      "0x00727930 · CreateRenderingModel · Частично",
+      "0x00728A70 · insert_tail · Частично",
+      "0x007290E0 · Подъём в куче · Частично",
+      "0x00729A90 · Нативный этап настраиваемого сброса рендера · Только адрес",
+      "0x0072ABD0 · Перенос дочернего узла · Частично",
+      "0x0072AD80 · Извлечение вершины · Частично",
+      "0x0072B370 · Нативный сброс рендера · Только адрес",
+      "0x0072BD30 · Построение кучи · Частично",
+      "0x0072BE50 · Разбор кучи · Частично",
+      "0x0072C660 · Разбиение техник · Частично",
+      "0x0072C9B0 · SortModelsAndDrawWorld · Частично",
+      "0x0072DE90 · partition_techniques · Частично",
+      "0x0072E020 · technique_snapshot::append · Частично",
+      "0x0072EEA0 · effect::table::append_copy · Частично",
+      "0x0072EF40 · sort_techniques · Частично",
+      "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
+      "0x00730CB0 · renderer::render_fe · Только адрес",
+      "0x007316A0 · renderer::handle_cursor · Только адрес",
+      "0x0074E350 · renderer::pre_display · Только адрес",
+      "0x0075AA10 · particle_renderer::render · Только адрес",
+      "0x0079A960 · commit_flares · Частично",
+      "0x0079AFA0 · GrandSceneryCullInfo::StuffScenery · Частично",
+      "0x0079D6A0 · skid_renderer::render · Только адрес",
+      "0x0079FDB0 · tree_cull · Частично",
+      "0x007A1330 · renderer::update_animations · Только адрес",
+      "0x007A4900 · what_sections_should_we_draw · Частично",
+      "0x007A4B30 · cull_view · Частично",
+      "0x007A4BA0 · do_culling · Частично",
+      "0x007C8130 · Интерполяция параметров тумана по расстоянию · Только адрес",
+      "0x007D1C40 · model_renderer::render · Только адрес",
+      "0x007D2470 · visual_treatment::update · Только адрес",
+      "0x007D5C60 · renderer::setup_car_env_map · Только адрес",
+      "0x007D8240 · rain::update_and_render · Только адрес",
+      "0x00869EC0 · FUN_00869EC0 · Только адрес",
+      "0x0087EC30 · FUN_0087EC30 · Изучено",
+      "0x009C0050 · thunk_00750F50 · Изучено",
+      "0x009C00B0 · thunk_00754170 · Изучено"
+    ],
+    "Игровые системы и UI": [
+      "0x00743380 · photo::mode::take_photo · Только адрес"
     ],
     "Стриминг": [
       "0x0079DC60 · track_path::manager::find_zone · Только адрес",
@@ -1814,6 +1812,166 @@
           ]
         }
       }
+    },
+    {
+      "date": "2026-12-29",
+      "commit": "c337ba7993bf088ed6eb8ccdf33ec6e1324407ae",
+      "values": {
+        "done": [
+          218,
+          339
+        ],
+        "partial": [
+          69,
+          339
+        ],
+        "studied": [
+          9,
+          339
+        ],
+        "unknown": [
+          43,
+          339
+        ]
+      },
+      "groups": {
+        "done": {
+          "Память": [
+            42,
+            61
+          ],
+          "Игровые системы и UI": [
+            5,
+            6
+          ],
+          "Ресурсы": [
+            18,
+            36
+          ],
+          "Рендер": [
+            36,
+            82
+          ],
+          "Ядро": [
+            7,
+            14
+          ],
+          "Камера и свет": [
+            42,
+            63
+          ],
+          "Мир": [
+            6,
+            9
+          ],
+          "Стриминг": [
+            62,
+            68
+          ]
+        },
+        "partial": {
+          "Память": [
+            19,
+            61
+          ],
+          "Игровые системы и UI": [
+            0,
+            6
+          ],
+          "Ресурсы": [
+            8,
+            36
+          ],
+          "Рендер": [
+            21,
+            82
+          ],
+          "Ядро": [
+            3,
+            14
+          ],
+          "Камера и свет": [
+            14,
+            63
+          ],
+          "Мир": [
+            0,
+            9
+          ],
+          "Стриминг": [
+            4,
+            68
+          ]
+        },
+        "studied": {
+          "Память": [
+            0,
+            61
+          ],
+          "Игровые системы и UI": [
+            0,
+            6
+          ],
+          "Ресурсы": [
+            0,
+            36
+          ],
+          "Рендер": [
+            3,
+            82
+          ],
+          "Ядро": [
+            3,
+            14
+          ],
+          "Камера и свет": [
+            3,
+            63
+          ],
+          "Мир": [
+            0,
+            9
+          ],
+          "Стриминг": [
+            0,
+            68
+          ]
+        },
+        "unknown": {
+          "Память": [
+            0,
+            61
+          ],
+          "Игровые системы и UI": [
+            1,
+            6
+          ],
+          "Ресурсы": [
+            10,
+            36
+          ],
+          "Рендер": [
+            22,
+            82
+          ],
+          "Ядро": [
+            1,
+            14
+          ],
+          "Камера и свет": [
+            4,
+            63
+          ],
+          "Мир": [
+            3,
+            9
+          ],
+          "Стриминг": [
+            2,
+            68
+          ]
+        }
+      }
     }
   ],
   "functions": [
@@ -1832,7 +1990,7 @@
       "group": "Игровые системы и UI",
       "module": "gps",
       "name": "gps::render",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/gameplay/gps.cpp"
     },
     {
@@ -1850,7 +2008,7 @@
       "group": "Рендер",
       "module": "anim scene",
       "name": "anim_scene::render",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/anim_scene.cpp"
     },
     {
