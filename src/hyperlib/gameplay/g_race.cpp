@@ -1,5 +1,6 @@
 #include <hyperlib/gameplay/g_race.hpp>
 #include <hyperlib/gameplay/dal.hpp>
+#include <hyperlib/utils/utils.hpp>
 
 namespace hyper
 {
@@ -50,7 +51,7 @@ namespace hyper
                 holder, 0x0F6BCDE1u, 0);
             if (descriptor == nullptr)
             {
-                descriptor = call_function<void*(__cdecl*)(std::int32_t)>(0x00678410)(4);
+                descriptor = utils::zero_buffer(4);
             }
 
             const auto* const name = *reinterpret_cast<const char* const*>(descriptor);

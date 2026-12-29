@@ -4,6 +4,7 @@
 #include <hyperlib/memory/fast_mem.hpp>
 #include <hyperlib/vault/attrib.hpp>
 #include <hyperlib/math.hpp>
+#include <hyperlib/utils/utils.hpp>
 #include <cstddef>
 #include <cmath>
 #include <cstring>
@@ -1198,7 +1199,7 @@ namespace hyper
             const auto src_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(base); // 0x7CB7A6
             const auto src = iter < static_cast<std::uint32_t>(src_count)
                 ? (base + 0x10u + local_1c) // 0x7CB7B5
-                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(0x10u); // 0x7CB7BD
+                : reinterpret_cast<std::uintptr_t>(utils::zero_buffer(0x10u)); // 0x7CB7BD
             const float negated_src = -read_game_value<float>(src + 0x04u); // 0x7CB7C7..0x7CB7CC
             write_game_value(dst, negated_src);
 
@@ -1223,7 +1224,7 @@ namespace hyper
                     }
                     else
                     {
-                        const auto fallback = call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(1u); // 0x7CB80C
+                        const auto fallback = reinterpret_cast<std::uintptr_t>(utils::zero_buffer(1u)); // 0x7CB80C
                         raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(fallback)); // 0x7CB811
                     }
                 }
@@ -1245,7 +1246,7 @@ namespace hyper
                     }
                     else
                     {
-                        const auto fallback = call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(1u); // 0x7CB84C
+                        const auto fallback = reinterpret_cast<std::uintptr_t>(utils::zero_buffer(1u)); // 0x7CB84C
                         raw = static_cast<std::int32_t>(read_game_value<std::uint8_t>(fallback)); // 0x7CB854
                     }
                 }
@@ -1266,7 +1267,7 @@ namespace hyper
             const auto f4_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(tuning_base + 0xE4u); // 0x7CB88B..0x7CB8A0
             const auto f4_addr = iter < static_cast<std::uint32_t>(f4_count)
                 ? (tuning_base + 0xECu + iter * 4u) // 0x7CB8AB..0x7CB8B8
-                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(4u); // 0x7CB8BC
+                : reinterpret_cast<std::uintptr_t>(utils::zero_buffer(4u)); // 0x7CB8BC
             const float f4 = read_game_value<float>(f4_addr); // 0x7CB8C8
 
             // 0x7CB8CA..0x7CB91B: f3 from pair base+0x68+index*8, selected by count(base+0x60); front uses +0, rear uses +4.
@@ -1274,7 +1275,7 @@ namespace hyper
             const auto pair_count = call_function<std::uint16_t(__thiscall*)(std::uintptr_t)>(0x00461B40)(pair_base + 0x60u); // 0x7CB8D9..0x7CB8DE / 0x7CB8FF
             const auto pair_addr = index < static_cast<std::uint32_t>(pair_count)
                 ? (pair_base + 0x68u + index * 8u) // 0x7CB8E7 / 0x7CB908
-                : call_function<std::uintptr_t(__cdecl*)(std::uint32_t)>(0x00678410)(8u); // 0x7CB8F3 / 0x7CB910
+                : reinterpret_cast<std::uintptr_t>(utils::zero_buffer(8u)); // 0x7CB8F3 / 0x7CB910
             const float f3 = read_game_value<float>(pair_addr + (rear_pair ? 4u : 0u)); // 0x7CB8E7 / 0x7CB918
 
             // 0x7CB91F..0x7CB954: f5 = real block[+0x1C + local_1c] (no bounds check / no fallback), native reloads base.

@@ -112,12 +112,12 @@
 | | `0x00A995F8` | `bool& post_load_fixup_disabled`. |
 | | `0x00A995E8` | `size_t& chunk_movement_offset`. |
 | [loader.cpp](../src/hyperlib/assets/loader.cpp) | `0x006B68D0` | `service_resource_loading` вызывает нативную функцию без аргументов. |
-| | `0x006997A0` | `set_delayed_resource_callback(callback, param, non_recursive)`. |
+| | `0x006997A0` | `set_delayed_resource_callback(callback, param, std::uint8_t non_recursive)` — собственное тело (`ev_9170d2cb...`, `0x6997A0..0x6997F4`): при `non_recursive != 0` и байте `[0x00A995E0] != 0` (гейт читается только при ненулевом аргументе) пара `(callback, param)` пишется в таблицу по `0x00A992D8` со счётчиком `[0x00A995E4]`, иначе в таблицу `0x00A99358` со счётчиком `[0x00A995DC]`; шаг 8 байт, счётчик инкрементируется до записи, индекс доинкрементный, проверок границ нет. Владельцы таблиц и потребители не установлены. |
 | | `0x00699320` | Загрузчик отдельного чанка (`CallChunkLoader`) в цикле `load_chunks`. |
 | | `0x006A83A0` | `unload_chunks(memory, size)`. |
 | [pca.hpp](../src/hyperlib/assets/pca.hpp) | `0x00AB0978` | `ucap_binder& ucap_bind` (указатель на функцию-биндер). |
 | [props.hpp](../src/hyperlib/assets/props.hpp) | `0x00B785BC` | `linked_list<spawner_pack>& list`. |
-| [props.cpp](../src/hyperlib/assets/props.cpp) | `0x0080D090` | `sync_overrides()` — вызов нативной функции. |
+| [props.cpp](../src/hyperlib/assets/props.cpp) | `0x0080D090` | `sync_overrides()` — нативный мост (статус `studied`, `ev_7016e531...`, `0x80D090..0x80D0BF`, `__cdecl void()` без проверок): один раз читает `[0x00B785BC]` в `EDX`, затем передаёт в `0x0080AC20` шесть аргументов: указатель на 5 неинициализированных стековых байт (`ESP3+0x0B`), значение `[0x00B785BC]`, трижды адрес `0x00B785BC` и ещё один неинициализированный dword (`[ESP3+0xC]`, перекрывающий байты 1..4 буфера); `ADD ESP,0x18`, `RET`. Ghidra-псевдокод пропускает 6-й аргумент (видит 5), но asm и `ADD ESP,0x18` однозначны. Перенос отложен: передача stack-garbage и семантика `0x0080AC20` не установлены. |
 | [scenery.hpp](../src/hyperlib/assets/scenery.hpp) | `0x00A99630` | `bool& print_groups`. |
 | | `0x00B71430` | `linked_list<group>& list`. |
 | | `0x00A71C28` | `array<uint8, 0x1000u> enabled_table`. |

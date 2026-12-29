@@ -58,6 +58,13 @@ namespace hyper
         }
     }
 
+    auto utils::zero_buffer(std::uint32_t) -> void*
+    {
+        // 0x00678410 (ev_4730985b..., 0x678410..0x678415): MOV EAX,0x00A989D8; RET.
+        // The requested size argument is ignored by the original.
+        return reinterpret_cast<void*>(0x00A989D8);
+    }
+
     void utils::thread_yield(std::uint32_t ms)
     {
         // 0x0046D0E0 is a JMP thunk to 0x0088C933 (ev_d236e8de...), which calls

@@ -23,6 +23,8 @@ namespace hyper
 
         static void thread_yield(std::uint32_t ms);
 
+        static auto zero_buffer(std::uint32_t size) -> void*;
+
         static auto scan_hash_table_key16(std::uint16_t key, const void* table_ptr, size_t table_size, size_t key_offset, size_t entry_size) -> void*;
 
         static auto scan_hash_table_key32(std::uint32_t key, const void* table_ptr, size_t table_size, size_t key_offset, size_t entry_size) -> void*;

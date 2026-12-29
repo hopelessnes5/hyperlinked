@@ -3,6 +3,7 @@
 #include <hyperlib/options.hpp>
 #include <hyperlib/gameplay/game_flow.hpp>
 #include <hyperlib/renderer/time_of_day.hpp>
+#include <hyperlib/utils/utils.hpp>
 
 namespace hyper
 {
@@ -54,7 +55,7 @@ namespace hyper
                 return value;
             }
 
-            return call_function<const T*(__cdecl*)(std::uint32_t)>(0x00678410)(sizeof(T));
+            return static_cast<const T*>(utils::zero_buffer(sizeof(T)));
         }
 
         // 0x007F0C00 reads the second profile first for attributes outside the fixed layout.

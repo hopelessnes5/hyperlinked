@@ -59,7 +59,7 @@ namespace hyper
     public:
         static void service_resource_loading();
 
-        static void set_delayed_resource_callback(void(*callback)(void*), void* param, bool non_recursive);
+        static void set_delayed_resource_callback(void(*callback)(void*), void* param, std::uint8_t non_recursive);
 
         static void load_chunks(void* memory, size_t size, const char* debug_name);
 

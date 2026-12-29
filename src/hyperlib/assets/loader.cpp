@@ -5,14 +5,43 @@
 
 namespace hyper
 {
+    namespace
+    {
+        // 0x006997A0 (ev_9170d2cb...): two arrays of (callback, param) dword pairs
+        // with pre-increment counters; no bounds checks. The meaning of the byte
+        // gate and of the two tables is not established by this body.
+        auto& alternate_gate = *reinterpret_cast<const std::uint8_t*>(0x00A995E0);
+        auto& alternate_count = *reinterpret_cast<std::uint32_t*>(0x00A995E4);
+        auto& alternate_slots = *reinterpret_cast<std::uint32_t(*)[2]>(0x00A992D8);
+        auto& default_count = *reinterpret_cast<std::uint32_t*>(0x00A995DC);
+        auto& default_slots = *reinterpret_cast<std::uint32_t(*)[2]>(0x00A99358);
+    }
+
     void loader::service_resource_loading()
     {
         call_function<void(__cdecl*)()>(0x006B68D0)();
     }
 
-    void loader::set_delayed_resource_callback(void(*callback)(void*), void* param, bool non_recursive)
+    void loader::set_delayed_resource_callback(void(*callback)(void*), void* param, std::uint8_t non_recursive)
     {
-        call_function<void(__cdecl*)(void(*)(void*), void*, bool)>(0x006997A0)(callback, param, non_recursive);
+        // 0x006997A0 reads the low byte of the third argument and then the gate
+        // [0x00A995E0] only when that byte is nonzero. The counter is incremented
+        // before storing the pair; both slots use the old index computed before INC.
+        const std::uint32_t entry_callback = reinterpret_cast<std::uint32_t>(callback);
+        const std::uint32_t entry_param = reinterpret_cast<std::uint32_t>(param);
+
+        if (non_recursive != 0u && alternate_gate != 0u)
+        {
+            const std::uint32_t index = alternate_count++;
+            alternate_slots[index][0] = entry_callback;
+            alternate_slots[index][1] = entry_param;
+        }
+        else
+        {
+            const std::uint32_t index = default_count++;
+            default_slots[index][0] = entry_callback;
+            default_slots[index][1] = entry_param;
+        }
     }
 
     void loader::load_chunks(void* memory, size_t size, const char* debug_name)
