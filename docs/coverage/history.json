@@ -35,11 +35,11 @@
       339
     ],
     "studied": [
-      9,
+      13,
       339
     ],
     "unknown": [
-      43,
+      39,
       339
     ]
   },
@@ -122,7 +122,7 @@
         6
       ],
       "Ресурсы": [
-        0,
+        4,
         36
       ],
       "Рендер": [
@@ -156,7 +156,7 @@
         6
       ],
       "Ресурсы": [
-        10,
+        6,
         36
       ],
       "Рендер": [
@@ -183,11 +183,11 @@
   },
   "pending": {
     "Ресурсы": [
-      "0x00451040 · world_anim::instance::add_anim_node · Только адрес",
+      "0x00451040 · world_anim::instance::add_anim_node · Изучено",
       "0x00459BF0 · world_anim::instance::init · Только адрес",
-      "0x0045C740 · world_anim::tree_pool::alloc_tree · Только адрес",
-      "0x0045DC80 · world_anim::tree_pool::dealloc_tree · Только адрес",
-      "0x0055A100 · texture::get_texture_page_range · Только адрес",
+      "0x0045C740 · world_anim::tree_pool::alloc_tree · Изучено",
+      "0x0045DC80 · world_anim::tree_pool::dealloc_tree · Изучено",
+      "0x0055A100 · texture::get_texture_page_range · Изучено",
       "0x0055CFD0 · texture::get_texture_info · Частично",
       "0x00699420 · SplitTempPermChunks · Частично",
       "0x00699320 · CallChunkLoader · Только адрес",
@@ -1815,7 +1815,7 @@
     },
     {
       "date": "2026-12-29",
-      "commit": "c337ba7993bf088ed6eb8ccdf33ec6e1324407ae",
+      "commit": "d397277b70dd6666abce61915fe49f7de8c2a782",
       "values": {
         "done": [
           218,
@@ -1826,11 +1826,11 @@
           339
         ],
         "studied": [
-          9,
+          13,
           339
         ],
         "unknown": [
-          43,
+          39,
           339
         ]
       },
@@ -1913,7 +1913,7 @@
             6
           ],
           "Ресурсы": [
-            0,
+            4,
             36
           ],
           "Рендер": [
@@ -1947,7 +1947,7 @@
             6
           ],
           "Ресурсы": [
-            10,
+            6,
             36
           ],
           "Рендер": [
@@ -1999,7 +1999,7 @@
       "group": "Ресурсы",
       "module": "world anims",
       "name": "world_anim::instance::add_anim_node",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp"
     },
     {
@@ -2026,7 +2026,7 @@
       "group": "Ресурсы",
       "module": "world anims",
       "name": "world_anim::tree_pool::alloc_tree",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp"
     },
     {
@@ -2044,7 +2044,7 @@
       "group": "Ресурсы",
       "module": "world anims",
       "name": "world_anim::tree_pool::dealloc_tree",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/world_anims.cpp"
     },
     {
@@ -2656,7 +2656,7 @@
       "group": "Ресурсы",
       "module": "textures",
       "name": "texture::get_texture_page_range",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/textures.cpp"
     },
     {
