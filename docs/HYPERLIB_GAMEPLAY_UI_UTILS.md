@@ -22,7 +22,7 @@
 | [game_flow.hpp](../src/hyperlib/gameplay/game_flow.hpp) | Состояния игрового потока и менеджер смены состояний | `game_flow`, `game_flow::state`, `game_flow::manager`, `ASSERT_SIZE(..., 0x24)` |
 | [game_flow.cpp](../src/hyperlib/gameplay/game_flow.cpp) | Пустой файл (0 строк) | — |
 | [gps.hpp](../src/hyperlib/gameplay/gps.hpp) | Объявление GPS-рендера | `gps::render(const view::instance&)` |
-| [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | Мост к оригинальному GPS-рендеру | `gps::render` → `0x0042ADF0` |
+| [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | Реализация проверки гейта GPS-рендера | `gps::render` (`0x0042ADF0`) → `0x0041E5C0` |
 | [g_race.hpp](../src/hyperlib/gameplay/g_race.hpp) | Данные гонщика и состояние гонки | `racer_info`, `g_race`, `g_race::mode`, `g_race::context`, `g_race::status`, `g_race::status::play_mode` |
 | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | Запросы состояния гонки | `is_drift`, `is_checkpoint`, `is_racing`, `is_in_pursuit` |
 | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | Интерфейс «разрешено ли сообщение об отключении» и состояние ролика | `unplug_allowable`, `movie`, `movie::status`, `ASSERT_SIZE(movie, 0x15C)` |
@@ -56,7 +56,7 @@
 
 ### `gps`
 
-`gps::render` принимает `const view::instance&` (тип из `hyperlib/renderer/view.hpp`) и не возвращает значения. Реализация в `.cpp` полностью делегирует оригинальной функции.
+`gps::render` принимает `const view::instance&` (тип из `hyperlib/renderer/view.hpp`) и не возвращает значения. Тело `0x0042ADF0` (`ev_c8660728...`, `0x42ADF0..0x42AE04`) проверяет `[0x00A83E3C]`: при нуле сразу выходит, иначе вызывает `0x0041E5C0` как `thiscall` с `ECX = [0x00A83E3C]` и одним аргументом `view` (`RET 0x4`). Само тело `0x0041E5C0` (`ev_9a9691c6...`) не переносилось и остаётся нативным вызовом. Сборка, тесты и игра не проверялись.
 
 ### `g_race`
 
@@ -141,7 +141,8 @@
 | --- | --- | --- |
 | `0x00A8AD30` | [dal.hpp](../src/hyperlib/gameplay/dal.hpp) | `dal::manager::instance` — ссылка на менеджер |
 | `0x00A99B9C` | [game_flow.hpp](../src/hyperlib/gameplay/game_flow.hpp) | `game_flow::manager::instance` |
-| `0x0042ADF0` | [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | `gps::render` — вызов оригинала |
+| `0x0042ADF0` | [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | `gps::render` — собственное тело (гейт `0x00A83E3C`, вызов `0x0041E5C0`) |
+| `0x0041E5C0` | [gps.cpp](../src/hyperlib/gameplay/gps.cpp) | `__thiscall`-рендер GPS, вызываемый из `gps::render` |
 | `0x00A98284` | [g_race.hpp](../src/hyperlib/gameplay/g_race.hpp) | `g_race::status::instance` (указатель) |
 | `0x006136A0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | `get_race_type(void* source)` — собственное тело (прямой путь + fallback через таблицу), из `matches_race_type`; внешние `0x0063C3C0`, `0x00463A80`, `0x00678410`, `0x00471280` и таблица `0x00A61180` используются по исходным адресам |
 | `0x00A97BB4` | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | `movie::instance` (указатель) |
@@ -159,7 +160,7 @@
 | `0x0046CEF0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::get_ticker_difference(start, end)` — вызов оригинала (`float10` в `ST0`) |
 | `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` — собственное тело (`SleepEx(ms, TRUE)`) |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `feng_hud::should_rvm_be_visible`, `utils::get_ticker`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. Реконструировано как мост: `gps::render`, `photo::mode::take_photo`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `feng_hud::should_rvm_be_visible`, `utils::get_ticker`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. `gps::render` имеет собственное тело `0x0042ADF0`, но вызывает внешний нативный `0x0041E5C0` (тело не переносилось). Реконструировано как мост: `photo::mode::take_photo`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 

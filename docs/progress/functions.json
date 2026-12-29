@@ -14,9 +14,9 @@
       "address": "0x0042ADF0",
       "name": "gps::render",
       "subsystem": "Игровые системы и UI",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/gameplay/gps.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x0042ADF0 (ev_c8660728..., 0x42ADF0..0x42AE04): MOV ECX,[0x00A83E3C]; TEST ECX,ECX; JZ return; MOV EAX,[ESP+4]; PUSH EAX; CALL 0x0041E5C0; RET. 0x0041E5C0 (ev_9a9691c6..., thiscall RET 0x4) остаётся внешним нативным вызовом; его тело не переносилось."
     },
     {
       "address": "0x00451040",
@@ -30,9 +30,9 @@
       "address": "0x00456070",
       "name": "anim_scene::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/anim_scene.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x00456070 (ev_5c3b5f27..., 0x456070..0x4560b9): при [0x00B4D964]!=0 вызывает виртуальный слот [vtable+0x5C] и при ненулевом результате вызывает 0x00455C00 с ECX=результат, view и flags&0x1000; при [0x00B4D964]==0 проверяет [0x00A84370] и при ненулевом вызывает 0x00455C00 с ECX=[0x00A84370] и той же маской. 0x00455C00 (ev_adad52c5..., __thiscall RET 0x8) остаётся внешним нативным вызовом."
     },
     {
       "address": "0x00459BF0",

@@ -11,7 +11,7 @@
 | Файл | Роль | Ключевые типы/функции |
 |---|---|---|
 | [anim_scene.hpp](../src/hyperlib/renderer/anim_scene.hpp) | Объявление обёртки анимационной сцены | `class anim_scene final`, `static void render(const view::instance&, std::uint32_t)` |
-| [anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp) | Вызов нативной функции | `anim_scene::render` → `0x00456070` (`__cdecl`) |
+| [anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp) | Проверка активной сцены и вызов рендера | `anim_scene::render` (`0x00456070`) → `0x00455C00` |
 | [camera.hpp](../src/hyperlib/renderer/camera.hpp) | Камера, якорь и mover | `camera::params`, `camera`, `camera_anchor`, `camera_mover`, `anchor_car_class` |
 | [camera.cpp](../src/hyperlib/renderer/camera.cpp) | Матрица камеры и velocity-ключи | `camera::camera`, `set_camera_matrix`, `get_right_vector`, `get_up_vector`, `get_forward_vector` |
 | [culling.hpp](../src/hyperlib/renderer/culling.hpp) | Инфо-структуры и флаги отсечения | `scenery_draw_info`, `scenery_cull_info`, `prepass_flags`, `grand_scenery_cull_info` |
@@ -149,7 +149,7 @@ C++ сначала переставляет указатели. Если люб�
 
 Прямые нативные вызовы в диапазоне:
 
-- `anim_scene::render` вызывает `0x00456070` с сигнатурой `void(__cdecl*)(const view::instance&, std::uint32_t)` ([anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp)).
+- `anim_scene::render` переносит тело `0x00456070` (`ev_5c3b5f27...`, `0x456070..0x4560b9`): если `[0x00B4D964] != 0`, вызывается виртуальный слот `[vtable+0x5C]` у `[0x00B4D964]`; при ненулевом результате `0x00455C00` получает `ECX = результат`, `view` и `flags & 0x1000`. Если `[0x00B4D964] == 0`, то при `[0x00A84370] != 0` вызывается `0x00455C00` с `ECX = [0x00A84370]` и той же маской. `0x00455C00` (`ev_adad52c5...`, `__thiscall`, `RET 0x8`) остаётся нативным ([anim_scene.cpp](../src/hyperlib/renderer/anim_scene.cpp)). Сборка, тесты и игра не проверялись.
 - `face_pixelation::render` вызывает `0x00722FC0` с сигнатурой `void(__cdecl*)(view::base*, ::IDirect3DTexture9*)` ([face_pixelation.cpp](../src/hyperlib/renderer/face_pixelation.cpp)).
 - `fog_renderer::query::calculate_fog` реконструирует нативную `FUN_007D1F50`; из внешних вызовов остаётся нативным `0x007C8130` (distance-blend capture с порогом `50.0`), а `0x0083F110` (zone/index selector, `__thiscall`) перенесён собственным телом ([fog_renderer.cpp](../src/hyperlib/renderer/fog_renderer.cpp)).
 - `0x0083F110` (`alternate_fog_source_index` в анонимном namespace `fog_renderer.cpp`, `ev_1314693c...`, `0x83F110..0x83F1AC`): читает `holder = [ECX+0x48]`; если `holder == 0`, возвращает 0; иначе `tag = [holder+8]` и сравнивает по порядку с глобалами `0x00BBB094 → 1`, `0x00BBAB88 → 2`, `0x00BBABA0 → 3`, `0x00BBB08C → 4`, `0x00BBB098 → 5`, `0x00BBB060 → 6`, `0x00BBB078 → 7`, `0x00BBAB9C → 8`, `0x00BBAB84 → 9`, `0x00BBAB68 → 10`; любой другой тег даёт 0 (`SETNZ CL; DEC ECX; AND ECX,0xA`). Проверок указателя нет. Вызывающий `calculate_fog` использует результат (0..10) как индекс 11-элементных таблиц `0x00A798E4..0x00A79AF4`/`0x00B74D68`. Сборка, тесты и игра не проверялись.
@@ -181,7 +181,7 @@ C++ сначала переставляет указатели. Если люб�
 ## Нерешённое
 
 - Точная версия EXE, базовый адрес и применимость абсолютных адресов к конкретной сборке; в исходнике это не доказывается.
-- Семантика нативных функций `0x00456070` (`anim_scene::render`) и `0x00722FC0` (`face_pixelation::render`) за пределами их сигнатур.
+- Тело `0x00455C00`, классы `[0x00B4D964]`/`[0x00A84370]` и смысл виртуального слота `+0x5C` в `anim_scene::render`; семантика `0x00722FC0` (`face_pixelation::render`) за пределами сигнатуры.
 - Точное поведение `calculate_fog` для параметра `bool unknown` и полное соответствие реконструкции нативной `FUN_007D1F50`.
 - Значение и владельцы глобалов, названных только адресами, особенно в `fog_renderer` и `directx`.
 - Соответствие layout структур (`camera`, `effect`, `light_renderer::query`, `gamma` и др.) фактической x86-сборке; `ASSERT_SIZE` проверяет только ожидания компилятора.
