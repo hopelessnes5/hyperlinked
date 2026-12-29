@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      221,
+      224,
       339
     ],
     "partial": [
@@ -39,7 +39,7 @@
       339
     ],
     "unknown": [
-      33,
+      30,
       339
     ]
   },
@@ -54,11 +54,11 @@
         6
       ],
       "Ресурсы": [
-        19,
+        20,
         36
       ],
       "Рендер": [
-        36,
+        37,
         82
       ],
       "Ядро": [
@@ -70,7 +70,7 @@
         63
       ],
       "Мир": [
-        7,
+        8,
         9
       ],
       "Стриминг": [
@@ -156,11 +156,11 @@
         6
       ],
       "Ресурсы": [
-        4,
+        3,
         36
       ],
       "Рендер": [
-        21,
+        20,
         82
       ],
       "Ядро": [
@@ -172,7 +172,7 @@
         63
       ],
       "Мир": [
-        2,
+        1,
         9
       ],
       "Стриминг": [
@@ -190,7 +190,6 @@
       "0x0055A100 · texture::get_texture_page_range · Изучено",
       "0x0055CFD0 · texture::get_texture_info · Частично",
       "0x00699420 · SplitTempPermChunks · Частично",
-      "0x00699320 · CallChunkLoader · Только адрес",
       "0x006A83A0 · loader::unload_chunks · Только адрес",
       "0x006AD870 · EndianSwapChunksIfNeeded · Частично",
       "0x00557F30 · PostLoadFixup · Частично",
@@ -231,13 +230,8 @@
       "0x0060BA70 · fast_mem::malloc · Частично",
       "0x007A42E0 · TrackStreamer::InitMemoryPool · Частично"
     ],
-    "Мир": [
-      "0x006A1590 · Освобождение памяти (free) · Только адрес",
-      "0x007BBE70 · world::init · Только адрес"
-    ],
     "Рендер": [
       "0x0070FCF0 · eInitFEEnvMapPlat · Только адрес",
-      "0x00710750 · renderer::make_screenshot · Только адрес",
       "0x00722CB0 · rain_renderer::render · Только адрес",
       "0x00722FC0 · face_pixelation::render · Только адрес",
       "0x00726430 · visual_treatment::motion_blur · Только адрес",
@@ -315,6 +309,9 @@
       "0x007A2A90 · TrackStreamer::JettisonSection · Частично",
       "0x007A2B30 · TrackStreamer::JettisonLeastImportantSection · Частично",
       "0x007A8880 · VisibleSectionManager::Loader · Частично"
+    ],
+    "Мир": [
+      "0x007BBE70 · world::init · Только адрес"
     ]
   },
   "days": [
@@ -1812,10 +1809,10 @@
     },
     {
       "date": "2026-12-29",
-      "commit": "08734f4c588b4bcb950484c786987ec463ad7400",
+      "commit": "c98a1db025a047430c47b9f8b2bfeba1b52458dc",
       "values": {
         "done": [
-          221,
+          224,
           339
         ],
         "partial": [
@@ -1827,7 +1824,7 @@
           339
         ],
         "unknown": [
-          33,
+          30,
           339
         ]
       },
@@ -1842,11 +1839,11 @@
             6
           ],
           "Ресурсы": [
-            19,
+            20,
             36
           ],
           "Рендер": [
-            36,
+            37,
             82
           ],
           "Ядро": [
@@ -1858,7 +1855,7 @@
             63
           ],
           "Мир": [
-            7,
+            8,
             9
           ],
           "Стриминг": [
@@ -1944,11 +1941,11 @@
             6
           ],
           "Ресурсы": [
-            4,
+            3,
             36
           ],
           "Рендер": [
-            21,
+            20,
             82
           ],
           "Ядро": [
@@ -1960,7 +1957,7 @@
             63
           ],
           "Мир": [
-            2,
+            1,
             9
           ],
           "Стриминг": [
@@ -2824,7 +2821,7 @@
       "group": "Ресурсы",
       "module": "loader",
       "name": "CallChunkLoader",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/assets/loader.cpp"
     },
     {
@@ -2842,7 +2839,7 @@
       "group": "Мир",
       "module": "collision",
       "name": "Освобождение памяти (free)",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/world/collision.cpp"
     },
     {
@@ -2986,7 +2983,7 @@
       "group": "Рендер",
       "module": "renderer",
       "name": "renderer::make_screenshot",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/renderer.cpp"
     },
     {
