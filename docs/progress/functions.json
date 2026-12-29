@@ -2372,9 +2372,9 @@
       "address": "0x007C8130",
       "name": "Интерполяция параметров тумана по расстоянию",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/fog_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x007C8130 (ev_da337697...) и 0x007C8040 (ev_705d2df9...) установлен, нативный вызов сохранён: __thiscall RET 0xC; blend=1.0f; при has_last_position!=0 сравнение FUCOMPP(ST0=threshold,ST1=0.0f @[0x009C248C])+TEST AH,0x44/JNP пропускает расчёт только при упорядоченном threshold==0.0f (greater/less/unordered идут в расчёт); считается x87 dist=sqrt(dx^2+dy^2) и при dist<threshold (FCOM+TEST AH,0x5/JP; unordered/равенство не делят) blend=dist/threshold; вызывается 0x007C8040(x,y,blend), затем пишутся +0x2C=1, +0x24=x, +0x28=y, +0x30=blend. 0x007C8040 при layer==0||last_data==0 обнуляет current_data, иначе через 0x007C7F90 получает source_row, при has_last_data==0 копирует set_size байт и ставит has_last_data=1, иначе смешивает поля (type 0 float32, type 1 int32 через 0x0087EAC0), затем current_data=last_data. Не перенесено из-за x87 extended, FUCOMPP/FCOM/JP и внешнего quad-lookup 0x007C7F90."
     },
     {
       "address": "0x007C93F0",

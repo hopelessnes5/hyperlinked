@@ -453,3 +453,12 @@ Astra проследила выгрузку 0x005607F0. Если освобож�
 * Независимое ревью заметок — PASS после исправления условия вызова `0x006B43E0` в JSON (субагент `ses_d3f4c3f89ffeXHWDLNL3E81qDD`, модель запрошена `opencode/iceman-free`).
 * Пробелы, блокирующие перенос: тела семи помощников, тип `obj`, точное отображение слотов для `0x006B00A0`, инварианты списка и SEH.
 * Сборка, тесты и поведение в игре не проверялись.
+
+## Контракт туманного смешивания 0x007C8130/0x007C8040 после b2be89e
+
+* Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, база `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x007C8130` (`ev_da337697...`), `0x007C8040` (`ev_705d2df9...`), `0x007C7F90` (`ev_9d660926...`), xrefs (`ev_65a6dbd7...`).
+* `0x007C8130` (`__thiscall`, 3 `float`, `RET 0xC`): `blend = 1.0f`; при `[this+0x2C]!=0` сравнение `FUCOMPP(ST0=threshold, ST1=0.0f @0x009C248C)` + `TEST AH,0x44; JNP` пропускает расчёт только при упорядоченном `threshold==0.0f`; считается x87 `dist = sqrt((x-[this+0x24])^2 + (y-[this+0x28])^2)` и при `dist < threshold` (`FCOM` + `TEST AH,0x5; JP`, unordered/равенство не делят) `blend = dist/threshold`; вызов `0x007C8040(x,y,blend)` (callee чистит 12 байт, поэтому после CALL нет `ADD ESP`); затем запись `[this+0x2C]=1`, `[this+0x24]=x`, `[this+0x28]=y`, `[this+0x30]=blend`.
+* `0x007C8040` (`__thiscall`, 3 `float`, `RET 0xC`): при `layer==0 || last_data==0` только `[this+0x18]=0` (`current_data`); иначе `source_row = 0x007C7F90(layer,x,y)`, при `has_last_data==0` копия `set_size` байт в `last_data` и `[this+0x20]=1`, при `!=0` цикл по `field_count` с `(1-blend)*dest + blend*src` (type 0 → float32, type 1 → int32 через `_ftol2` `0x0087EAC0`, иные типы/`offset<0` пропускаются), в конце `current_data = last_data`.
+* Обе функции имеют DATA xref на vtable-слоты `0x009F1FF8`/`0x009F2014`, поэтому это самостоятельные виртуальные слоты, а не приватные помощники; нативные вызовы сохранены, статус `studied`. Перенос отложен из-за x87 extended, `FUCOMPP`/`FCOM`/`JNP`/`JP`, `0x0087EAC0` и внешнего quad-lookup `0x007C7F90`.
+* Независимое ревью контрактных заметок — PASS с уточнением формулировок `JNP`/unordered (субагент `ses_d3f473a57ffe8NppxhiC4wlwqv`, модель запрошена `opencode/iceman-free`); уточнения внесены.
+* Сборка, тесты и поведение в игре не проверялись.
