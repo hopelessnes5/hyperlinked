@@ -28,7 +28,7 @@
 | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | Интерфейс «разрешено ли сообщение об отключении» и состояние ролика | `unplug_allowable`, `movie`, `movie::status`, `ASSERT_SIZE(movie, 0x15C)` |
 | [movie.cpp](../src/hyperlib/gameplay/movie.cpp) | Проверка, проигрывается ли ролик | `movie::is_playing` |
 | [photo.hpp](../src/hyperlib/gameplay/photo.hpp) | Фоторежим: состояние, слушатель, режим | `photo`, `photo::state`, `photo::listener`, `photo::mode`, `ASSERT_SIZE(photo::mode, 0x14)` |
-| [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | Чтение состояния и запуск снимка | `photo::mode::get_state`, `photo::mode::take_photo` → `0x00743380` |
+| [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | Чтение состояния и запуск снимка | `photo::mode::get_state`, `photo::mode::take_photo` (`0x00743380`) |
 | [trolli.hpp](../src/hyperlib/online/trolli.hpp) | Сетевое состояние и матрица камеры | `trolli`, `use_matrix`, `camera_matrix`, `disable_communication`, `instance` |
 | [trolli.cpp](../src/hyperlib/online/trolli.cpp) | Пустой файл (0 строк) | — |
 | [feng_hud.hpp](../src/hyperlib/ui/feng_hud.hpp) | Объявление HUD-хелпера | `feng_hud::should_rvm_be_visible` |
@@ -80,7 +80,7 @@
 
 ### `photo`
 
-`photo::state` — `none`, `initializing`, `initialized`. `photo::listener` объявляет чисто виртуальный `on_photo_ready()`. `photo::mode` содержит `state_`, `span<char> buffer_`, `listener* listener_`, `void* buffer_handle_`; `ASSERT_SIZE(photo::mode, 0x14)`. `get_state` просто возвращает `state_`; `take_photo` вызывает оригинальный метод по `0x00743380` с `this`. `instance` отображён на `0x00B479DC`.
+`photo::state` — `none`, `initializing`, `initialized`. `photo::listener` объявляет чисто виртуальный `on_photo_ready()`. `photo::mode` содержит `state_`, `span<char> buffer_`, `listener* listener_`, `void* buffer_handle_`; `ASSERT_SIZE(photo::mode, 0x14)`. `get_state` просто возвращает `state_`; `take_photo` переносит тело `0x00743380` (`ev_e719486a...`): `CALL 0x0073BD20(this)`, затем загрузка `[this+0xC]`, запись `[this+0] = 2` (`initialized`), чтение vptr и вызов слота `+0` с `ECX = [this+0xC]` (диспетчеризация через сырой vtable, т.к. `photo::listener::on_photo_ready()` приватна); проверок на null нет, `0x0073BD20` остаётся нативным помощником. `instance` отображён на `0x00B479DC`.
 
 ### `trolli`
 
@@ -150,7 +150,7 @@
 | `0x006136A0` | [g_race.cpp](../src/hyperlib/gameplay/g_race.cpp) | `get_race_type(void* source)` — собственное тело (прямой путь + fallback через таблицу), из `matches_race_type`; внешние `0x0063C3C0`, `0x00463A80`, `0x00678410`, `0x00471280` и таблица `0x00A61180` используются по исходным адресам |
 | `0x00A97BB4` | [movie.hpp](../src/hyperlib/gameplay/movie.hpp) | `movie::instance` (указатель) |
 | `0x00B479DC` | [photo.hpp](../src/hyperlib/gameplay/photo.hpp) | `photo::mode::instance` |
-| `0x00743380` | [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | `photo::mode::take_photo` — `__thiscall` |
+| `0x00743380` | [photo.cpp](../src/hyperlib/gameplay/photo.cpp) | `photo::mode::take_photo` — собственное тело (`0x0073BD20` + `state_=2` + слот `+0` у `listener_`) |
 | `0x00A9E6BC` | [trolli.hpp](../src/hyperlib/online/trolli.hpp) | `trolli::disable_communication` |
 | `0x00A8AB10` | [trolli.hpp](../src/hyperlib/online/trolli.hpp) | `trolli::instance` |
 | `0x005E3D60` | [feng_hud.cpp](../src/hyperlib/ui/feng_hud.cpp) | `feng_hud::should_rvm_be_visible` — собственное тело (гейт `0x00A9FF64`, объект `[[0x00A9FF5C]]`, тройной вызов слота `[vtable+0x20]`) |
@@ -164,7 +164,7 @@
 | `0x0046D0E0` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::thread_yield` — собственное тело (`SleepEx(ms, TRUE)`) |
 | `0x00678410` | [utils.cpp](../src/hyperlib/utils/utils.cpp) | `utils::zero_buffer(size)` — константный указатель `0x00A989D8` |
 
-Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `feng_hud::should_rvm_be_visible`, `utils::get_ticker`, `utils::zero_buffer`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. `gps::render` имеет собственное тело `0x0042ADF0`, но вызывает внешний нативный `0x0041E5C0` (тело не переносилось). Реконструировано как мост: `photo::mode::take_photo`, `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
+Реконструировано в исходнике полностью (без нативного вызова): `movie::is_playing`, `photo::mode::get_state`, `g_race::status::is_racing`, `file::set_queued_file_min_priority`, `utils::get_real_time`, `utils::get_world_time`, `utils::get_render_time`, `feng_hud::should_rvm_be_visible`, `utils::get_ticker`, `utils::zero_buffer`, `utils::thread_yield`, `utils::scan_hash_table_key16`, `utils::scan_hash_table_key32`, весь `logging` и весь `bmutex`. `gps::render` имеет собственное тело `0x0042ADF0`, но вызывает внешний нативный `0x0041E5C0`; `photo::mode::take_photo` имеет собственное тело `0x00743380`, но вызывает внешний нативный `0x0073BD20` (тела помощников не переносились). Реконструировано как мост: `file::add_queued_file`, `utils::init_ticker` (с исправленным аргументом `60000.0f`), обе перегрузки `get_ticker_difference`. Независимое ревью ревизии `get_ticker`/`thread_yield`/`init_ticker` — PASS после маски `CL` и порядка чтения `current` в `frame_pool` (субагент `ses_d41e82456ffejqmNsBsrfxWj9E`, модель запрошена `opencode/iceman-free`); сборка, тесты и игра не проверялись. `is_drift` и `is_checkpoint` содержат собственные проверки с общим `get_race_type`, который повторяет тело `006136A0` (внешние помощники и таблица `0x00A61180` — нативные данные). `is_in_pursuit` использует и мост через `dal`, и собственную проверку результата.
 
 ## Владение, время жизни, потоки
 

@@ -395,7 +395,28 @@ namespace hyper
     {
         texture::update_animations();
 
-        call_function<void(__cdecl*)()>(0x007A1330)();
+        // 0x007A1330 (ev_6e1688df..., 0x7A1330..0x7A1377): two slots at
+        // 0x00B4B000 and 0x00B4B080, step 0x80 (signed JLE at 0x7A136E).
+        // Both callees are __thiscall with one stack dword and RET 0x4.
+        for (std::uintptr_t slot = 0x00B4B000u; slot <= 0x00B4B080u; slot += 0x80u)
+        {
+            if (*reinterpret_cast<const std::uint8_t*>(slot - 0x64u) == 0u)
+            {
+                continue;
+            }
+
+            const void* const first_object = *reinterpret_cast<const void* const*>(slot);
+            call_function<void(__thiscall*)(const void*, std::uint32_t)>(0x0079C1B0)(first_object, 0x3D088889u);
+
+            auto& pending = *reinterpret_cast<std::uint32_t*>(0x00B69C54);
+            if (pending != 0u)
+            {
+                // [ESI] is re-read after the first call; the global is cleared before the second.
+                const void* const second_object = *reinterpret_cast<const void* const*>(slot);
+                pending = 0u;
+                call_function<void(__thiscall*)(const void*, std::uint32_t)>(0x0079C320)(second_object, 0x00B5A150u);
+            }
+        }
 
         flare_renderer::reset();
 

@@ -492,6 +492,18 @@ Astra проследила выгрузку 0x005607F0. Если освобож�
 * `0x00710750` → `done`: `renderer::make_screenshot` — буфер `0x104`, безграничный цикл `sprintf(buf, "%snfscarbon%03d.jpg" @0x009E890C, name, index++)` через IAT `0x009C1228`, `fopen(..., "rb" @0x009D9FA8)` через IAT `0x009C1284`, `fclose` перечитывается из IAT `0x009C1280` каждую итерацию; на первом отсутствующем файле `0x0086B2C0(buf, 1, [0x00AB0900], 0, 0)` (`JMP [0x009C1568]`, `__stdcall RET 0x14`), возврат игнорируется.
 * Независимые ревью: `0x006A1590` — PASS (`ses_d3f261499ffezdrt9IXAgQMbxH`), `call_chunk_loader` — PASS (`ses_d3f245feeffeBM8rmhJmIw61Rz`), `make_screenshot` — PASS после исправления `__cdecl` → `__stdcall` и перечитывания `fclose` (`ses_d3f1da319ffeuTOprPiLlIq4KW`); модель запрошена `opencode/iceman-free`. Сборка, тесты и игра не проверялись.
 
+## take_photo, update_animations, enable_barriers и замечания ревизии после 3859368
+
+* Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, база `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x00743380` (`ev_e719486a...`), `0x0073BD20` (`ev_f255f991...`), `0x007A1330` (`ev_6e1688df...`), `0x0079C1B0` (`ev_1d9f8e1c...`), `0x0079C320` (`ev_b145f02a...`), `0x007A2390` (`ev_8b4e0819...`).
+* `0x00743380` (`photo::mode::take_photo`) → `done`: `CALL 0x0073BD20(this)` → загрузка `[this+0xC]` → `[this+0]=2` → чтение vptr и вызов слота `+0` с `ECX=[this+0xC]` через сырой vtable (метод `photo::listener::on_photo_ready()` приватна; проверок null нет). Внешний `0x0073BD20` не переносился.
+* `0x007A1330` (`renderer::update_animations`) → `done`: два слота `0x00B4B000`/`0x00B4B080` (шаг `0x80`), байт `[slot-0x64]`, `__thiscall RET 0x4` вызовы `0x0079C1B0([slot], 0x3D088889)` и при ненулевом `[0x00B69C54]` перечитывание `[slot]`, обнуление глобала и `0x0079C320([slot], 0x00B5A150)`. Внешние callee и смысл глобалов не установлены.
+* `0x007A2390` (`track_path::manager::enable_barriers`) → `done`: `0x00471050(name)` один раз до проверки `barrier_count`; signed счётчик перечитывается на каждой итерации, шаг `0x18`; при `group_key == key` пишется `enabled=true`, в `scenery::group::list` ищется первый узел с `key==key`, `player_barrier = (drive_through_barrier_flag != 0)`; внешний цикл не прерывается.
+* Учтены замечания обратной связи из коммита `3333a49`:
+  - В `src/hyperlib/assets/loader.cpp` (`0x006997A0`) исправлен невалидный тип ссылки на массив `uint32_t[2]` — таблицы теперь плоские `uint32_t*` с индексами `index*2` и `index*2+1`.
+  - В `docs/progress/functions.json` добавлена запись `0x007D1F50` (`fog_renderer::query::calculate_fog`, `status=partial`) с указанием внешних зависимостей и PASS-ревью.
+  - Сгенерированные `docs/coverage/*` включаются в тот же тематический коммит, без отдельной цепочки коммитов истории.
+* Независимые ревью: `take_photo` — PASS после замены приватного вызова на сырой vtable и уточнения порядка (`ses_d38ff8913ffeyOnfDW4VIN1C69`), `update_animations` — PASS (`ses_d3902feb2ffe3cUgiHOhyDoSF4`), `enable_barriers` — PASS (`ses_d3902feaeffeZXf1KjpQhOQHNh`); модель запрошена `opencode/iceman-free`. Сборка, тесты и игра не проверялись.
+
 ## Обратная связь агенту OpenCode по коммитам 29.12.2026
 
 Проверен диапазон `c337ba7..3859368` за пять часов. По уточнению пользователя, все коммиты создавались локально и записаны от его имени. Замечания ниже адресованы следующему проходу OpenCode.

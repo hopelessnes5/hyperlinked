@@ -29,7 +29,7 @@
 | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) | Карта параметров, слои и аксессоры | `parameter_map`, `accessor`, `layer`, `manager` |
 | [parameter_map.cpp](../src/hyperlib/streamer/parameter_map.cpp) | Пустой файл; реализаций в исходниках нет | — |
 | [track_path.hpp](../src/hyperlib/streamer/track_path.hpp) | Зоны и барьеры трассы | `track_path`, `zone`, `barrier`, `zone_info`, `manager` |
-| [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) | Реализация сброса барьеров и мосты к нативным функциям | `disable_all_barriers`, `enable_barriers`, `find_zone` |
+| [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) | Реализация сброса и включения барьеров, мост к `find_zone` | `disable_all_barriers`, `enable_barriers`, `find_zone` |
 
 ## Контракты и инварианты
 
@@ -177,7 +177,7 @@
 | `0x00B77A54`, `0x00B70E14`, `0x00B70DE0`, `0x00B437FC`, `0x00B437C8` | Статические ссылки на `accessor_blend_by_distance` | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) |
 | `0x00B77D20`, `0x00B77D18` | `parameter_map::manager::initialized`, `instance` | [parameter_map.hpp](../src/hyperlib/streamer/parameter_map.hpp) |
 | `0x00B70EA0` | `track_path::manager::instance` | [track_path.hpp](../src/hyperlib/streamer/track_path.hpp) |
-| `0x007A2390` | Мост `track_path::manager::enable_barriers` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
+| `0x007A2390` | Собственное тело `track_path::manager::enable_barriers` (хэш `0x00471050`, обход `barrier_count` со шагом `0x18`, поиск в `scenery::group::list`) | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
 | `0x0079DC60` | Мост `track_path::manager::find_zone` | [track_path.cpp](../src/hyperlib/streamer/track_path.cpp) |
 
 Реконструировано в C++: алгоритмы пулов, списки слотов, кадровый и потоковый пулы, статическая арена `frame_pool`, разбор чанков видимости, состояние и фазы стримера, таблица номеров секций. Делегировано нативному коду: включение барьеров и поиск зоны `track_path`, а также `malloc`/`free`-обёртки, которые вызывают статические функции `frame_pool` (собственные тела самих функций при этом находятся в `frame_pool.cpp`).
@@ -200,7 +200,7 @@
 - Политика выравнивания `fast_mem` сопоставлена с оригиналом только по псевдокоду: адрес базового блока, требования вызывающих сторон и параметры существующего игрового объекта не подтверждены. Обработка отказа выделения вызывающими контейнерами также не проверена в работе.
 - Назначение массивов `track_`, `alloc_`, `avail_` и `track_max_` в `fast_mem` частично не прослеживается: заполнение `track_` в исходниках не показано.
 - Семантика и владение данными в `parameter_map` (слои, `quad_data8`/`quad_data16`, `field_types`/`field_offsets`) не установлены: реализации нет.
-- Поведение `track_path::find_zone` и `enable_barriers` определяется нативными функциями; реконструкция ограничена вызовом.
+- Поведение `track_path::find_zone` определяется нативной функцией; `enable_barriers` (`0x007A2390`) перенесено собственным телом, но семантика полей `player_barrier`/`drive_through_barrier_flag` в геймплее не установлена.
 - Тела статических функций `frame_pool` перенесены, но смысл счётчиков `0x00A8FF50/54/58` и `0x00A8F1E0/E4` и согласованность их с проектным `frame_pool::instance` (отдельный объект с `buffers_`/`current_`/`position_`) не установлены; сборка, тесты и игра не проверялись.
 - Согласованность данных между 32- и 64-битными раскладками `alloc_block` и `memory_pool` не проверялась сборкой.
 - Для 0x0079EA00 остаётся открытым точное воспроизведение отказа до публикации адреса секции. Перехват снят. Подробности в разделе об арене и дисковых пакетах.

@@ -27,20 +27,20 @@
   ],
   "current": {
     "done": [
-      224,
-      339
+      227,
+      340
     ],
     "partial": [
-      69,
-      339
+      70,
+      340
     ],
     "studied": [
       16,
-      339
+      340
     ],
     "unknown": [
-      30,
-      339
+      27,
+      340
     ]
   },
   "groups": {
@@ -50,7 +50,7 @@
         61
       ],
       "Игровые системы и UI": [
-        5,
+        6,
         6
       ],
       "Ресурсы": [
@@ -58,8 +58,8 @@
         36
       ],
       "Рендер": [
-        37,
-        82
+        38,
+        83
       ],
       "Ядро": [
         7,
@@ -74,7 +74,7 @@
         9
       ],
       "Стриминг": [
-        62,
+        63,
         68
       ]
     },
@@ -92,8 +92,8 @@
         36
       ],
       "Рендер": [
-        21,
-        82
+        22,
+        83
       ],
       "Ядро": [
         3,
@@ -127,7 +127,7 @@
       ],
       "Рендер": [
         4,
-        82
+        83
       ],
       "Ядро": [
         4,
@@ -152,7 +152,7 @@
         61
       ],
       "Игровые системы и UI": [
-        1,
+        0,
         6
       ],
       "Ресурсы": [
@@ -160,8 +160,8 @@
         36
       ],
       "Рендер": [
-        20,
-        82
+        19,
+        83
       ],
       "Ядро": [
         0,
@@ -176,7 +176,7 @@
         9
       ],
       "Стриминг": [
-        2,
+        1,
         68
       ]
     }
@@ -263,12 +263,12 @@
       "0x0079AFA0 · GrandSceneryCullInfo::StuffScenery · Частично",
       "0x0079D6A0 · skid_renderer::render · Только адрес",
       "0x0079FDB0 · tree_cull · Частично",
-      "0x007A1330 · renderer::update_animations · Только адрес",
       "0x007A4900 · what_sections_should_we_draw · Частично",
       "0x007A4B30 · cull_view · Частично",
       "0x007A4BA0 · do_culling · Частично",
       "0x007C8130 · Интерполяция параметров тумана по расстоянию · Изучено",
       "0x007D1C40 · model_renderer::render · Только адрес",
+      "0x007D1F50 · fog_renderer::query::calculate_fog · Частично",
       "0x007D2470 · visual_treatment::update · Только адрес",
       "0x007D5C60 · renderer::setup_car_env_map · Только адрес",
       "0x007D8240 · rain::update_and_render · Только адрес",
@@ -299,13 +299,9 @@
       "0x007E55E0 · Инициализация объекта с пакетом Car Lights · Изучено",
       "0x007E6410 · FUN_007E6410 · Изучено"
     ],
-    "Игровые системы и UI": [
-      "0x00743380 · photo::mode::take_photo · Только адрес"
-    ],
     "Стриминг": [
       "0x0079DC60 · track_path::manager::find_zone · Только адрес",
       "0x0079EA00 · TrackStreamer::AllocateSectionMemory · Частично",
-      "0x007A2390 · track_path::manager::enable_barriers · Только адрес",
       "0x007A2A90 · TrackStreamer::JettisonSection · Частично",
       "0x007A2B30 · TrackStreamer::JettisonLeastImportantSection · Частично",
       "0x007A8880 · VisibleSectionManager::Loader · Частично"
@@ -1809,7 +1805,7 @@
     },
     {
       "date": "2026-12-29",
-      "commit": "c98a1db025a047430c47b9f8b2bfeba1b52458dc",
+      "commit": "3333a494694f1e4ce0136d377e8c61e714218f24",
       "values": {
         "done": [
           224,
@@ -3586,7 +3582,7 @@
       "group": "Игровые системы и UI",
       "module": "photo",
       "name": "photo::mode::take_photo",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/gameplay/photo.cpp"
     },
     {
@@ -4252,7 +4248,7 @@
       "group": "Рендер",
       "module": "renderer",
       "name": "renderer::update_animations",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/renderer.cpp"
     },
     {
@@ -4261,7 +4257,7 @@
       "group": "Стриминг",
       "module": "track path",
       "name": "track_path::manager::enable_barriers",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/streamer/track_path.cpp"
     },
     {
@@ -4767,6 +4763,15 @@
       "name": "model_renderer::render",
       "status": "unknown",
       "source": "src/hyperlib/renderer/model_renderer.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x007D1F50",
+      "group": "Рендер",
+      "module": "fog renderer",
+      "name": "fog_renderer::query::calculate_fog",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/fog_renderer.cpp"
     },
     {
       "image": "NFSC",

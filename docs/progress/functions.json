@@ -1406,9 +1406,9 @@
       "address": "0x00743380",
       "name": "photo::mode::take_photo",
       "subsystem": "Игровые системы и UI",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/gameplay/photo.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело по 0x00743380 (ev_e719486a..., 0x743380..0x743395): CALL 0x0073BD20(this) (__thiscall RET, внешний помощник), загрузка [this+0xC], запись [this+0]=2 (initialized), затем вызов слота +0 vtable по [this+0xC] с ECX=[this+0xC] через сырой vtable (photo::listener::on_photo_ready приватна); проверок на null нет."
     },
     {
       "address": "0x007461E0",
@@ -1982,17 +1982,17 @@
       "address": "0x007A1330",
       "name": "renderer::update_animations",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело по 0x007A1330 (ev_6e1688df..., 0x7A1330..0x7A1377): цикл по двум слотам 0x00B4B000 и 0x00B4B080 (шаг 0x80, signed JLE); при ненулевом байте [slot-0x64] вызывает __thiscall RET 0x4 0x0079C1B0([slot], 0x3D088889), затем читает [0x00B69C54] и при ненулевом перечитывает [slot], обнуляет глобал и вызывает 0x0079C320([slot], 0x00B5A150). Внешние callee и смысл глобалов не установлены."
     },
     {
       "address": "0x007A2390",
       "name": "track_path::manager::enable_barriers",
       "subsystem": "Стриминг",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/streamer/track_path.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело по 0x007A2390 (ev_8b4e0819..., 0x7A2390..0x7A2403): key=0x00471050(name); цикл по i<barrier_count (знаковый, счётчик перечитывается, шаг 0x18); при group_key==key пишется enabled=true, ищется первый узел scenery::group::list с key==key (sentinel == 0x00B71430), player_barrier = (drive_through_barrier_flag != 0); break при первом совпадении узла, но не прерывается обход барьеров. RET 0x4."
     },
     {
       "address": "0x007A2680",
@@ -2441,6 +2441,14 @@
       "status": "unknown",
       "source": "src/hyperlib/renderer/model_renderer.cpp",
       "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+    },
+    {
+      "address": "0x007D1F50",
+      "name": "fog_renderer::query::calculate_fog",
+      "subsystem": "Рендер",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/fog_renderer.cpp",
+      "note": "Собственное тело FUN_007D1F50 (ev_47363e2d..., 0x7D1F50..0x7D23CD, __thiscall RET 0x8) сверено по гейтам 0x00A99BBC/0x00B74D64/0x00BBAA8C, dead-read field_offsets[1] под layer&&current_data, индексам 2..6/7..13 с [0x009C248C], упаковке через math::truncate_to_int32 (0x0087EAC0) и порядку чтений; независимое ревью PASS (ses_d3f365ce9ffeTxS09NIUwqzxzp). Остаётся partial: внешние 0x007C8130 (x87 distance blend), 0x0083F110 перенесён, x87/NaN-эквивалентность цепочки и полная семантика globalов не доказаны."
     },
     {
       "address": "0x007D2470",
