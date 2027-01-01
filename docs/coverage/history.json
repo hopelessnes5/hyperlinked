@@ -35,11 +35,11 @@
       340
     ],
     "studied": [
-      17,
+      19,
       340
     ],
     "unknown": [
-      24,
+      22,
       340
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        4,
+        6,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        17,
+        15,
         83
       ],
       "Ядро": [
@@ -235,8 +235,8 @@
       "0x00722CB0 · rain_renderer::render · Только адрес",
       "0x00722FC0 · face_pixelation::render · Только адрес",
       "0x00726430 · visual_treatment::motion_blur · Только адрес",
-      "0x007268E0 · visual_treatment::uves_over_cliff · Только адрес",
-      "0x00726A00 · visual_treatment::uves_over_cliff_darken · Только адрес",
+      "0x007268E0 · visual_treatment::uves_over_cliff · Изучено",
+      "0x00726A00 · visual_treatment::uves_over_cliff_darken · Изучено",
       "0x00726AF0 · visual_treatment::final_render · Только адрес",
       "0x00727780 · CreateRenderingStrip · Частично",
       "0x00727930 · CreateRenderingModel · Частично",
@@ -2122,10 +2122,10 @@
     },
     {
       "date": "2027-01-01",
-      "commit": "16c4b63a7d7aceb6816b253ccdc39bfa18e836f9",
+      "commit": "31d7e255cc7b1b3191f08cea1366e3cdfbefcaa4",
       "values": {
         "done": [
-          229,
+          230,
           340
         ],
         "partial": [
@@ -2133,11 +2133,11 @@
           340
         ],
         "studied": [
-          16,
+          17,
           340
         ],
         "unknown": [
-          26,
+          24,
           340
         ]
       },
@@ -2156,7 +2156,7 @@
             36
           ],
           "Рендер": [
-            39,
+            40,
             83
           ],
           "Ядро": [
@@ -2220,7 +2220,7 @@
             6
           ],
           "Ресурсы": [
-            5,
+            6,
             36
           ],
           "Рендер": [
@@ -2254,11 +2254,11 @@
             6
           ],
           "Ресурсы": [
-            3,
+            2,
             36
           ],
           "Рендер": [
-            18,
+            17,
             83
           ],
           "Ядро": [
@@ -3485,7 +3485,7 @@
       "group": "Рендер",
       "module": "visual treatment",
       "name": "visual_treatment::uves_over_cliff",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp"
     },
     {
@@ -3494,7 +3494,7 @@
       "group": "Рендер",
       "module": "visual treatment",
       "name": "visual_treatment::uves_over_cliff_darken",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp"
     },
     {

@@ -1047,17 +1047,17 @@
       "address": "0x007268E0",
       "name": "visual_treatment::uves_over_cliff",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x007268E0 (ev_47da7a84..., __thiscall(this, view_id), RET 0x4; аргумент view_id не читается) установлен, нативный мост сохранён: [0x00AB0B70] += 0.01f, [0x00A65260]=0xF, слот +0xE4 у [0x00AB0ABC] (7,0)/(0xE,0)/(0xA8,0xF), бинды через [0x00B42FE8]+0x44 (+0x88 с this+0x10 и &0xAB0B70, +0xD0 с [0xAB0690]), 0x00723600(\"uvesovercliff\"), +0xC/+0x108/+0x14/+0x10C, [0x00AB0BA4]=0 внутри 0x00723600, restore (7,1)/(0xE,1). Имена vtable-слотов и глобалов не установлены."
     },
     {
       "address": "0x00726A00",
       "name": "visual_treatment::uves_over_cliff_darken",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00726A00 (ev_93ce0d54..., __thiscall(this, view_id), RET 0x4; view_id не читается) установлен, нативный мост сохранён: SetRenderState(7,0)/(0xE,0)/(0xA8,0xF) с [0x00A65260]=0xF, бинды через [0x00B42FE8]+0x44 (+0x88 с this+0x20, +0xD0 с [0xAB0690]), 0x00723600(0,\"uvesovercliffdarken\",0), +0xC у [ESI], restore (7,1)/(0xE,1), финал +0x108/+0x14/+0x10C и [0x00AB0BA4]=0. Имена слотов/глобалов не установлены."
     },
     {
       "address": "0x00726AF0",
