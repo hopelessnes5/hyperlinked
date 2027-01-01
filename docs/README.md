@@ -16,6 +16,7 @@
 - [REMIX_PLUS.md](REMIX_PLUS.md) — путь ресурсов Carbon через x86 Bridge в RT-сцену Plus, ограничения камеры и границы кадра.
 - [REMIX_PLUS_HANDOFF.md](REMIX_PLUS_HANDOFF.md) — продолжение интеграции, открытые вопросы и критерии первого кадра.
 - [ENGINE_MODERNIZATION.md](ENGINE_MODERNIZATION.md) — ревизия движка, риски в C++ и план модернизации стриминга, памяти и рендера.
+- [ENGINE_SOURCE_ARCHITECTURE.md](ENGINE_SOURCE_ARCHITECTURE.md) — публичные NFS декомпиляции и реверсы, возможное устройство исходного дерева Black Box до компиляции и ограничения переноса на Carbon PC.
 
 ## Карта кодовой базы
 
