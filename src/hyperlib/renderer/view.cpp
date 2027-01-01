@@ -188,10 +188,12 @@ namespace hyper
 		auto* const shadow_frustum = reinterpret_cast<void*>(0x00B1E998); // OBSERVED global frustum/cull object (type/layout unknown)
 
 		const auto frustum_test_bbox = call_function<char(__thiscall*)(void*, const shadow_bbox*)>(0x00716060);
-		// 0x00716060 returns 0 (outside), 1 (intersect) or 2 (inside).
-		const visible_state frustum_state = static_cast<visible_state>(frustum_test_bbox(shadow_frustum, &bbox));
+		// 0x00716060 returns 0 (outside), 1 (all planes on visible side, no straddle)
+		// or 2 (at least one straddling plane). Native 0x0071EF30 only distinguishes
+		// outside (0) from non-zero; do not map 1/2 onto visible_state::partial/inside.
+		const char frustum_test = frustum_test_bbox(shadow_frustum, &bbox);
 
-		if (frustum_state == visible_state::outside)
+		if (frustum_test == 0)
 		{
 			struct shadow_sphere
 			{
@@ -201,11 +203,9 @@ namespace hyper
 
 			shadow_sphere sphere {};
 
-			// 0x00714FD0: bounding sphere from bbox (center = (min+max)*0.5, radius = distance(max,center)).
-			sphere.center = (bbox.min + bbox.max) * 0.5f;
-
-			const vector3 diff = bbox.max - sphere.center;
-			sphere.radius = ::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+			// Preserve the native helper's x87 evaluation and float store boundaries.
+			const auto build_shadow_sphere = call_function<void(__thiscall*)(shadow_sphere*, const shadow_bbox*)>(0x00714FD0);
+			build_shadow_sphere(&sphere, &bbox);
 
 			vector3 scaled_direction {};
 			scaled_direction.x = g_shadow_cull_direction.x * -1.0f; // 0x009C2914 observed constant -1.0f

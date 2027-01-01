@@ -911,20 +911,36 @@
       "note": "Установка матриц смешивания для геометрии."
     },
     {
+      "address": "0x00714FD0",
+      "name": "Построение bounding sphere для shadow culling",
+      "subsystem": "Камера и свет",
+      "status": "studied",
+      "source": "src/hyperlib/renderer/view.cpp",
+      "note": "Ghidra 12.2 dossier для NFSC.exe SHA-256 5079564c… подтверждает center=(min+max)*[0x009C2888], затем radius=sqrt(sum((max-center)^2)); x87 сохраняет промежуточные center/differences во float перед накоплением radius. C++ сохраняет native helper bridge, чтобы не менять границы операций и округления. Evidence ev_594e098e…; тело 0x00714FD0..0x00715080, RET 4."
+    },
+    {
+      "address": "0x0071EF30",
+      "name": "Shadow-map culling",
+      "subsystem": "Камера и свет",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/view.cpp",
+      "note": "Ghidra 12.2 dossier для NFSC.exe SHA-256 5079564c… подтверждает gate [0x00A652D8], копирование bbox max.x во все max-поля, возврат 1 при 0x00716060=1/2; только результат 0 вызывает 0x00714FD0 и 0x00715F50 с direction globals * [0x009C2914], а hit увеличивает [0x00AB0C1C]. C++ сохраняет native sphere и frustum-sphere helpers; mapping 0x00716060 исправлен. Статус partial: тела helpers остаются native, runtime behavior не проверялось. Evidence ev_17f32bb5…; callers 0x00729320."
+    },
+    {
       "address": "0x00715F50",
       "name": "Проверка направленной shadow sphere относительно frustum",
       "subsystem": "Камера и свет",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/view.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00715F50 (ev_ed4b7c52..., __thiscall(this,sphere*,dir*), RET 0x8) установлен, нативный мост сохранён: 6 плоскостей по +0x10; для каждой CALL 0x00715E20(out1,out2,plane,sphere,dir) (cdecl 5 аргументов); t >= 0.0 (включая 0; NaN/unordered пропускаются) складываются до 12 значений; для каждого P=sphere.xyz+t*dir.xyz, P.w=sphere.radius*1.1f ([0x009C2BF0]) вызывается 0x00715EF0(ECX=this,&P) (RET 0x4) и результат OR-ится; возврат byte 0/1. x87 FCOMP/FUCOMPP/FP-окружение не доказаны, тело не перенесено."
     },
     {
       "address": "0x00716060",
       "name": "Проверка shadow bbox относительно frustum",
       "subsystem": "Камера и свет",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/view.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00716060 (ev_5835e377..., __thiscall(this,bbox*), RET 0x4) установлен, нативный мост сохранён: 6 итераций по плоскостям (ESI=this+4 шаг 0x10, маски this+0x60 шаг 4, биты 0/1/2 = X/Y/Z выбирают min/max вершины AABB для тестов n/p); x87 dot с [0x009C248C]=0.0f через FCOMP/FNSTSW/TEST AH,0x5; dot_n<0 → ранний возврат 0 (outside), dot_p<0 при прошедшем n → флаг straddle; NaN/unordered трактуется как не-<0 (accept). Итог: 0=outside, 1=нет straddle, 2=есть straddle; 0x0071EF30 различает только 0 vs не-0 (не мапить 1/2 на visible_state::partial/inside). Тело не перенесено из-за x87/layout frustum."
     },
     {
       "address": "0x0071B430",
