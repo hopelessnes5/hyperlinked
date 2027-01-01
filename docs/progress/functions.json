@@ -764,9 +764,9 @@
       "address": "0x006A83A0",
       "name": "loader::unload_chunks",
       "subsystem": "Ресурсы",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/assets/loader.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x006A83A0 (ev_d6574cfe..., __cdecl void(void*, size_t)) установлен частично, нативный вызов сохранён: CALL 0x00732840; если end<=memory — только хвост; иначе сбор до 64 указателей чанков в кольцевой стековый массив, reverse-обход с 0x0069A170([chunk]), 0x0046CEC0(), 0x0046D700(id) → [lookup+0xC](chunk) либо fallback [0x00A62BD8..0x00A62C34); при нулевом результате direct handler или всех fallback — аварийная запись MOV [0],0 (не подменять); хвост при [0x00A995F8]==0 выполняет 0x0046CEC0(); 0x00557F30(). Пробел: внешний цикл 0x6A8457 и поведение при count>64 не доказаны."
     },
     {
       "address": "0x006A8A80",
@@ -1763,9 +1763,9 @@
       "address": "0x0079D6A0",
       "name": "skid_renderer::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/skid_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело по 0x0079D6A0 (ev_1a8936c7..., 0x79D6A0..0x79D73C): обход кругового списка 0x00B70648, next сохраняется до вызовов; 0x00559D00(view,[node+0x30],[node+0x40]) >10 → 0x00559BD0(...,0) != 0; при [0x00A62F00]-[node+0x14] >0x12C обновляется [node+0x14] и узел переносится в голову; затем 0x0079D5A0(view,node). Внешние callee и поля не установлены."
     },
     {
       "address": "0x0079DC60",
