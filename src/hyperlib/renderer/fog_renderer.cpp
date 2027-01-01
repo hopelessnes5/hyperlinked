@@ -208,9 +208,19 @@ namespace hyper
         return 0u;
     }
 
+    // 0x0070F950 (ev_d7b88a10..., SEH frame): ptr = 0x006A1560(0x2C) (CRT malloc);
+    // if ptr != 0, 0x0073E880(ptr) writes 1.0f at [ptr+0x28]; [0x00B4295C] = ptr
+    // (including null on allocation failure). Native uses the CRT heap, not the
+    // game memory pool used by memory::allocate.
     void fog_renderer::initialize()
     {
-        fog_renderer::params::instance = memory::allocate<fog_renderer::params>();
+        void* const ptr = call_function<void*(__cdecl*)(std::uint32_t)>(0x006A1560)(0x2Cu);
+        if (ptr != nullptr)
+        {
+            *reinterpret_cast<float*>(reinterpret_cast<std::uintptr_t>(ptr) + 0x28u) = 1.0f;
+        }
+
+        fog_renderer::params::instance = reinterpret_cast<fog_renderer::params*>(ptr);
     }
 
     void fog_renderer::assign_parameters(params* parameters, const view::base& view)
