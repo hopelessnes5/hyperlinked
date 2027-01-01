@@ -7,16 +7,19 @@ namespace hyper
     class parameter_map final
     {
     public:
+        // 0x007B87E0 (quad8, ev_30c3c2db...) and 0x007B88E0 (quad16,
+        // ev_2f500237...): slots[0] == 0 marks a
+        // leaf with the payload index in slots[1]; otherwise slots[0..3] hold
+        // child node indices for the four quadrants (x<mid/y<mid, x<mid/y>=mid,
+        // x>=mid/y<mid, x>=mid/y>=mid; unordered comparisons take the >= branch).
         struct __declspec(align(0x04)) quad8
         {
-            std::uint8_t is_parent;
-            std::uint8_t data;
+            std::uint8_t slots[4];
         };
 
         struct __declspec(align(0x08)) quad16
         {
-            std::uint16_t is_parent;
-            std::uint16_t data;
+            std::uint16_t slots[4];
         };
 
         hyper_interface accessor : linked_node<accessor>

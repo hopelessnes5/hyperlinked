@@ -229,39 +229,35 @@ namespace hyper
         parameters->color.a = 1.0f;
     }
 
+    // 0x0073E9A0 (ev_d726b12c..., ECX=params, arg0=effect, RET 0x4): there is no
+    // null check on params; 1/(end-start) is computed before the [effect+0xBD8]
+    // guard; once that guard passes the three float/vector setters are unchecked;
+    // FogColor is set unconditionally with 0x0087EAC0 truncation of r/g/b*255.
     void fog_renderer::apply_parameters(const params* parameters, effect* effect)
     {
-        if (parameters != nullptr)
+        const float fog_value_y = 1.0f / (parameters->end - parameters->start);
+
+        if (effect->has_parameter(effect::parameter_type::cvFogValue))
         {
-            if (effect->has_parameter(effect::parameter_type::cvFogValue))
+            vector4 value =
             {
-                vector4 value =
-                {
-                    parameters->end,
-                    1.0f / (parameters->end - parameters->start),
-                    parameters->power,
-                    parameters->exponent
-                };
+                parameters->end,
+                fog_value_y,
+                parameters->power,
+                parameters->exponent
+            };
 
-                effect->set_float_unchecked(effect::parameter_type::cfFogEnable, parameters->enable);
+            effect->set_float_unchecked(effect::parameter_type::cfFogEnable, parameters->enable);
 
-                effect->set_vector_unchecked(effect::parameter_type::cvFogValue, value);
+            effect->set_vector_unchecked(effect::parameter_type::cvFogValue, value);
 
-                effect->set_vector_unchecked(effect::parameter_type::cvFogColour, parameters->color.as_vector4());
-            }
-
-            if (effect->has_parameter(effect::parameter_type::FogColor))
-            {
-                color32 color =
-                {
-                    static_cast<std::uint8_t>(parameters->color.b * 255.0f),
-                    static_cast<std::uint8_t>(parameters->color.g * 255.0f),
-                    static_cast<std::uint8_t>(parameters->color.r * 255.0f),
-                    std::numeric_limits<std::uint8_t>::max()
-                };
-
-                effect->set_int_unchecked(effect::parameter_type::FogColor, color);
-            }
+            effect->set_vector_unchecked(effect::parameter_type::cvFogColour, parameters->color.as_vector4());
         }
+
+        const std::uint32_t r = static_cast<std::uint32_t>(math::truncate_to_int32(parameters->color.r * 255.0f));
+        const std::uint32_t g = static_cast<std::uint32_t>(math::truncate_to_int32(parameters->color.g * 255.0f));
+        const std::uint32_t b = static_cast<std::uint32_t>(math::truncate_to_int32(parameters->color.b * 255.0f));
+        const std::uint32_t packed_color = ((r | 0xFFFFFF00u) << 8 | (g & 0xFFu)) << 8 | (b & 0xFFu);
+        effect->set_int_unchecked(effect::parameter_type::FogColor, static_cast<std::int32_t>(packed_color));
     }
 }

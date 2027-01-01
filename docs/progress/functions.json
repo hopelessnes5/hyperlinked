@@ -2449,7 +2449,7 @@
       "subsystem": "Рендер",
       "status": "partial",
       "source": "src/hyperlib/renderer/fog_renderer.cpp",
-      "note": "Собственное тело FUN_007D1F50 (ev_47363e2d..., 0x7D1F50..0x7D23CD, __thiscall RET 0x8) сверено по гейтам 0x00A99BBC/0x00B74D64/0x00BBAA8C, dead-read field_offsets[1] под layer&&current_data, индексам 2..6/7..13 с [0x009C248C], упаковке через math::truncate_to_int32 (0x0087EAC0) и порядку чтений; независимое ревью PASS (ses_d3f365ce9ffeTxS09NIUwqzxzp). Остаётся partial: внешние 0x007C8130 (x87 distance blend), 0x0083F110 перенесён, x87/NaN-эквивалентность цепочки и полная семантика globalов не доказаны."
+      "note": "Собственное тело FUN_007D1F50 (ev_47363e2d..., 0x7D1F50..0x7D23CD, __thiscall RET 0x8) сверено по гейтам 0x00A99BBC/0x00B74D64/0x00BBAA8C, dead-read field_offsets[1] под layer&&current_data, индексам 2..6/7..13 с [0x009C248C], упаковке через math::truncate_to_int32 (0x0087EAC0) и порядку чтений; независимое ревью PASS (ses_d3f365ce9ffeTxS09NIUwqzxzp). Остаётся partial: внешние 0x007C8130 (x87 distance blend), 0x0083F110 перенесён, x87/NaN-эквивалентность цепочки и полная семантика globalов не доказаны. Quad-lookup 0x007C7F90 → 0x007B87E0/0x007B88E0 разобран (ev_9d660926/ev_30c3c2db/ev_2f500237), layout quad8/quad16 приведён к 4 слотам; нативные 0x0073E890 (assign, RET 0x8, (view,params_out)) и 0x0073E9A0 (apply, ev_d726b12c, RET 0x4) ревизованы; защитные отличия apply_parameters устранены."
     },
     {
       "address": "0x007D2470",
