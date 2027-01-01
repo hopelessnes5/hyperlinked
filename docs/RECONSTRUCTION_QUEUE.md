@@ -557,3 +557,10 @@ Astra проследила выгрузку 0x005607F0. Если освобож�
 
 * `fog_renderer::initialize` приведён к `0x0070F950` (`ev_d7b88a10...`): `0x006A1560(0x2C)` (CRT `malloc`), при успехе `1.0f` в `[ptr+0x28]` (`0x0073E880`, `ev_ccd76c39...`), `[0x00B4295C]=ptr` включая `nullptr`; прежний `memory::allocate` использовал игровой пул вместо CRT-кучи.
 * Независимое ревью — PASS (`ses_d307c314affeyotwrBRpZ6xOaP`, модель запрошена `opencode/iceman-free`). Сборка, тесты и игра не проверялись.
+
+## Writers/FCW Fog и контракты motion_blur / face_pixelation после 3731dec
+
+* Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: VA-байтскан/xrefs по `0x00B74D64`/`0x00A72C58..0x00A72C88`; IAT `_controlfp 0x009C12D8`, `_control87`, CRT `entry 0x87E926` → `0x87F1A6`; `0x00722FC0` (`ev_2cb48999...`); `0x00726430` (`ev_d99e0d6d...`, caller `0x0072E5B0`).
+* Writers: полный скан little-endian VA по инициализированным секциям PE и xrefs Ghidra нашли только чтения (`0x007A0A30`, `0x007D1F50`) и сравнение границы barrier-таблицы (`0x0079BF6C`); абсолютных store и указателей-констант на `B74D64`/`A72C58..A72C88` в `.data/.rdata` нет. Косвенный/runtime writer не исключён; override-ветвь без искусственной инициализации сохранена.
+* FCW: CRT-старт (`0x87E9ED CALL 0x87F1A6`) вызывает `_controlfp(new=0x10000, mask=0x30000)` → `_PC_24`; прочие `_control87/_controlfp` меняют только EM или делают save/restore; `FLDCW/FNSTCW/FSTCW` в образе не найдены. При PC=24 контрпример `mid_x` (`left=1.0f`, `right=0x3F800001`, `x=1.0f`) не срабатывает, но PC/RC в конкретных точках вызова (включая vtable `0x009F1FF8/0x009F2014`, DLL/D3D-контекст) статически не доказаны — нативный путь Fog-цепочки сохранён.
+* `0x00722FC0 face_pixelation::render` и `0x00726430 visual_treatment::motion_blur` переведены `unknown → studied` с контрактами в docs и functions.json; нативные мосты сохранены (перенос блокируется неподтверждёнными vtable-слотами и x87/NaN). Сборка, тесты и игра не проверялись.

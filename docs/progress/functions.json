@@ -1016,9 +1016,9 @@
       "address": "0x00722FC0",
       "name": "face_pixelation::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/face_pixelation.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00722FC0 (ev_2cb48999..., __cdecl(view, back_buffer), RET) установлен, нативный мост сохранён: 0x0073EAE0(param_1[2]), гейты view[+0x74]!=0 && [0x00B74D94]!=0 (иначе ранний возврат), back_buffer->vt+0x48 (GetSurfaceLevel по смыслу), device 0x00AB0ABC vt+0x88, 0x007B3D10, x87 сдвиг по 0x009C2888, effect_fe 0x00B42FD4 и vt-цепочки, D3DXMatrixMultiply ×2, 0x007498F0/0x00710B20, установка/сброс [0x00AB0BA4] и restore. Имена vtable-слотов и контракты callee не установлены; вход фактически шире view::base (+0x74)."
     },
     {
       "address": "0x007234A0",
@@ -1039,9 +1039,9 @@
       "address": "0x00726430",
       "name": "visual_treatment::motion_blur",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00726430 (ev_d99e0d6d..., __thiscall(this, view_id), RET 0x4; caller 0x0072E5B0 при [0x00A65360]!=0) установлен, нативный мост сохранён: гейты [0x00AB0908]!=0 и AL от 0x007133C0, x87 UV=[1/(A63FDC-A63FD8),...], [0x00A65260]=0xF, 0x00748970('DownScale2x2ForMotionBlur') и 0x00723600('motionblur'), три опциональных pass'а по [A63FE0/A63FEC/A63FF8] с 0x0071D7A0; завершение +0x108/+0x14/+0x10C и CALL 0x0072C9B0; composite ('composite_blur') и restore [0x00AB0BA4]=0, [0x00A65260]=7, AB0ABC+0xE4(0xA8,7). Имена vtable-слотов, callee и x87/NaN-эквивалентность не установлены."
     },
     {
       "address": "0x007268E0",
@@ -2449,7 +2449,7 @@
       "subsystem": "Рендер",
       "status": "partial",
       "source": "src/hyperlib/renderer/fog_renderer.cpp",
-      "note": "Собственное тело FUN_007D1F50 (ev_47363e2d..., 0x7D1F50..0x7D23CD, __thiscall RET 0x8) сверено по гейтам 0x00A99BBC/0x00B74D64/0x00BBAA8C, dead-read field_offsets[1] под layer&&current_data, индексам 2..6/7..13 с [0x009C248C], упаковке через math::truncate_to_int32 (0x0087EAC0) и порядку чтений; независимое ревью PASS (ses_d3f365ce9ffeTxS09NIUwqzxzp). Остаётся partial: внешние 0x007C8130 (x87 distance blend), 0x0083F110 перенесён, x87/NaN-эквивалентность цепочки и полная семантика globalов не доказаны. Quad-lookup 0x007C7F90 → 0x007B87E0/0x007B88E0 разобран (ev_9d660926/ev_30c3c2db/ev_2f500237), layout quad8/quad16 приведён к 4 слотам; нативные 0x0073E890 (assign, RET 0x8, (view,params_out)) и 0x0073E9A0 (apply, ev_d726b12c, RET 0x4) ревизованы; защитные отличия apply_parameters устранены. Перенос blend-цепочки обычным C++ не доказан (контрпример mid_x x87 vs float32: left=1.0f, right=0x3F800001, x=1.0f; FCW не установлен), нативный путь сохранён. Override-гейт [0x00B74D64] имеет двух читателей 0x007A0A30/0x007D1F50, но прямых writers не найдено."
+      "note": "Собственное тело FUN_007D1F50 (ev_47363e2d..., 0x7D1F50..0x7D23CD, __thiscall RET 0x8) сверено по гейтам 0x00A99BBC/0x00B74D64/0x00BBAA8C, dead-read field_offsets[1] под layer&&current_data, индексам 2..6/7..13 с [0x009C248C], упаковке через math::truncate_to_int32 (0x0087EAC0) и порядку чтений; независимое ревью PASS (ses_d3f365ce9ffeTxS09NIUwqzxzp). Остаётся partial: внешние 0x007C8130 (x87 distance blend), 0x0083F110 перенесён, x87/NaN-эквивалентность цепочки и полная семантика globalов не доказаны. Quad-lookup 0x007C7F90 → 0x007B87E0/0x007B88E0 разобран (ev_9d660926/ev_30c3c2db/ev_2f500237), layout quad8/quad16 приведён к 4 слотам; нативные 0x0073E890 (assign, RET 0x8, (view,params_out)) и 0x0073E9A0 (apply, ev_d726b12c, RET 0x4) ревизованы; защитные отличия apply_parameters устранены. Перенос blend-цепочки обычным C++ не доказан (контрпример mid_x x87 vs float32 при PC=53/64: left=1.0f, right=0x3F800001, x=1.0f; CRT статически ставит _PC_24 через _controlfp, но PC/RC в точках вызова не доказаны), нативный путь сохранён. Для [0x00B74D64]/A72C58..A72C88 полный VA-байтскан и xrefs нашли только чтения, абсолютных writers и указателей-констант нет; indirect/runtime writer не исключён."
     },
     {
       "address": "0x007D2470",

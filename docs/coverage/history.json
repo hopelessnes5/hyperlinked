@@ -35,11 +35,11 @@
       340
     ],
     "studied": [
-      19,
+      21,
       340
     ],
     "unknown": [
-      22,
+      20,
       340
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        6,
+        8,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        15,
+        13,
         83
       ],
       "Ядро": [
@@ -233,8 +233,8 @@
     "Рендер": [
       "0x0070FCF0 · eInitFEEnvMapPlat · Только адрес",
       "0x00722CB0 · rain_renderer::render · Только адрес",
-      "0x00722FC0 · face_pixelation::render · Только адрес",
-      "0x00726430 · visual_treatment::motion_blur · Только адрес",
+      "0x00722FC0 · face_pixelation::render · Изучено",
+      "0x00726430 · visual_treatment::motion_blur · Изучено",
       "0x007268E0 · visual_treatment::uves_over_cliff · Изучено",
       "0x00726A00 · visual_treatment::uves_over_cliff_darken · Изучено",
       "0x00726AF0 · visual_treatment::final_render · Только адрес",
@@ -2122,7 +2122,7 @@
     },
     {
       "date": "2027-01-01",
-      "commit": "daabaa1946fe758b2b8b0406227295868eaece04",
+      "commit": "3731dec0694c5d90be6316cb6bf4078b5ec4afcf",
       "values": {
         "done": [
           230,
@@ -3449,7 +3449,7 @@
       "group": "Рендер",
       "module": "face pixelation",
       "name": "face_pixelation::render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/face_pixelation.cpp"
     },
     {
@@ -3476,7 +3476,7 @@
       "group": "Рендер",
       "module": "visual treatment",
       "name": "visual_treatment::motion_blur",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp"
     },
     {
