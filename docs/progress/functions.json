@@ -1289,9 +1289,9 @@
       "address": "0x007316A0",
       "name": "renderer::handle_cursor",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело 0x007316A0 (ev_7e5cf482..., 0x7316A0..0x731710), this=0x00B1F634: 0x00731580(this), [this+0x1C]=0x0067A650(), затем три edge-блока по результатам 0x0067A620/630/640 с SETZ/AND на сырых байтах (old==0 ? 1 : 0)&value и (value==0 ? 1 : 0)&old; порядок записей +0x21/+0x22/+0x20, +0x24/+0x25/+0x23, +0x27/+0x26/+0x28. Возврат EAX=0; внешние помощники и тип объекта не установлены."
     },
     {
       "address": "0x007381A0",
@@ -1327,9 +1327,9 @@
       "address": "0x0073A170",
       "name": "eInitLightFlarePool",
       "subsystem": "Камера и свет",
-      "status": "partial",
+      "status": "done",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Проект инициализирует те же 300 нативных слотов B43830..B47070, но не ставит флаг B4CF94 и не создаёт пять постоянных привязок B4BD10 через 0055DF50. Заполняется больше полей слота, чем в EXE. Время жизни привязок при выгрузке не установлено."
+      "note": "Собственное тело flare_renderer::init по 0x0073A170 (ev_c2b9b60e..., 0x73A170..0x73A1DF): при [0x00B4CF94]==0 пишет 1, вызывает 0x0055DF50 пять раз с ECX=0x00B4BD10+i*0x10 и key=[0x00A6B990+i*4], затем для 300 слотов 0x00B43830..0x00B47070 шагом 0x30 пишет только +0x2D=0, +0x20=0, +0x24=0, +0x28=0xBF800000, +0x1C=0x4479C000. Внешний 0x0055DF50 и время жизни привязок не установлены."
     },
     {
       "address": "0x0073A1F0",
@@ -1337,14 +1337,15 @@
       "subsystem": "Камера и свет",
       "status": "done",
       "source": "src/hyperlib/renderer/flare_renderer.cpp",
-      "note": "Сначала обновляет четыре таймера, затем сравнивает первый до округления и остальные после записи float. При строгом превышении инвертирует DWORD и обнуляет таймер. Сбрасывает счётчики и маски EXE (B42EF8/B42EFC/B42F00) и проектную битовую маску видов flare_mask_. Точность x87 в игре не проверена."
+      "note": "Сначала обновляет четыре таймера, затем сравнивает первый до округления и остальные после записи float. При строгом превышении инвертирует DWORD и обнуляет таймер. Сбрасывает только нативные B42EF8/B42EFC/B42F00; проектная flare_mask_ удалена, а 0x0073A2F0 переведён на ту же маску B42F00. Точность x87 в игре не проверена."
     },
     {
       "address": "0x0073A2F0",
       "name": "flare_renderer::is_friend_flare_view_already_committed",
       "subsystem": "Камера и свет",
       "status": "done",
-      "source": "src/hyperlib/renderer/flare_renderer.cpp"
+      "source": "src/hyperlib/renderer/flare_renderer.cpp",
+      "note": "Собственное тело 0x0073A2F0 (ev_4a07a5b3...): [0x00B42F00] |= 1 << (byte id & 0x1F); для id=player1(1) проверяется бит 0x10 (player1_reflection=4), для id=player2(2) — 0x20 (player2_reflection=5), для id=4/5 — 0x02 (player1=1); проверка по result в EAX. Вместо проектной flare_mask_."
     },
     {
       "address": "0x0073A4B0",

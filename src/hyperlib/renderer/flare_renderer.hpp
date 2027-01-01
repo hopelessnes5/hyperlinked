@@ -66,11 +66,7 @@ namespace hyper
         static inline bool& draw_light_flares = *reinterpret_cast<bool*>(0x00A6C088);
 
     private:
-        static bool flare_pool_inited_;
-
         static std::uint32_t flare_texture_keys_[5];
-
-        static bitset<static_cast<size_t>(view_id::count)> flare_mask_;
 
         static bitset<static_cast<size_t>(view_id::count)> view_to_flare_;
 

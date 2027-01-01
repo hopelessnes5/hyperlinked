@@ -35,8 +35,6 @@ namespace hyper
         auto& flare_intensity = *reinterpret_cast<float*>(0x00B42E80);
     }
 
-    bool flare_renderer::flare_pool_inited_ = false;
-
     std::uint32_t flare_renderer::flare_texture_keys_[5] {
         hashing::bin_const("HEADLIGHTFLAREINNER"),
         hashing::bin_const("HEADLIGHTFLAREOUTER"),
@@ -46,8 +44,6 @@ namespace hyper
     };
 
     array<flare::params*, static_cast<size_t>(flare::type::count) * 2u> flare_renderer::flare_params_(0x00A6BF88);
-
-    bitset<static_cast<size_t>(view_id::count)> flare_renderer::flare_mask_{};
 
     bitset<static_cast<size_t>(view_id::count)> flare_renderer::view_to_flare_({
         static_cast<size_t>(view_id::player1),
@@ -169,20 +165,26 @@ namespace hyper
 
     bool flare_renderer::is_friend_flare_view_already_committed(view_id id)
     {
-        flare_renderer::flare_mask_.set(id, true);
+        // 0x0073A2F0 (ev_4a07a5b3..., __cdecl): DAT_00B42F00 |= 1 << CL,
+        // then for id=player1 (1) tests bit 0x10 (player1_reflection=4),
+        // for id=player2 (2) bit 0x20 (player2_reflection=5), and for
+        // id=4/5 (both reflections) bit 0x02 (player1=1).
+        const std::uint32_t bit = 1u << (static_cast<std::uint8_t>(id) & 0x1Fu);
+        const std::uint32_t mask = native_flare_mask | bit;
+        native_flare_mask = mask;
 
         switch (id)
         {
             case view_id::player1:
-                return flare_renderer::flare_mask_.get(view_id::player1_reflection);
+                return (mask & 0x10u) != 0u;
 
             case view_id::player2:
-                return flare_renderer::flare_mask_.get(view_id::player2_reflection);
+                return (mask & 0x20u) != 0u;
 
             case view_id::player1_reflection:
             case view_id::player2_reflection:
                 // 0x0073A32C tests the first player's bit for both reflection views.
-                return flare_renderer::flare_mask_.get(view_id::player1);
+                return (mask & 0x02u) != 0u;
 
             default:
                 return false;
@@ -215,27 +217,34 @@ namespace hyper
         --flare_renderer::active_flare_count_;
     }
 
+    // 0x0073A170 (ev_c2b9b60e..., 0x73A170..0x73A1DF): one-shot guard at
+    // 0x00B4CF94, five key bindings through 0x0055DF50, then only five fields
+    // of each 0x30-byte slot in [0x00B43830, 0x00B47070). Other slot bytes are
+    // untouched, as in the original.
     void flare_renderer::init()
     {
-        if (!flare_renderer::flare_pool_inited_)
+        auto& inited = *reinterpret_cast<std::uint32_t*>(0x00B4CF94);
+        if (inited != 0u)
         {
-            flare_renderer::flare_pool_inited_ = true;
+            return;
+        }
 
-            for (std::uint32_t i = 0u; i < std::size(flare_renderer::flare_pool_); ++i)
-            {
-                flare::instance& flare = flare_renderer::flare_pool_[i];
+        inited = 1u;
 
-                flare.prev_node() = nullptr;
-                flare.next_node() = nullptr;
-                flare.key = 0u;
-                flare.section_number = 0u;
-                flare.tint = color32::clear();
-                flare.position = vector3(0.0f, 0.0f, 0.0f);
-                flare.direction = vector3(0.0f, 0.0f, -1.0f);
-                flare.flags = static_cast<flare::flags>(0u);
-                flare.type = static_cast<flare::type>(0u);
-                flare.reflect_pos_z = 999.0f;
-            }
+        for (std::uintptr_t i = 0u; i < 5u; ++i)
+        {
+            const std::uint32_t key = *reinterpret_cast<const std::uint32_t*>(0x00A6B990 + i * 4u);
+            call_function<void(__thiscall*)(void*, std::uint32_t)>(0x0055DF50)(
+                reinterpret_cast<void*>(0x00B4BD10 + i * 0x10u), key);
+        }
+
+        for (std::uintptr_t slot = 0x00B43830u; slot < 0x00B47070u; slot += 0x30u)
+        {
+            *reinterpret_cast<std::uint8_t*>(slot + 0x2Du) = 0u;
+            *reinterpret_cast<std::uint32_t*>(slot + 0x20u) = 0u;
+            *reinterpret_cast<std::uint32_t*>(slot + 0x24u) = 0u;
+            *reinterpret_cast<std::uint32_t*>(slot + 0x28u) = 0xBF800000u; // -1.0f
+            *reinterpret_cast<std::uint32_t*>(slot + 0x1Cu) = 0x4479C000u; // 999.0f
         }
     }
 
@@ -248,8 +257,8 @@ namespace hyper
     // Evidence: ev_c0439a85fec94b1e2a60afbefe915cdb1f8aff7fd355d0d5d9c83db396e0b598 (instructions
     // 0x73A1F0..0x73A2EB, 252 bytes, caller 0x73A3B0); thresholds 0.5f/0.4f/0.45f/0.33f.
     // The failed counter, reservation count and native mask are the native globals
-    // 0x00B42EF8/0x00B42EFC/0x00B42F00; the project additionally clears its view flare_mask_
-    // bitset, which 0x0073A1F0 does not have. MSVC long double uses binary64,
+    // 0x00B42EF8/0x00B42EFC/0x00B42F00 (the same mask is used by 0x0073A2F0).
+    // MSVC long double uses binary64,
     // including on x86. Native x87 precision, generated instructions, bit-exact match and
     // in-game behavior were not verified. No hook at 0x0073A1F0 beyond the project reset detour.
     void flare_renderer::reset()
@@ -276,7 +285,6 @@ namespace hyper
         failed_reservations = 0u;
         flare_renderer::active_flare_count_ = 0u;
         native_flare_mask = 0u;
-        flare_renderer::flare_mask_.clear();
     }
 
     namespace

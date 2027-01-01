@@ -617,9 +617,42 @@ namespace hyper
             buffer, 1u, *reinterpret_cast<void**>(0x00AB0900), nullptr, nullptr);
     }
 
+    // 0x007316A0 (ev_7e5cf482..., 0x7316A0..0x731710): this=0x00B1F634,
+    // no stack arguments. External helpers 0x00731580/0x0067A650/620/630/640
+    // remain native; edge bytes are combined with SETZ/AND on raw bytes.
     void renderer::handle_cursor()
     {
-        call_function<void(__thiscall*)(void*)>(0x007316A0)(reinterpret_cast<void*>(0x00B1F634));
+        const std::uintptr_t state = 0x00B1F634u;
+        call_function<void(__thiscall*)(void*)>(0x00731580)(reinterpret_cast<void*>(state));
+
+        *reinterpret_cast<std::uint32_t*>(state + 0x1Cu) =
+            call_function<std::uint32_t(__cdecl*)()>(0x0067A650)();
+
+        const auto edge = [state](std::uint32_t value, std::uintptr_t prev_offset,
+                                  std::uintptr_t rising_offset, std::uintptr_t falling_offset,
+                                  bool prev_before_falling)
+        {
+            const std::uint8_t byte = static_cast<std::uint8_t>(value); // native uses AL only
+            const std::uint8_t old = *reinterpret_cast<const std::uint8_t*>(state + prev_offset);
+            const std::uint8_t rising = static_cast<std::uint8_t>((old == 0u ? 1u : 0u) & byte);
+            const std::uint8_t falling = static_cast<std::uint8_t>((byte == 0u ? 1u : 0u) & old);
+
+            *reinterpret_cast<std::uint8_t*>(state + rising_offset) = rising;
+            if (prev_before_falling)
+            {
+                *reinterpret_cast<std::uint8_t*>(state + prev_offset) = byte;
+                *reinterpret_cast<std::uint8_t*>(state + falling_offset) = falling;
+            }
+            else
+            {
+                *reinterpret_cast<std::uint8_t*>(state + falling_offset) = falling;
+                *reinterpret_cast<std::uint8_t*>(state + prev_offset) = byte;
+            }
+        };
+
+        edge(call_function<std::uint32_t(__cdecl*)()>(0x0067A620)(), 0x20u, 0x21u, 0x22u, false);
+        edge(call_function<std::uint32_t(__cdecl*)()>(0x0067A630)(), 0x23u, 0x24u, 0x25u, false);
+        edge(call_function<std::uint32_t(__cdecl*)()>(0x0067A640)(), 0x26u, 0x27u, 0x28u, true);
     }
 
     void renderer::set_render_target(render_target& target, bool clear, ::D3DCOLOR clear_color)
