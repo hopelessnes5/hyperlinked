@@ -28,19 +28,19 @@
   "current": {
     "done": [
       230,
-      340
+      342
     ],
     "partial": [
-      69,
-      340
+      70,
+      342
     ],
     "studied": [
-      21,
-      340
+      24,
+      342
     ],
     "unknown": [
-      20,
-      340
+      18,
+      342
     ]
   },
   "groups": {
@@ -67,7 +67,7 @@
       ],
       "Камера и свет": [
         44,
-        63
+        65
       ],
       "Мир": [
         8,
@@ -100,8 +100,8 @@
         14
       ],
       "Камера и свет": [
-        13,
-        63
+        14,
+        65
       ],
       "Мир": [
         0,
@@ -134,8 +134,8 @@
         14
       ],
       "Камера и свет": [
-        3,
-        63
+        6,
+        65
       ],
       "Мир": [
         0,
@@ -168,8 +168,8 @@
         14
       ],
       "Камера и свет": [
-        3,
-        63
+        1,
+        65
       ],
       "Мир": [
         1,
@@ -276,8 +276,10 @@
       "0x009C00B0 · thunk_00754170 · Изучено"
     ],
     "Камера и свет": [
-      "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Только адрес",
-      "0x00716060 · Проверка shadow bbox относительно frustum · Только адрес",
+      "0x00714FD0 · Построение bounding sphere для shadow culling · Изучено",
+      "0x0071EF30 · Shadow-map culling · Частично",
+      "0x00715F50 · Проверка направленной shadow sphere относительно frustum · Изучено",
+      "0x00716060 · Проверка shadow bbox относительно frustum · Изучено",
       "0x007381A0 · light_renderer::query_light_internal · Частично",
       "0x0073A120 · flare_renderer::get_next_flare · Частично",
       "0x0074A380 · Настройка камеры фары · Частично",
@@ -2122,23 +2124,23 @@
     },
     {
       "date": "2027-01-01",
-      "commit": "3731dec0694c5d90be6316cb6bf4078b5ec4afcf",
+      "commit": "106d914f2d65aa3ae51cbe9ccfcc91ad96c53537",
       "values": {
         "done": [
           230,
-          340
+          342
         ],
         "partial": [
-          69,
-          340
+          70,
+          342
         ],
         "studied": [
-          19,
-          340
+          24,
+          342
         ],
         "unknown": [
-          22,
-          340
+          18,
+          342
         ]
       },
       "groups": {
@@ -2165,7 +2167,7 @@
           ],
           "Камера и свет": [
             44,
-            63
+            65
           ],
           "Мир": [
             8,
@@ -2198,8 +2200,8 @@
             14
           ],
           "Камера и свет": [
-            13,
-            63
+            14,
+            65
           ],
           "Мир": [
             0,
@@ -2224,7 +2226,7 @@
             36
           ],
           "Рендер": [
-            6,
+            8,
             83
           ],
           "Ядро": [
@@ -2232,8 +2234,8 @@
             14
           ],
           "Камера и свет": [
-            3,
-            63
+            6,
+            65
           ],
           "Мир": [
             0,
@@ -2258,7 +2260,7 @@
             36
           ],
           "Рендер": [
-            15,
+            13,
             83
           ],
           "Ядро": [
@@ -2266,8 +2268,8 @@
             14
           ],
           "Камера и свет": [
-            3,
-            63
+            1,
+            65
           ],
           "Мир": [
             1,
@@ -3328,11 +3330,29 @@
     },
     {
       "image": "NFSC",
+      "address": "0x00714FD0",
+      "group": "Камера и свет",
+      "module": "view",
+      "name": "Построение bounding sphere для shadow culling",
+      "status": "studied",
+      "source": "src/hyperlib/renderer/view.cpp"
+    },
+    {
+      "image": "NFSC",
+      "address": "0x0071EF30",
+      "group": "Камера и свет",
+      "module": "view",
+      "name": "Shadow-map culling",
+      "status": "partial",
+      "source": "src/hyperlib/renderer/view.cpp"
+    },
+    {
+      "image": "NFSC",
       "address": "0x00715F50",
       "group": "Камера и свет",
       "module": "view",
       "name": "Проверка направленной shadow sphere относительно frustum",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/view.cpp"
     },
     {
@@ -3341,7 +3361,7 @@
       "group": "Камера и свет",
       "module": "view",
       "name": "Проверка shadow bbox относительно frustum",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/view.cpp"
     },
     {
