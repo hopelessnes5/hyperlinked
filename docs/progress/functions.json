@@ -1290,9 +1290,9 @@
       "address": "0x00730CB0",
       "name": "renderer::render_fe",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00730CB0 (ev_3c714ad9..., __cdecl void(), RET; caller 0x007311B0) установлен, нативный мост сохранён: 0x0071BED0, 0x0072C9B0; D3D [0x00AB0ABC] vcall+0x94/+0x9C/+0xBC с [0x00AB04D8/DC/E4/E8], [0x00AB08F4]=[0x00AB04D0]; [0x00AB0BA4]=[0x00B42FD4] (effect_fe) с vcalls +0x10/+0x8/+0x14 и subobj +0x44->+0x68/+0xFC/+0x100/+0x108/+0x10C, device +0x15C; матрицы в [0x00B4AF10] через 2× D3DXMatrixMultiply (0x0086B296) и 0x007498F0; второй pass [0x00B42FD8] (effect_fe_mask), сброс [0x00AB0BA4]=0, vcall+0xE4(state 0xE/7,1), третий pass [0x00B42FEC] с 0x007E2F40(0x00B4AF90,0); [0x00AB0BF0]==0 → [0x00AB0BE8]=0 иначе 0x0072BC30([0x00B1DB90] orders) и 0x00727230, [0x00A65240]=0xFFFFFFFF; vcall+0xE4(0xE/7,0), 0x007300D0([0x00A65324],[0x00A65324])==0x188 → доп. effect_fe pass, при [0x00B4B09C]!=0 и 0x005E3D60(1)!=0 → 0x00750C30 + 2× device+0x114(0,1/2,1), при [0x00B4B31C]!=0 → 0x00750D40, затем ещё один effect_fe pass с 0x005915D0(ECX=[0x00A97A7C]); общий хвост vcall+0xE4(7,1)/(0xE,1) и [0x00AB0B80]+0x90=0. Vtable-слоты, семантика callee/глобалов не подтверждены."
     },
     {
       "address": "0x007311B0",
@@ -1566,9 +1566,9 @@
       "address": "0x0074E540",
       "name": "streak_renderer::render",
       "subsystem": "Камера и свет",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/streak_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0074E540 (ev_25252cb1..., __thiscall(this=light_streak*, view), RET 0x4; caller 0x0074E9E0) установлен, нативный мост сохранён: gate this+0x44(alpha_scale)!=0.0 и this+0x40(current_state)!=4/1; clamp *(this+0x14)+0x18 к [0,1] с выходом при <=0; count=*(this+0x14)+0x14, при >0x40 iters=ftol(0x0046C860(count*[0x009EAFF0])) и count=0x40, иначе iters=1 и нечётный count--; span=this+0x28-this+0x2C, step=1.0/((count*iters>>1)-1); внешний цикл по iters: 0x0070F660(this+0x4C,count,0), внутренний по count>>1 с t=head-tCur*span, clamp по this+0x20(+0x10/+0x0c) и 0x00698240, позиция +this+0x00/04/08, цвет/alpha через 0x0070E060 и 4× 0x0087EAC0 с упаковкой RGBA, ширина по this+0x24(+0x50..+0x5c), боковой вектор 0x00748470, эмиссия 0x0070F580/0x0070F5D0/0x0070F610, затем 0x007296C0(view). Семантика callee/тип this+0x14 и побочки не установлены."
     },
     {
       "address": "0x007507D0",
@@ -2495,9 +2495,9 @@
       "address": "0x007D8240",
       "name": "rain::update_and_render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/rain_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x007D8240 (ev_b058c046..., __thiscall(this=rain*), RET; caller 0x0072E5B0) установлен, нативный мост сохранён: gate 0x00699F30(ECX=0x00A99B9C), AL!=0 → путь A (signed int→float +[0x009C2EEC] для fog RGB this+0x34A8/34AC/34B0; cloud scale this+0x290*[0x009EEF14]=8.0f при 0x0070FB50()>=3 && this+0x28C>0, иначе this+0x290; при view=this+0x288 и view+0x70!=0 вызов 0x0079C200; 0x007C5790(this); RET); AL==0 → путь B: 0x007C5AD0(this,this->view), [0x00B74D48]+=[0x00A798B4]*dt сброс при >[0x009C2484]=720.0f; если [0x00A631B0]==0 → this+0x240=0, this+0x23C=0, затем this+0x23C=0x007C5CE0(this->view,1), при result&2 this+0x240=1 и this+0x23C=0, при this+0x23C!=0 нормализация в 1, this+0x28C=0, this+0x36A0=[0x00A798D8], RET; иначе при [0x00B74D20]!=0 this+0x36A0=[0x00A798D4] и продолжение, при [0x00B74D20]==0 && [0x00A99BBC]!=6 this+0x369C=[0x00A798D8] и RET, при [0x00A99BBC]==6 this+0x369C=(this+0x28C==0.0f ? [0x00A798D8] : [0x00A798D4]); сглаживание this+0x36A0: f=(desired-road)*[0x009EEFC8]+road, road=f, при f<[0x009EEEC8] road=0; при [0x00B75084]!=0 && [0x00B75064]!=0: 0x007D1C90(view+0x40->+0x40/+0x44) → this+0x3694/0x3698 (result>0 иначе 0), при 0x0070FB50()>=3 desired_intensity*=[0x009C2ACC]=0.125f; сглаживание this+0x28C/0x290 с rate [0x00A79880/84], dt==0→0.001f, порог [0x009C2938]=0.01f, clamp >1.0f; this+0x36A4=1.0f; 0x007B3B60/0x007D77B0/0x007C5790/0x007365E0(this->view,1); при 0 → this+0x280=0 и RET, иначе switch this+0x280: case 0 → [280]=2, 0x007C4B40, 0x007C4C30, 200×0x007C4DF0(this, this+0x3880+idx*0x20), 0x007C50A0; case 2 → [280]=1, 0x007C4C30, 0x007C50A0; case 3 → [280]=1, 0x007C50A0; default → 0x007C50A0. Прямого вызова 0x00722CB0 нет; семантика глобалов/callee и x87/NaN не установлены."
     },
     {
       "address": "0x007D9A50",

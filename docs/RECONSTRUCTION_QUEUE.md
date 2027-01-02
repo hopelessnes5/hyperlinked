@@ -82,3 +82,15 @@
 - Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x00729A90` (`ev_48270035...`, 162 инстр.) и `0x0072B370` (`ev_ddb0df5d...`, 159 инстр.).
 - Оба адреса переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный путь сохранён. `0x00729A90` — расчёт caps/quality-глобалов `[0xA653A8..0xA65400]`; `0x0072B370` — полный native reset (двойной `vcall+0x40`, retry и понижение `[0xA65388]`, пост-инициализация и пересоздание query). Custom C++ reset вызывает только `0x00729A90` и не эквивалентен `0x0072B370`. Не закрыты семантика части callee/глобалов и номера vtable-слотов.
 - Сборка, тесты и игра не проверялись.
+
+## Контракты rain::update_and_render и streak_renderer::render
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x007D8240` (`ev_b058c046...`, 303 инстр., caller `0x0072E5B0`) и `0x0074E540` (`ev_25252cb1...`, 324 инстр., caller `0x0074E9E0`). Константы `0x007D8240` прочитаны из PE: `0x009C2484=720.0f`, `0x009C2938=0.01f`, `0x009EEF14=8.0f`, `0x009EEFC8=0.005f`, `0x009EEEC8=0.05f`, `0x009C2ACC=0.125f`.
+- Оба адреса переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативные мосты сохранены. `0x007D8240` — апдейт состояния погоды (gate `0x00699F30`, tunnel/overpass, сглаживание road/intensity/cloud, switch `rain_curtain`); прямого вызова `0x00722CB0` нет. `0x0074E540` — рендер полос (gate `alpha_scale`/`current_state`, циклы `iters`/`count>>1`, calc/эмиссия через `0x00698240`/`0x0070E060`/`0x0070F580`/`0x0070F5D0`/`0x0070F610`). Не закрыты семантика глобалов/callee, тип `this+0x14` streak и x87/NaN.
+- Сборка, тесты и игра не проверялись.
+
+## Контракт renderer::render_fe
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x00730CB0` (`ev_3c714ad9...`, `__cdecl void()`, `RET`, 399 инструкций, caller `0x007311B0`).
+- `0x00730CB0` переведён `unknown → studied` в реестре с контрактом в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный мост сохранён. Ветки по `[0x00AB0BF0]` и `0x007300D0(...)==0x188`; FE-pass'ы `[0x00B42FD4/8/EC]`, матрицы `[0x00B4AF10]`/`0x007498F0`, restore render-state и `[0x00AB0B80]+0x90=0`. Не закрыты vtable-слоты и семантика callee/глобалов; value_flow в REA был усечён по лимиту операций.
+- Сборка, тесты и игра не проверялись.

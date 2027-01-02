@@ -35,11 +35,11 @@
       342
     ],
     "studied": [
-      33,
+      36,
       342
     ],
     "unknown": [
-      8,
+      5,
       342
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        17,
+        19,
         83
       ],
       "Ядро": [
@@ -134,7 +134,7 @@
         14
       ],
       "Камера и свет": [
-        6,
+        7,
         65
       ],
       "Мир": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        3,
+        1,
         83
       ],
       "Ядро": [
@@ -168,7 +168,7 @@
         14
       ],
       "Камера и свет": [
-        1,
+        0,
         65
       ],
       "Мир": [
@@ -255,7 +255,7 @@
       "0x0072EEA0 · effect::table::append_copy · Частично",
       "0x0072EF40 · sort_techniques · Частично",
       "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
-      "0x00730CB0 · renderer::render_fe · Только адрес",
+      "0x00730CB0 · renderer::render_fe · Изучено",
       "0x0074E350 · renderer::pre_display · Изучено",
       "0x0075AA10 · particle_renderer::render · Изучено",
       "0x0079A960 · commit_flares · Частично",
@@ -268,7 +268,7 @@
       "0x007D1F50 · fog_renderer::query::calculate_fog · Частично",
       "0x007D2470 · visual_treatment::update · Изучено",
       "0x007D5C60 · renderer::setup_car_env_map · Изучено",
-      "0x007D8240 · rain::update_and_render · Только адрес",
+      "0x007D8240 · rain::update_and_render · Изучено",
       "0x00869EC0 · FUN_00869EC0 · Только адрес",
       "0x0087EC30 · FUN_0087EC30 · Изучено",
       "0x009C0050 · thunk_00750F50 · Изучено",
@@ -284,7 +284,7 @@
       "0x0074A380 · Настройка камеры фары · Частично",
       "0x0074A4E0 · Выбор кандидатов для камер фар · Частично",
       "0x0074D330 · eRenderLightFlare · Частично",
-      "0x0074E540 · streak_renderer::render · Только адрес",
+      "0x0074E540 · streak_renderer::render · Изучено",
       "0x007507D0 · flare_renderer::submit_pool_flares · Частично",
       "0x007BEE10 · prepare_car_lights · Частично",
       "0x007BF810 · update_car_lights · Частично",
@@ -2283,7 +2283,7 @@
     },
     {
       "date": "2027-01-02",
-      "commit": "719d22f76e47f26debdb9281a52ac02fe6dc3202",
+      "commit": "bf6c69eb32a0ec5d0b9ee2919cf22004380ba575",
       "values": {
         "done": [
           231,
@@ -2294,11 +2294,11 @@
           342
         ],
         "studied": [
-          31,
+          33,
           342
         ],
         "unknown": [
-          10,
+          8,
           342
         ]
       },
@@ -2385,7 +2385,7 @@
             36
           ],
           "Рендер": [
-            15,
+            17,
             83
           ],
           "Ядро": [
@@ -2419,7 +2419,7 @@
             36
           ],
           "Рендер": [
-            5,
+            3,
             83
           ],
           "Ядро": [
@@ -3925,7 +3925,7 @@
       "group": "Рендер",
       "module": "renderer",
       "name": "renderer::render_fe",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp"
     },
     {
@@ -4249,7 +4249,7 @@
       "group": "Камера и свет",
       "module": "streak renderer",
       "name": "streak_renderer::render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/streak_renderer.cpp"
     },
     {
@@ -5302,7 +5302,7 @@
       "group": "Рендер",
       "module": "rain renderer",
       "name": "rain::update_and_render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/rain_renderer.cpp"
     },
     {
