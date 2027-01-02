@@ -1147,9 +1147,9 @@
       "address": "0x00729A90",
       "name": "Нативный этап настраиваемого сброса рендера",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Вызывается из renderer::reset при HYPER_USE_CUSTOM_RENDERER_RESET."
+      "note": "Контракт по 0x00729A90 (ev_48270035..., __cdecl void(),RET; вызывается и из 0x0072B370, и из renderer::reset при HYPER_USE_CUSTOM_RENDERER_RESET) установлен, собственное тело не перенесено: расчёт caps/quality-глобалов [0xA653A8..0xA65400] по device vendor/id [0xAB02D8/DC], [0x00AB0384/88/0B80], [0x00B42FC0/FE4/FB8], [0x00B43010]: [A653A8]=3, [A653B0]=1 (или 0 при AB0384==0), [A653BC] по *(B42FC0+0x10)==0 || (vendor==0x10DE && 0x170<=device<=0x182), [A653C0]=0x00725A60()?2:0, [A653C8]=0x00723760('motionblur'@0x009E9904)&0xFF, [A653E8]=(*(B42FE4+0x10)!=0), [A653EC]=(AB0388&0x20000)?1:0 с перезаписью 2 при AB0388&0x400, [A653C4]=(*(B42FB8+0x40)==1), [A653D0/D4/E0/F8]=1, [A653D8]=3; (AB0384&2)!=0 && (AB0384&0x100)==0 → [A653E4]=0,[A653C8]=0; AB0384==0 → [A653B0]=0; vendor switch: 0x1002→0x00712A50() и при не-0 [A653E4]=0, а при device==0x5834 [A653C0]=0; 0x18CA→[A653E4]=0; 0x1039→[A653C0]=0; 0x8086 и device==0x2572→[A653C0]=0; 0x102B→[AB0AEC]=1; [A653FC]=0x007263D0()&0xFF, [AB0B00]='CombineReflectionColourAndHeadlights'/'TwoPassBlur'/'DownScale4x4', [AB0B28]=max 5 значений [B42FB8/BC/C4/C8/FF0]+0x38 (при AB0AF0==0 берётся прежнее), [A65400]=0/2. Семантика части global/caps и callee не установлена."
     },
     {
       "address": "0x0072ABD0",
@@ -1171,9 +1171,9 @@
       "address": "0x0072B370",
       "name": "Нативный сброс рендера",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Вызывается из renderer::reset без HYPER_USE_CUSTOM_RENDERER_RESET."
+      "note": "Контракт по 0x0072B370 (ev_ddb0df5d..., __cdecl, EAX=ESI, RET; вызывается из renderer::reset без HYPER_USE_CUSTOM_RENDERER_RESET) установлен, нативный путь сохранён: 8 setup-вызовов начиная с 0x00729A90, освобождение query [0x00AB0AC4] через vcall+8, подготовка 0x00710D40(ECX=0xAAF558), два вызова device [0x00AB0ABC] vcall+0x40 (второй с &[0x00AB06FC]); при неуспехе [0xA6537C]=0 (antialias_level), 0x00712AC0/0x00710100->по таблице [0xAB08D4+idx*4], retry до 3 попыток и понижение [0xA65388] (racing_resolution), при исчерпании EAX=ESI; успех: 0x0071AAE0/0x007130E0/0x00715150/0x00712D40/0x0070DE00/0x0071AB60, [0xA65358]=0x0071A950([0xA65358]), [0x00AB0AA8]=1, 0x0070DC20/0x0071AD20/0x007133B0/0x0070FCF0, при [0xA65394]||[0xA65360]||[0xA65358] вызов 0x0073C340, затем 0x00710BA0/0x0071BED0, пересоздание query vcall+0x1D8(8,&AB0AC4)/+0x18(query,1), 0x0073E670/0x007432B0/0x00749A60/0x00749C10, EAX=ESI. Custom C++ reset вызывает только 0x00729A90 и не эквивалентен телу 0x0072B370; vtable-слоты и семантика callee не подтверждены."
     },
     {
       "address": "0x0072B5F0",

@@ -76,3 +76,9 @@
 - Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x00722CB0` (`ev_ddad0c9b...`, `__cdecl`, 1 фактически используемый аргумент, `ADD ESP,0x8C; RET`, 214 инструкций, caller `0x00729770`). Константы прочитаны из PE: `0x009E9444="RAINDROPPC"`, `0x009CA2C4=3.0f`, `0x009E9440=0.12f`, `0x009C2D68=0.25f`, `0x009C2478=1.0f`.
 - `0x00722CB0` переведён `unknown → studied` в реестре с контрактом в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный мост сохранён. Gate `count=*([0x00B4AFFC])==0 → AL=0`; ленивый кэш `[0x00B1F2F4]`, цикл по `on_screen_rain` через `0x007B3C90`, D3D setup/draw/restore, `[0x00AB0BA4]` = effect_raindrop. Неперенесённые пробелы: vtable-слоты/поля, x87-формулы, связь `param_1` с `surface_dst`/`texture_src`.
 - Сборка, тесты и игра не проверялись.
+
+## Контракты пары сброса рендера
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x00729A90` (`ev_48270035...`, 162 инстр.) и `0x0072B370` (`ev_ddb0df5d...`, 159 инстр.).
+- Оба адреса переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный путь сохранён. `0x00729A90` — расчёт caps/quality-глобалов `[0xA653A8..0xA65400]`; `0x0072B370` — полный native reset (двойной `vcall+0x40`, retry и понижение `[0xA65388]`, пост-инициализация и пересоздание query). Custom C++ reset вызывает только `0x00729A90` и не эквивалентен `0x0072B370`. Не закрыты семантика части callee/глобалов и номера vtable-слотов.
+- Сборка, тесты и игра не проверялись.
