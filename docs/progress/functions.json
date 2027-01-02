@@ -858,9 +858,9 @@
       "address": "0x0070FCF0",
       "name": "eInitFEEnvMapPlat",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0070FCF0 (ev_adc080c0..., __cdecl void(), RET) установлен, нативный мост сохранён: при [0x00A63E77]==0 (options::envmap_textures_enabled) ранний RET; иначе byte [0x00AB0734]=0 и 6 итераций по таблице граней [0x00A63DF0..0x00A63E08) (XPOS..ZNEG): state=0x00572BA0([0x00A97A7C]+0xD8), prefix=0x00572C20(state) (RET 4), '%s_%s' @0x009D1558 через 0x00475C10 в local_40, hash=0x00471050(local_40), 0x00560080(&hash,1,&0x0070FC10,0,0,-1), ADD ESP,0x2C на итерацию. Колбэк 0x70FC10 и семантика AB0734/A941B4 не закрыты; тело не перенесено."
     },
     {
       "address": "0x00710100",
@@ -1558,9 +1558,9 @@
       "address": "0x0074E350",
       "name": "renderer::pre_display",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0074E350 (ev_8c039914..., __cdecl void(), RET) установлен, нативный мост сохранён: 2x 0x0074E270(B4AF90/B4B010, B47A10/20, B4CF60/70, B42E94/98), 2x 0x0073A3D0(0x00B4AF90,0)/(0x00B4B010,0), 0x007A34F0, no-op 0x0055A740, 0x007474D0; затем [B42E70/9C/A0]=[B4AFF0/4/8], источник обнуляется, [A6C09C]=1.0f-uint32_to_float([B4AFF8])*0.2f (отрицательное +2^32 через 0x009C2EEC) с upper-clamp 0.25f при ordered >=/equal/unordered (FCOMP 0x009EA4B8, TEST AH,0x5/JP). Тело не перенесено из-за x87 PC и неполной семантики callee."
     },
     {
       "address": "0x0074E540",
