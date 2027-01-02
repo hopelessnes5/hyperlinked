@@ -2471,9 +2471,9 @@
       "address": "0x007D2470",
       "name": "visual_treatment::update",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x007D2470 (ev_84b4efd0..., __thiscall(this, view::instance*), RET 0x4; caller 0x0072E5B0) установлен, нативный мост сохранён: gate [0x00A9E86C]->vfn+4, поиск эффекта в [0x00A9FF5C] по obj->vfn30()==[view+8] и вызов 0x0060CB50; копирование camera+0xB0..0xBC в this+0x10..0x1C; pulse [0x00B4D964]/this+0x78, state 0/1/2 с 0x007C85E0, radial this+0x7C; over-cliff при this+0x98!=0 и [0x00A99BBC]==6: t=[0x00A99C60]*[0x009C2664], порог [0x009EF1F4], f=(t-this+0x40)*2 с clamp [0,1], иначе сброс полей +0x20..+0x2C. Расхождение части смещений visual_treatment.hpp (+0x78/+0x7C/+0x8C) с наблюдаемыми полями и x87/NaN не закрыты."
     },
     {
       "address": "0x007D5280",
@@ -2487,9 +2487,9 @@
       "address": "0x007D5C60",
       "name": "renderer::setup_car_env_map",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x007D5C60 (ev_7b109593..., __cdecl void(), RET) установлен, нативный мост сохранён: при [0x00B4AFD4] sentinel/0/4 → fallback [0x00B77970]+0xC00; иначе obj=[B4AFD4]-4, vfn+0x10() с результатом +0x20, либо при нуле [0x00B77D00]|=1 и gate [0x00A9FF64]/[[0x00A9FF5C]] → 0x0042B490(1)→vfn+4→vfn+0x54→vfn+0x20, [0x00B77CF0/4/8]=-src[0]/src[1]/src[2], 0x00401390(&B77CF0,&B77CF0,&A7A590); общий хвост суммирует [0x00A7A590/94/98]+pfVar2 и [0x00B4AFD0+0x40/44/48]+[0x00B74E50/54/58], вызывает 0x0070DF60() и 0x007218A0(this,&a,&b). vtable/callee не установлены."
     },
     {
       "address": "0x007D8240",

@@ -35,11 +35,11 @@
       342
     ],
     "studied": [
-      26,
+      28,
       342
     ],
     "unknown": [
-      16,
+      14,
       342
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        10,
+        12,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        11,
+        9,
         83
       ],
       "Ядро": [
@@ -267,8 +267,8 @@
       "0x007C8130 · Интерполяция параметров тумана по расстоянию · Изучено",
       "0x007D1C40 · model_renderer::render · Только адрес",
       "0x007D1F50 · fog_renderer::query::calculate_fog · Частично",
-      "0x007D2470 · visual_treatment::update · Только адрес",
-      "0x007D5C60 · renderer::setup_car_env_map · Только адрес",
+      "0x007D2470 · visual_treatment::update · Изучено",
+      "0x007D5C60 · renderer::setup_car_env_map · Изучено",
       "0x007D8240 · rain::update_and_render · Только адрес",
       "0x00869EC0 · FUN_00869EC0 · Только адрес",
       "0x0087EC30 · FUN_0087EC30 · Изучено",
@@ -2284,7 +2284,7 @@
     },
     {
       "date": "2027-01-02",
-      "commit": "0d71901b659c42906ee9a5efc96ec5c8c7e74b37",
+      "commit": "34ab011c951f96b30156a0ff4911ca9d61ff351d",
       "values": {
         "done": [
           230,
@@ -2295,11 +2295,11 @@
           342
         ],
         "studied": [
-          24,
+          26,
           342
         ],
         "unknown": [
-          18,
+          16,
           342
         ]
       },
@@ -2386,7 +2386,7 @@
             36
           ],
           "Рендер": [
-            8,
+            10,
             83
           ],
           "Ядро": [
@@ -2420,7 +2420,7 @@
             36
           ],
           "Рендер": [
-            13,
+            11,
             83
           ],
           "Ядро": [
@@ -5276,7 +5276,7 @@
       "group": "Рендер",
       "module": "visual treatment",
       "name": "visual_treatment::update",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp"
     },
     {
@@ -5294,7 +5294,7 @@
       "group": "Рендер",
       "module": "renderer",
       "name": "renderer::setup_car_env_map",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/renderer.cpp"
     },
     {

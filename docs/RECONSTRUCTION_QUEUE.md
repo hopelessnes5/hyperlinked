@@ -46,3 +46,9 @@
 - Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x0074E350` (`ev_8c039914...`), `0x0070FCF0` (`ev_adc080c0...`); константы `0x009C7950=0.2f`, `0x009EA4B8=0.25f`, `0x009C2EEC=2^32`, `0x009C2478=1.0f`, `0x009D1558="%s_%s"`.
 - `0x0074E350` (`renderer::pre_display`) и `0x0070FCF0` (`eInitFEEnvMapPlat`) переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативные мосты сохранены. Перенос тел отложен: в `pre_display` — x87 PC и неполная семантика 4 callee плюс no-op `0x0055A740`; в `eInitFEEnvMapPlat` — колбэк `0x0070FC10`, внутренний `0x0055F990` обёртки `0x00560080` и ширина `[0x00AB0734]`.
 - Сборка, тесты и игра не проверялись.
+
+## Контракты setup_car_env_map и visual_treatment::update
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x007D5C60` (`ev_7b109593...`), `0x007D2470` (`ev_84b4efd0...`).
+- `0x007D5C60` (`renderer::setup_car_env_map`) и `0x007D2470` (`visual_treatment::update`) переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативные мосты сохранены. Перенос отложен из-за непоименованных vtable/callee, x87/NaN и расхождения части смещений `visual_treatment.hpp` (`+0x78/+0x7C/+0x8C`) с наблюдаемыми полями.
+- Сборка, тесты и игра не проверялись.
