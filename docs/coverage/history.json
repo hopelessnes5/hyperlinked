@@ -27,7 +27,7 @@
   ],
   "current": {
     "done": [
-      230,
+      231,
       342
     ],
     "partial": [
@@ -39,7 +39,7 @@
       342
     ],
     "unknown": [
-      14,
+      13,
       342
     ]
   },
@@ -58,7 +58,7 @@
         36
       ],
       "Рендер": [
-        40,
+        41,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        9,
+        8,
         83
       ],
       "Ядро": [
@@ -265,7 +265,6 @@
       "0x007A4B30 · cull_view · Частично",
       "0x007A4BA0 · do_culling · Частично",
       "0x007C8130 · Интерполяция параметров тумана по расстоянию · Изучено",
-      "0x007D1C40 · model_renderer::render · Только адрес",
       "0x007D1F50 · fog_renderer::query::calculate_fog · Частично",
       "0x007D2470 · visual_treatment::update · Изучено",
       "0x007D5C60 · renderer::setup_car_env_map · Изучено",
@@ -2284,7 +2283,7 @@
     },
     {
       "date": "2027-01-02",
-      "commit": "34ab011c951f96b30156a0ff4911ca9d61ff351d",
+      "commit": "6627ca5e15de9dd63926ea4d1b1e619363703d2c",
       "values": {
         "done": [
           230,
@@ -2295,11 +2294,11 @@
           342
         ],
         "studied": [
-          26,
+          28,
           342
         ],
         "unknown": [
-          16,
+          14,
           342
         ]
       },
@@ -2386,7 +2385,7 @@
             36
           ],
           "Рендер": [
-            10,
+            12,
             83
           ],
           "Ядро": [
@@ -2420,7 +2419,7 @@
             36
           ],
           "Рендер": [
-            11,
+            9,
             83
           ],
           "Ядро": [
@@ -5258,7 +5257,7 @@
       "group": "Рендер",
       "module": "model renderer",
       "name": "model_renderer::render",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/model_renderer.cpp"
     },
     {

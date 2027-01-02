@@ -52,3 +52,9 @@
 - Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичные материалы: `0x007D5C60` (`ev_7b109593...`), `0x007D2470` (`ev_84b4efd0...`).
 - `0x007D5C60` (`renderer::setup_car_env_map`) и `0x007D2470` (`visual_treatment::update`) переведены `unknown → studied` в реестре с контрактами в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативные мосты сохранены. Перенос отложен из-за непоименованных vtable/callee, x87/NaN и расхождения части смещений `visual_treatment.hpp` (`+0x78/+0x7C/+0x8C`) с наблюдаемыми полями.
 - Сборка, тесты и игра не проверялись.
+
+## Собственное тело model_renderer::render
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x007D1C40` (`ev_fae7d7f4...`, `0x7D1C40..0x7D1C56`).
+- `src/hyperlib/renderer/model_renderer.cpp`: мост `0x007D1C40` заменён собственным телом `__cdecl(view, flags)` с передачей `(view, flags, 1, 1)` в нативный `0x007C45C0` (`CALL` + `ADD ESP,0x10`; `RET`). Статус `unknown → done`, тело `0x007C45C0` не переносилось. Независимое ревью — PASS (`ses_d2bfaa9d7ffe0ctO6E8NqgdQwt`, `opencode/iceman-free`).
+- Сборка, тесты и игра не проверялись.

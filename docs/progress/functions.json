@@ -2455,9 +2455,9 @@
       "address": "0x007D1C40",
       "name": "model_renderer::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "done",
       "source": "src/hyperlib/renderer/model_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Собственное тело по 0x007D1C40 (ev_fae7d7f4..., 0x7D1C40..0x7D1C56): __cdecl(view, flags) передаёт (view, flags, 1, 1) в нативный 0x007C45C0 (CALL + ADD ESP,0x10; RET). Тело 0x007C45C0 не переносилось."
     },
     {
       "address": "0x007D1F50",

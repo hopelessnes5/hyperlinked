@@ -11,7 +11,7 @@
 | Файл | Роль | Ключевые типы/функции |
 |---|---|---|
 | [model_renderer.hpp](../src/hyperlib/renderer/model_renderer.hpp) | Интерфейс отрисовки моделей для вида | `model_renderer::render(const view::instance&, instance_flags)` |
-| [model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp) | Мост к нативной отрисовке моделей | вызов `0x007D1C40` (`__cdecl`) |
+| [model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp) | Собственное тело перенаправления рендера моделей | `model_renderer::render` (`0x007D1C40`) → `0x007C45C0` |
 | [particle_renderer.hpp](../src/hyperlib/renderer/particle_renderer.hpp) | Интерфейс отрисовки частиц | `particle_renderer::render(const view::instance&)` |
 | [particle_renderer.cpp](../src/hyperlib/renderer/particle_renderer.cpp) | Мост к системе эмиттеров | вызов `0x0075AA10` (`__thiscall`) с `&emitter::system::instance` |
 | [poly_manager.hpp](../src/hyperlib/renderer/poly_manager.hpp) | Шаблонный менеджер полигонов (квадов) с D3D-буферами | `e_poly_flags`, `e_poly`, `poly_manager<Vertex>` (`lock`, `unlock`, `allocate`, `render`) |
@@ -113,7 +113,7 @@
 
 **Мосты к нативным функциям (реконструкция вызова, а не логики):**
 
-- `model_renderer::render` → `0x007D1C40` ([model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp)).
+- `model_renderer::render` → собственное тело `0x007D1C40` (`ev_fae7d7f4...`: `__cdecl(view, flags)` передаёт `(view, flags, 1, 1)` в нативный `0x007C45C0`) ([model_renderer.cpp](../src/hyperlib/renderer/model_renderer.cpp)).
 - `particle_renderer::render` → `0x0075AA10` с `emitter::system::instance` ([particle_renderer.cpp](../src/hyperlib/renderer/particle_renderer.cpp)).
 - `rain::update_and_render` → `0x007D8240`; `rain_renderer::render` → `0x00722CB0` ([rain_renderer.cpp](../src/hyperlib/renderer/rain_renderer.cpp)).
 - `renderer::setup_car_env_map` → `0x007D5C60` (`studied`: gates `[0x00B4AFD4]`/`[0x00B77970]`, vfn+0x10/+0x20 либо цепочка `0x0042B490→+4→+0x54→+0x20`, `[0x00B77CF0/4/8]`, `0x00401390(&B77CF0,&B77CF0,&A7A590)`, общий хвост `0x0070DF60`/`0x007218A0`); `update_animations` → собственное тело `0x007A1330` (`ev_6e1688df...`: два слота `0x00B4B000`/`0x00B4B080`, байт `[slot-0x64]`, `__thiscall RET 0x4` вызовы `0x0079C1B0([slot],0x3D088889)` и при ненулевом `[0x00B69C54]` обнуление глобала + `0x0079C320([slot],0x00B5A150)`); `pre_display` → `0x0074E350` (`studied`: 2×`0x0074E270`, 2×`0x0073A3D0`, `0x007A34F0`, no-op `0x0055A740`, `0x007474D0`, перенос `[0x00B4AFF0/4/8]` в `[0x00B42E70/9C/A0]` и `[0x00A6C09C]=1.0f-uint32_to_float([0x00B4AFF8])*0.2f` с upper-clamp `0.25f` при `>=`/equal/unordered); `render_fe` → `0x00730CB0`; `make_screenshot` → собственное тело `0x00710750` (`ev_f4732b99...`: цикл без границ по `sprintf`/`fopen`/`fclose` через IAT `0x009C1228/84/80`, формат `"%snfscarbon%03d.jpg"` @`0x009E890C`, режим `"rb"` @`0x009D9FA8`, затем `0x0086B2C0(buffer, 1, [0x00AB0900], 0, 0)` (`JMP [0x009C1568]`, `__stdcall RET 0x14`) на первом отсутствующем файле; `fclose` читается из IAT на каждой итерации); `handle_cursor` → собственное тело `0x007316A0` (`ev_7e5cf482...`: `0x00731580`, `[0x00B1F634+0x1C]=0x0067A650()`, три побайтовых edge-блока по `0x0067A620/630/640` с порядком записей `+0x21/+0x22/+0x20`, `+0x24/+0x25/+0x23`, `+0x27/+0x26/+0x28`); `reset` → `0x0072B370` (если не задан `HYPER_USE_CUSTOM_RENDERER_RESET`) ([renderer.cpp](../src/hyperlib/renderer/renderer.cpp)).
