@@ -58,3 +58,15 @@
 - Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x007D1C40` (`ev_fae7d7f4...`, `0x7D1C40..0x7D1C56`).
 - `src/hyperlib/renderer/model_renderer.cpp`: мост `0x007D1C40` заменён собственным телом `__cdecl(view, flags)` с передачей `(view, flags, 1, 1)` в нативный `0x007C45C0` (`CALL` + `ADD ESP,0x10`; `RET`). Статус `unknown → done`, тело `0x007C45C0` не переносилось. Независимое ревью — PASS (`ses_d2bfaa9d7ffe0ctO6E8NqgdQwt`, `opencode/iceman-free`).
 - Сборка, тесты и игра не проверялись.
+
+## Контракт particle_renderer::render
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x0075AA10` (`ev_b0fc2b13...`, `__thiscall(ECX=&emitter::system::instance, view)`, `RET 0x4`, 107 инструкций).
+- `0x0075AA10` переведён `unknown → studied` в реестре с контрактом в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный мост сохранён. Gate: `[0x00A6B8C4]!=0 && [0x00A9E6C8]==0`; два page-hash через `0x00471050`/`0x0055CFD0`, `0x007506E0(this)`, списки `+0xA8/+0xB8/+0xC8` и вызовы `0x00721840/0x00746230/0x0071A540/0x0073AAE0/0x00729300/0x00759E20/0x0073B1A0/0x00754BF0`. Тело не перенесено: семантика gate-глобалов, callee и layout `emitter::system` не установлены.
+- Сборка, тесты и игра не проверялись.
+
+## Контракт visual_treatment::final_render
+
+- Образ канонический `O:\Need_for_Speed_-_Carbon\NFSC.exe`, PE x86, base `0x400000`, SHA-256 `5079564ca702a0556c5da78981d938a790d16d551f4936b8c3241d6cfd8088fc`. Первичный материал: `0x00726AF0` (`ev_1cd1b7be...`, `__thiscall(this, view_id, back_buffer, arg3)`, `RET 0xC`, 785 байт, caller `0x00729770`). Константы прочитаны из PE: `0x009C248C=0.0f`, `0x009C2478=1.0f`, `0x009C27B0=0.1f`, `0x009CD824=0.02f`, строки `0x009E992C="visualtreatment"`, `0x009E9910="visualtreatment_enchanced"`, `0x009E993C="DownScaleForBloom"`.
+- `0x00726AF0` переведён `unknown → studied` в реестре с контрактом в [HYPERLIB_RENDERER_SCENE.md](HYPERLIB_RENDERER_SCENE.md); нативный мост сохранён. Неперенесённые пробелы: семантика setup/хвостовых callee и vtable-слотов `[0x00B42FE8]+0x44`, развилка `this+0x90` ordered-not-equal и асимметрия x87/NaN в clamp.
+- Сборка, тесты и игра не проверялись.

@@ -1079,9 +1079,9 @@
       "address": "0x00726AF0",
       "name": "visual_treatment::final_render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00726AF0 (ev_1cd1b7be..., __thiscall(this, arg1=view_id, arg2=back_buffer, arg3), RET 0xC; caller 0x00729770) установлен, нативный мост сохранён: setup 0x00748880('DownScaleForBloom'@0x009E993C)/0x0072C9B0, D3D9 SetRenderTarget/SetDepthStencilSurface/SetViewport/Clear через [0x00AB0ABC], [0x00AB08F4]=[0x00AB04D0]; gate bVar1=0x007131E0(0x00AB2140,arg2)!=0 || this+0x08/+0x1C/+0x38 > [0x009C248C]=0.0f; 3x SetTexture на [0x00B42FE8]+0x44, выбор 'visualtreatment'@0x009E992C vs 'visualtreatment_enchanced'@0x009E9910 (ветка this+0x90 / arg3), [0x00A99BBC]==6 ? [0x00A63FC0] : 0.8f; blur x=this+0xB4*[0x009CD824]=0.02f с clamp [0,1] (0x009C248C/0x009C2478, асимметрия NaN); хвост 0x00723600/0x0073EAE0/0x0073ED40/0x0071D700/0x0071D4E0, ZENABLE toggle, vcalls +0xC/+0x108/+0x14/+0x10C, [0x00AB0BA4]=0. Неподтверждены семантика callee/vtable и развилка ordered-not-equal при this+0x90; x87/NaN не перенесены."
     },
     {
       "address": "0x00727230",
@@ -1589,9 +1589,9 @@
       "address": "0x0075AA10",
       "name": "particle_renderer::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/particle_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x0075AA10 (ev_b0fc2b13..., __thiscall(ECX=&emitter::system::instance, view), RET 0x4; без SIMD/x87) установлен, нативный мост сохранён: gate [0x00A6B8C4]!=0 и [0x00A9E6C8]==0, иначе ранний RET 0x4; 0x00471050+0x0055CFD0 для строк 'EMITTER_SYSTEM_TEXTURE_PAGE'@0x009EBA84 и 'EMITTER_SYSTEM_NORMALMAPS_PAGE'@0x009EBA64; total=0x007506E0(this) (сумма obj->+0xD64 по спискам this+0xA8/+0xB8/+0xC8), при total>0 0x00721840(view,tex,nm,total), при nonzero-результате 0x00721840 — 0x00746230(&local_d0,*(view+0x40)+0x40), 0x0071A540(&local_d0,EBP), цикл this+0xA8 с 0x0073AAE0(ECX=node->+8), затем 0x00729300; циклы this+0xB8→0x00759E20(view) и this+0xC8→0x0073B1A0(view) (ECX=node->+8), финал 0x00754BF0(view). Семантика gate-глобалов, callee и layout emitter::system не установлена."
     },
     {
       "address": "0x007990A0",

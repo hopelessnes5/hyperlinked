@@ -35,11 +35,11 @@
       342
     ],
     "studied": [
-      28,
+      30,
       342
     ],
     "unknown": [
-      13,
+      11,
       342
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        12,
+        14,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        8,
+        6,
         83
       ],
       "Ядро": [
@@ -237,7 +237,7 @@
       "0x00726430 · visual_treatment::motion_blur · Изучено",
       "0x007268E0 · visual_treatment::uves_over_cliff · Изучено",
       "0x00726A00 · visual_treatment::uves_over_cliff_darken · Изучено",
-      "0x00726AF0 · visual_treatment::final_render · Только адрес",
+      "0x00726AF0 · visual_treatment::final_render · Изучено",
       "0x00727780 · CreateRenderingStrip · Частично",
       "0x00727930 · CreateRenderingModel · Частично",
       "0x00728A70 · insert_tail · Частично",
@@ -257,7 +257,7 @@
       "0x00730250 · eEffect::RecomputeTechniquesByDetail · Частично",
       "0x00730CB0 · renderer::render_fe · Только адрес",
       "0x0074E350 · renderer::pre_display · Изучено",
-      "0x0075AA10 · particle_renderer::render · Только адрес",
+      "0x0075AA10 · particle_renderer::render · Изучено",
       "0x0079A960 · commit_flares · Частично",
       "0x0079AFA0 · GrandSceneryCullInfo::StuffScenery · Частично",
       "0x0079FDB0 · tree_cull · Частично",
@@ -2283,10 +2283,10 @@
     },
     {
       "date": "2027-01-02",
-      "commit": "6627ca5e15de9dd63926ea4d1b1e619363703d2c",
+      "commit": "fe6c63ad1053d53d2ac2847464664610a5ce8e44",
       "values": {
         "done": [
-          230,
+          231,
           342
         ],
         "partial": [
@@ -2298,7 +2298,7 @@
           342
         ],
         "unknown": [
-          14,
+          13,
           342
         ]
       },
@@ -2317,7 +2317,7 @@
             36
           ],
           "Рендер": [
-            40,
+            41,
             83
           ],
           "Ядро": [
@@ -2419,7 +2419,7 @@
             36
           ],
           "Рендер": [
-            9,
+            8,
             83
           ],
           "Ядро": [
@@ -3682,7 +3682,7 @@
       "group": "Рендер",
       "module": "visual treatment",
       "name": "visual_treatment::final_render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/visual_treatment.cpp"
     },
     {
@@ -4276,7 +4276,7 @@
       "group": "Рендер",
       "module": "particle renderer",
       "name": "particle_renderer::render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/particle_renderer.cpp"
     },
     {
