@@ -34,3 +34,9 @@
 ## Отложено
 
 `slot_pool` и `fast_mem` не входят в текущий renderer-фокус. Возобновлять их по профильным документам и конкретному запросу, не смешивать с renderer-коммитами.
+
+## MW-материалы и динамическая проверка FCW (после bb236fc)
+
+- По локальным клонам `F:\repos\nfsmw` и `F:\repos\nfsmw-2005-re` и установленной MW `O:\NFS MW\speed.exe` (6 029 312 B, SHA-256 `325304a2…`) обновлён [ENGINE_SOURCE_ARCHITECTURE.md](ENGINE_SOURCE_ARCHITECTURE.md): PC-цель `SPEED_EXE_1_3` имеет 34 `NonMatching`-единицы `Game`, `zRender.cpp` в снимке пустой, `ParameterMaps`/`TrackStreamer`/`eStreamingPack` лежат в `zWorld`/`zTrack`/`zEcstasy`, отдельного fog-unit нет; MW-имена и адреса не переносятся на NFSC. Независимое ревью — PASS после уточнения citations (`ses_d2c1f853fffeQ2DSiiBob9m0dp`, модель запрошена `opencode/iceman-free`).
+- С явного разрешения пользователя выполнен Frida spawn канонического `O:\Need_for_Speed_-_Carbon\NFSC.exe` (отдельный PID `2680`, без attach к запущенной игре с модами): на входе `_controlfp(0,0)=0x9001f` → PC=24-bit (совпадает со статическим CRT `_controlfp(0x10000,0x30000)`). За короткий старт записей в `[0x00B74D64]`/`A72C*` не зафиксировано; PAGE_GUARD не поставился (`VirtualProtect` false), spawn-процесс завершился после системного исключения, сессия закрыта. PC/RC в точках вызова x87-цепочки и writers override-блока остаются недоказанными; нативный путь сохранён. Впредь перед любым запуском/spawn игры предупреждать пользователя.
+- Сборка Hyperlinked, механические тесты и обычный запуск игры не выполнялись.
