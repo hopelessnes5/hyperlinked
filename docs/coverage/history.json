@@ -35,11 +35,11 @@
       342
     ],
     "studied": [
-      30,
+      31,
       342
     ],
     "unknown": [
-      11,
+      10,
       342
     ]
   },
@@ -126,7 +126,7 @@
         36
       ],
       "Рендер": [
-        14,
+        15,
         83
       ],
       "Ядро": [
@@ -160,7 +160,7 @@
         36
       ],
       "Рендер": [
-        6,
+        5,
         83
       ],
       "Ядро": [
@@ -232,7 +232,7 @@
     ],
     "Рендер": [
       "0x0070FCF0 · eInitFEEnvMapPlat · Изучено",
-      "0x00722CB0 · rain_renderer::render · Только адрес",
+      "0x00722CB0 · rain_renderer::render · Изучено",
       "0x00722FC0 · face_pixelation::render · Изучено",
       "0x00726430 · visual_treatment::motion_blur · Изучено",
       "0x007268E0 · visual_treatment::uves_over_cliff · Изучено",
@@ -2283,7 +2283,7 @@
     },
     {
       "date": "2027-01-02",
-      "commit": "fe6c63ad1053d53d2ac2847464664610a5ce8e44",
+      "commit": "84807576bca25234c92d4e643e5897c84eb1f4e9",
       "values": {
         "done": [
           231,
@@ -2294,11 +2294,11 @@
           342
         ],
         "studied": [
-          28,
+          30,
           342
         ],
         "unknown": [
-          13,
+          11,
           342
         ]
       },
@@ -2385,7 +2385,7 @@
             36
           ],
           "Рендер": [
-            12,
+            14,
             83
           ],
           "Ядро": [
@@ -2419,7 +2419,7 @@
             36
           ],
           "Рендер": [
-            8,
+            6,
             83
           ],
           "Ядро": [
@@ -3619,7 +3619,7 @@
       "group": "Рендер",
       "module": "rain renderer",
       "name": "rain_renderer::render",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/rain_renderer.cpp"
     },
     {

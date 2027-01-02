@@ -1024,9 +1024,9 @@
       "address": "0x00722CB0",
       "name": "rain_renderer::render",
       "subsystem": "Рендер",
-      "status": "unknown",
+      "status": "studied",
       "source": "src/hyperlib/renderer/rain_renderer.cpp",
-      "note": "Исходник вызывает функцию по этому адресу в NFSC.exe."
+      "note": "Контракт по 0x00722CB0 (ev_ddad0c9b..., __cdecl, 1 фактически используемый аргумент, ADD ESP,0x8C; RET; caller 0x00729770) установлен, нативный мост сохранён: gate count=*([0x00B4AFFC])==0 → XOR AL,AL и ранний RET; иначе D3D9 [0x00AB0ABC] SetRenderTarget/SetDepthStencilSurface, [0x00AB0BA4]=[0x00B42FE4] (effect_raindrop), SetVertexDeclaration, vcalls +0x10/+0xFC/+0x100/+0xD0, ленивый кэш [0x00B1F2F4] через 0x00471050('RAINDROPPC'@0x009E9444)+0x0055CFD0(hash,1,0), цикл i<count с 0x007B3C90(ECX=[0x00B4AFFC],i,&out0..3,0), x87-параметры с константами 0x009CA2C4=3.0f/0x009E9440=0.12f/0x009C2D68=0.25f/0x009C2478=1.0f и DrawPrimitiveUP(5,2,stride 0x18), tail SetRenderState(0xE,1)/(7,1), vcalls +0x108/+0x14/+0x10C, [0x00AB0BA4]=0, MOV AL,1. Не установлены vtable-слоты/поля, x87-формулы и связь param_1 с surface_dst/texture_src."
     },
     {
       "address": "0x00722FC0",
